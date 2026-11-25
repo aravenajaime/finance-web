@@ -146,6 +146,11 @@ header.top { grid-column: 1 / -1; display: flex; align-items: center; justify-co
 .btn-g { background: transparent; color: var(--fg); border: 1.5px solid var(--line); }
 .btn-g:hover { border-color: var(--cyan); }
 .btn[hidden] { display: none; }
+#pjBen input.fld { width: 100%; background: var(--field); border: 1.5px solid var(--line); border-radius: 10px; padding: 8px 10px; color: var(--fg); font: inherit; font-size: 14px; }
+#pjBen input.fld:focus { outline: none; border-color: var(--cyan); }
+#pjBen input.num { text-align: right; max-width: 90px; }
+#pjBen input[type=checkbox], #v-onbj .lbl input { width: 18px; height: 18px; accent-color: var(--blue); vertical-align: middle; margin-right: 6px; }
+#v-onbj form h3 { font-size: 17px; }
 .alert { margin-top: 18px; padding: 12px 16px; border-radius: 10px; background: rgba(255,122,122,.12); border: 1px solid rgba(255,122,122,.5); color: #FFD0D0; font-size: 14px; }
 .note { margin-top: 18px; padding: 12px 16px; border-radius: 10px; background: rgba(255,181,71,.1); border: 1px solid rgba(255,181,71,.45); color: #FFE2B5; font-size: 14px; }
 
@@ -513,6 +518,65 @@ table.t tr:last-child td { border-bottom: 0; }
   <div class="box"><h3>Historial de generación</h3><p class="bsub">Archivos generados en este navegador.</p><div class="tw"><table class="t" id="genLog"></table></div></div>
 </section>
 
+<!-- Onboarding · Persona jurídica -->
+<section class="view mod" id="v-onbj" data-title="Onboarding empresas">
+  <div class="mod-head"><div><p class="eyebrow">Onboarding · Persona jurídica</p><h2>Alta de empresa</h2><p class="sub">Datos de la sociedad, representante legal con facultades y beneficiarios finales (participación de 10% o más). Al enviar, se aplican las reglas KYC/AML y la empresa queda en la cartera de clientes.</p></div><span class="tag-demo">Demostración</span></div>
+  <form class="box" id="pjForm" novalidate>
+    <div class="grid" style="margin-top:0">
+      <div class="f"><label for="pjRazon">Razón social</label><input type="text" id="pjRazon" placeholder="Comercial Los Aromos SpA"><p class="msg"></p></div>
+      <div class="f"><label for="pjRut">RUT de la empresa</label><input type="text" id="pjRut" placeholder="76.543.210-3"><p class="msg"></p></div>
+      <div class="f"><label for="pjGiro">Giro</label><input type="text" id="pjGiro" placeholder="Comercio al por mayor"><p class="msg"></p></div>
+      <div class="f"><label for="pjTipo">Tipo de sociedad</label><select id="pjTipo"><option>SpA</option><option>Sociedad anónima</option><option>Sociedad de responsabilidad limitada</option><option>EIRL</option><option>Fundación o corporación</option></select></div>
+      <div class="f"><label for="pjPais">País de constitución</label><select id="pjPais"><option>Chile</option><option>Otro</option></select></div>
+      <div class="f"><label for="pjMonto">Monto estimado a invertir</label><select id="pjMonto"><option>$5.000.001 a $25.000.000</option><option>$25.000.001 a $100.000.000</option><option>Más de $100.000.000</option></select></div>
+      <div class="f"><label for="pjOrigen">Origen de los fondos</label><select id="pjOrigen"><option>Utilidades de empresa</option><option>Aporte de socios</option><option>Venta de bienes</option><option>Financiamiento bancario</option></select></div>
+      <div class="f"><label for="pjProp">Propósito de la cuenta</label><select id="pjProp"><option>Administración de excedentes de caja</option><option>Inversión de largo plazo</option><option>Cobertura de moneda</option></select></div>
+    </div>
+    <h3 style="margin-top:26px">Representante legal</h3>
+    <div class="grid" style="margin-top:12px">
+      <div class="f"><label for="pjRep">Nombre</label><input type="text" id="pjRep" placeholder="Valentina Soto Pérez"><p class="msg"></p></div>
+      <div class="f"><label for="pjRepRut">RUN</label><input type="text" id="pjRepRut" placeholder="15.432.876-9"><p class="msg"></p></div>
+      <div class="f full"><label class="lbl"><input type="checkbox" id="pjFacultades"> Facultades verificadas en escritura o certificado de vigencia</label></div>
+    </div>
+    <h3 style="margin-top:26px">Beneficiarios finales</h3>
+    <p class="bsub">Personas naturales con 10% o más de participación o control efectivo. La suma no puede superar 100%.</p>
+    <div class="tw"><table class="t" id="pjBen"></table></div>
+    <button type="button" class="mini" id="pjAddBen">+ Agregar beneficiario</button>
+    <div class="alert" id="pjAlert" hidden></div>
+    <div class="acts" style="margin-top:20px;gap:12px"><button type="button" class="btn btn-g" id="pjDemo">Completar con datos de demo</button><button type="submit" class="btn btn-p">Enviar solicitud</button></div>
+  </form>
+  <div class="box" id="pjRes" hidden></div>
+</section>
+
+<!-- Onboarding · Reglas KYC/AML -->
+<section class="view mod" id="v-kyc" data-title="Reglas KYC/AML">
+  <div class="mod-head"><div><p class="eyebrow">Onboarding · Reglas de negocio</p><h2>Reglas KYC/AML</h2><p class="sub">Un mismo motor de reglas evalúa a personas naturales y jurídicas. Las reglas de bloqueo detienen la solicitud y las de puntaje definen el nivel de riesgo y la debida diligencia.</p></div><span class="tag-demo">Reglas de ejemplo</span></div>
+  <div class="kpis" id="kycKpis"></div>
+  <div class="box"><h3>Reglas vigentes</h3><p class="bsub">Bajo: 0 a 1 punto (diligencia simplificada) · Medio: 2 a 3 (estándar) · Alto: 4 o más (reforzada).</p><div class="tw"><table class="t" id="kycRules"></table></div></div>
+  <div class="box"><h3>Resultado por cliente</h3><p class="bsub">Clientes de la cartera y los que entraron por el onboarding.</p><div class="tw"><table class="t" id="kycEval"></table></div></div>
+</section>
+
+<!-- Open Finance -->
+<section class="view mod" id="v-of" data-title="Open Finance">
+  <div class="mod-head"><div><p class="eyebrow">Línea Open Finance</p><h2>Integración financiera con consentimiento</h2><p class="sub">El cliente autoriza qué datos compartir, con qué finalidad y por cuánto tiempo. TO BE se conecta por APIs con las instituciones, normaliza la información y la entrega como servicios de información financiera.</p></div><a class="btn btn-p" href="https://open-finance.aravenajaime69.workers.dev" target="_blank" rel="noopener">Abrir demo Open Finance ↗</a></div>
+  <div class="kpis" id="ofKpis"></div>
+  <div class="gen-pick" id="ofCaps"></div>
+  <div class="box"><h3>Servicios de información</h3><p class="bsub">Lo que la línea Open Finance entrega a las otras líneas y a los clientes.</p><div class="tw"><table class="t" id="ofSvc"></table></div></div>
+</section>
+
+<!-- Wealth 360 -->
+<section class="view mod" id="v-w360" data-title="Wealth 360">
+  <div class="mod-head"><div><p class="eyebrow">Línea Wealth 360</p><h2>Patrimonio consolidado del cliente</h2><p class="sub">Inversiones y saldos de todas las instituciones en una sola vista: lo custodiado en TO BE, lo que llega por Open Finance con consentimiento y lo declarado por el cliente. Montos en pesos; los saldos en dólares se convierten al tipo de cambio del día.</p></div><span class="tag-demo">Datos de ejemplo</span></div>
+  <div class="filters" id="wCli"></div>
+  <div class="kpis" id="wKpis"></div>
+  <div class="two">
+    <div class="box"><h3>Por clase de activo</h3><p class="bsub">Millones de pesos (MM$).</p><div class="bars" id="wClase"></div></div>
+    <div class="box"><h3>Por institución</h3><p class="bsub">Millones de pesos (MM$).</p><div class="bars" id="wInst"></div></div>
+  </div>
+  <div class="box"><h3>Cartera frente al perfil de inversionista</h3><p class="bsub" id="wPerfSub"></p><div class="tw"><table class="t" id="wPerf"></table></div></div>
+  <div class="box"><h3>Posiciones</h3><p class="bsub">Cada posición indica su origen y la fecha del dato.</p><div class="tw"><table class="t" id="wPos"></table></div></div>
+</section>
+
 <script>
 (function () {
   var KEY = 'tobe-onboarding-demo-v1';
@@ -872,16 +936,36 @@ table.t tr:last-child td { border-bottom: 0; }
     { n: 'Cliente 11205', rut: '33.333.333-3', perfil: 'Moderado', proposito: 'Generar ingresos periódicos', ocupacion: 'Independiente', nacimiento: '27-06-1980', pep: 'No', fatca: 'Sí', crs: 'Sí', monto: '$25.000.001 a $100.000.000', origen: 'Venta de bienes', nac: 'Otra', src: 'Cartera' },
     { n: 'Cliente 20917', rut: '44.444.444-4', perfil: 'Conservador', proposito: 'Jubilación', ocupacion: 'Empleado dependiente', nacimiento: '09-09-1988', pep: 'No', fatca: 'No', crs: 'No', monto: '$5.000.001 a $25.000.000', origen: 'Remuneraciones', nac: 'Chilena', src: 'Cartera' }
   ];
+  /* ---------- Motor de reglas KYC/AML (persona natural «PN» y jurídica «PJ») ----------
+     Bloqueo: detiene la solicitud (rechazo o antecedentes pendientes). Puntaje: suma puntos y define riesgo y diligencia. */
+  var SANCIONES = ['IVAN PETROV SOKOLOV', 'GLOBAL TRADE HOLDINGS LTD'];
+  var esPJ = function (c) { return c.tipo === 'PJ'; };
+  var bens = function (c) { return c.ben || []; };
+  var nombres = function (c) { return [c.n].concat(bens(c).map(function (b) { return b.n; }), c.rep ? [c.rep] : []).map(function (x) { return String(x || '').toUpperCase().trim(); }); };
+  var RULES = [
+    { id: 'KYC-01', t: 'bloqueo', a: 'Ambos', n: 'Coincidencia en listas de sanciones (cliente, representante o beneficiario)', ef: 'Rechazar', f: function (c) { return nombres(c).some(function (x) { return SANCIONES.indexOf(x) >= 0; }); } },
+    { id: 'KYC-02', t: 'bloqueo', a: 'PJ', n: 'Sin beneficiarios finales identificados', ef: 'Pendiente de antecedentes', f: function (c) { return esPJ(c) && !bens(c).length; } },
+    { id: 'KYC-03', t: 'bloqueo', a: 'PJ', n: 'Representante legal sin facultades verificadas', ef: 'Pendiente de antecedentes', f: function (c) { return esPJ(c) && !c.facultades; } },
+    { id: 'AML-01', t: 'puntaje', a: 'Ambos', n: 'Persona Expuesta Políticamente (o beneficiario PEP)', p: 3, f: function (c) { return c.pep === 'Sí' || bens(c).some(function (b) { return b.pep; }); } },
+    { id: 'AML-02', t: 'puntaje', a: 'PN', n: 'Residencia tributaria extranjera (FATCA / CRS)', p: 1, f: function (c) { return c.fatca === 'Sí' || c.crs === 'Sí'; } },
+    { id: 'AML-03', t: 'puntaje', a: 'Ambos', n: 'Monto alto (más de $100.000.000)', p: 2, f: function (c) { return /Más de/.test(c.monto || ''); } },
+    { id: 'AML-04', t: 'puntaje', a: 'Ambos', n: 'Monto medio-alto ($25.000.001 a $100.000.000)', p: 1, f: function (c) { return /25\.000\.001/.test(c.monto || ''); } },
+    { id: 'AML-05', t: 'puntaje', a: 'Ambos', n: 'Origen de fondos no recurrente (herencia o venta de bienes)', p: 1, f: function (c) { return /Herencia|Venta de bienes/.test(c.origen || ''); } },
+    { id: 'AML-06', t: 'puntaje', a: 'PN', n: 'Nacionalidad extranjera', p: 1, f: function (c) { return !esPJ(c) && c.nac && c.nac !== 'Chilena'; } },
+    { id: 'AML-07', t: 'puntaje', a: 'PJ', n: 'Sociedad constituida fuera de Chile', p: 2, f: function (c) { return esPJ(c) && c.pais && c.pais !== 'Chile'; } },
+    { id: 'AML-08', t: 'puntaje', a: 'PJ', n: 'Estructura con más de 3 beneficiarios finales', p: 1, f: function (c) { return bens(c).length > 3; } }
+  ];
   function score(c) {
-    var f = [], s = 0;
-    if (c.pep === 'Sí') { s += 3; f.push('PEP'); }
-    if (c.fatca === 'Sí' || c.crs === 'Sí') { s += 1; f.push('Residencia tributaria extranjera'); }
-    if (/Más de/.test(c.monto)) { s += 2; f.push('Monto alto'); } else if (/25\.000\.001/.test(c.monto)) { s += 1; f.push('Monto medio-alto'); }
-    if (/Herencia|Venta de bienes/.test(c.origen)) { s += 1; f.push('Origen de fondos no recurrente'); }
-    if (c.nac && c.nac !== 'Chilena') { s += 1; f.push('Nacionalidad extranjera'); }
+    var f = [], s = 0, bl = [];
+    RULES.forEach(function (r) {
+      if ((r.a === 'PN' && esPJ(c)) || (r.a === 'PJ' && !esPJ(c)) || !r.f(c)) return;
+      if (r.t === 'bloqueo') bl.push(r); else { s += r.p; f.push(r.n.replace(/ \(.*\)$/, '')); }
+    });
     var lvl = s >= 4 ? 'Alto' : s >= 2 ? 'Medio' : 'Bajo';
-    return { s: s, f: f, lvl: lvl, dd: lvl === 'Alto' ? 'Reforzada' : lvl === 'Medio' ? 'Estándar' : 'Simplificada' };
+    var dec = bl.some(function (r) { return r.ef === 'Rechazar'; }) ? 'Rechazada' : bl.length ? 'Pendiente de antecedentes' : lvl === 'Alto' ? 'Aprobación del oficial de cumplimiento' : 'Aprobada';
+    return { s: s, f: f, lvl: lvl, dd: lvl === 'Alto' ? 'Reforzada' : lvl === 'Medio' ? 'Estándar' : 'Simplificada', dec: dec, bl: bl };
   }
+  window.TOBE_score = score;
   function clients() { return (store('tobe-onb-clients') || []).concat(BASE_CLI); }
   function renderAml() {
     var cl = clients().map(function (c) { return Object.assign({}, c, score(c)); });
@@ -902,11 +986,12 @@ table.t tr:last-child td { border-bottom: 0; }
         (a.s === 'Escalada' || a.s === 'Cerrada' ? '<button class="mini" data-al="En revisión" data-i="' + i + '">Reabrir</button>' : '') + '</td></tr>'; }).join('') : '<tr><td colspan="7" class="empty">No hay alertas en este estado.</td></tr>');
     var lp = { Alto: 'p-err', Medio: 'p-warn', Bajo: 'p-ok' };
     $('amlCli').innerHTML = '<tr><th>Cliente</th><th>RUT</th><th>Origen</th><th>Factores</th><th class="n">Puntaje</th><th>Riesgo</th><th>Debida diligencia</th></tr>' +
-      cl.map(function (c) { return '<tr><td>' + esc(c.n) + (c.src === 'Onboarding' ? ' <span class="pill p-info">Nuevo</span>' : '') + '</td><td>' + esc(c.rut) + '</td><td>' + c.src + '</td><td>' + (c.f.length ? esc(c.f.join(', ')) : 'Sin factores relevantes') + '</td><td class="n">' + c.s + '</td><td><span class="pill ' + lp[c.lvl] + '">' + c.lvl + '</span></td><td>' + c.dd + '</td></tr>'; }).join('');
+      cl.map(function (c) { return '<tr><td>' + esc(c.n) + (esPJ(c) ? ' <span class="pill p-mute">Empresa</span>' : '') + (c.src === 'Onboarding' ? ' <span class="pill p-info">Nuevo</span>' : '') + '</td><td>' + esc(c.rut) + '</td><td>' + c.src + '</td><td>' + (c.f.length ? esc(c.f.join(', ')) : 'Sin factores relevantes') + '</td><td class="n">' + c.s + '</td><td><span class="pill ' + lp[c.lvl] + '">' + c.lvl + '</span></td><td>' + c.dd + '</td></tr>'; }).join('');
   }
   $('amlFilters').addEventListener('click', function (e) { var b = e.target.closest('button[data-f]'); if (!b) return; amlFilter = b.dataset.f; renderAml(); });
   $('amlTbl').addEventListener('click', function (e) { var b = e.target.closest('button[data-al]'); if (!b) return; var a = ALERTS[+b.dataset.i]; a.s = b.dataset.al; toast(a.id + ': ' + (a.s === 'Escalada' ? 'escalada al oficial de cumplimiento' : a.s === 'Cerrada' ? 'descartada' : 'en revisión')); renderAml(); });
-  window.TOBE_addClient = function (c) { var list = store('tobe-onb-clients') || []; c.src = 'Onboarding'; list.unshift(c); store('tobe-onb-clients', list.slice(0, 50)); };
+  window.TOBE_addClient = function (c) { var k = function (x) { return String(x.rut || '').replace(/[^0-9kK]/g, '').toUpperCase(); };
+    var list = (store('tobe-onb-clients') || []).filter(function (x) { return !k(c) || k(x) !== k(c); }); c.src = 'Onboarding'; list.unshift(c); store('tobe-onb-clients', list.slice(0, 50)); };
 
   /* ---------- Regulatorio ---------- */
   var REG_KEY = 'tobe-demo-regulatorio';
@@ -1020,11 +1105,15 @@ table.t tr:last-child td { border-bottom: 0; }
     var nextRev = new Date(today); nextRev.setMonth(nextRev.getMonth() + months);
     var field = function (k, v) { return '<dt>' + k + '</dt><dd>' + esc(v || 'No informado') + '</dd>'; };
     var html = '<div class="kyc" id="kycDoc"><div class="kh"><div><h4>Ficha de Conocimiento del Cliente (KYC)</h4><small>Inversiones Ejemplo · Documento de demostración</small></div><div style="text-align:right"><small>Fecha de emisión</small><b>' + today.toLocaleDateString('es-CL') + '</b></div></div>' +
-      '<section><h5>Identificación</h5><dl>' + field('Nombre', c.n) + field('RUT', c.rut) + field('Fecha de nacimiento', c.nacimiento) + field('Nacionalidad', c.nac) + field('Ocupación', c.ocupacion) + '</dl></section>' +
-      '<section><h5>Contacto</h5><dl>' + field('Correo', c.email) + field('Celular', c.celular) + field('Dirección', c.direccion ? c.direccion + ', ' + (c.comuna || '') + ', ' + (c.region || '') : '') + '</dl></section>' +
+      (esPJ(c)
+        ? '<section><h5>Identificación de la empresa</h5><dl>' + field('Razón social', c.n) + field('RUT', c.rut) + field('Tipo de sociedad', c.tipoSoc) + field('Giro', c.giro) + field('País de constitución', c.pais) + '</dl></section>' +
+          '<section><h5>Representante y beneficiarios finales</h5><dl>' + field('Representante legal', c.rep ? c.rep + ' · RUN ' + c.repRut : '') + field('Facultades', c.facultades ? 'Verificadas' : 'Sin verificar') +
+          bens(c).map(function (b, i) { return field('Beneficiario ' + (i + 1), b.n + ' · RUN ' + b.rut + ' · ' + b.p + '%' + (b.pep ? ' · PEP' : '')); }).join('') + '</dl></section>'
+        : '<section><h5>Identificación</h5><dl>' + field('Nombre', c.n) + field('RUT', c.rut) + field('Fecha de nacimiento', c.nacimiento) + field('Nacionalidad', c.nac) + field('Ocupación', c.ocupacion) + '</dl></section>' +
+          '<section><h5>Contacto</h5><dl>' + field('Correo', c.email) + field('Celular', c.celular) + field('Dirección', c.direccion ? c.direccion + ', ' + (c.comuna || '') + ', ' + (c.region || '') : '') + '</dl></section>') +
       '<section><h5>Perfil y relación comercial</h5><dl>' + field('Perfil de inversionista', c.perfil) + field('Propósito de la cuenta', c.proposito) + field('Monto estimado primer año', c.monto) + field('Origen de los fondos', c.origen) + '</dl></section>' +
       '<section><h5>Declaraciones</h5><dl>' + field('Persona Expuesta Políticamente', c.pep) + field('Residente tributario EE. UU. (FATCA)', c.fatca) + field('Otra residencia tributaria (CRS)', c.crs) + '</dl></section>' +
-      '<section><h5>Evaluación de riesgo LA/FT</h5><dl>' + field('Puntaje', String(r.s)) + field('Nivel de riesgo', r.lvl) + field('Factores', r.f.length ? r.f.join(', ') : 'Sin factores relevantes') + field('Debida diligencia', r.dd) + field('Próxima revisión', nextRev.toLocaleDateString('es-CL')) + '</dl></section>' +
+      '<section><h5>Evaluación de riesgo LA/FT</h5><dl>' + field('Puntaje', String(r.s)) + field('Nivel de riesgo', r.lvl) + field('Factores', r.f.length ? r.f.join(', ') : 'Sin factores relevantes') + field('Debida diligencia', r.dd) + field('Decisión', r.dec) + field('Próxima revisión', nextRev.toLocaleDateString('es-CL')) + '</dl></section>' +
       '<div class="sig-row"><div>Ejecutivo comercial</div><div>Oficial de cumplimiento</div></div></div>';
     genLast = { g: 'kyc', title: 'Ficha KYC', period: c.n, html: html, name: c.n };
     $('genOutTitle').textContent = 'Ficha KYC · ' + c.n; $('genOutSub').textContent = 'Riesgo ' + r.lvl.toLowerCase() + ' · debida diligencia ' + r.dd.toLowerCase();
@@ -1060,16 +1149,187 @@ table.t tr:last-child td { border-bottom: 0; }
   $('genPick').addEventListener('click', function (e) { var b = e.target.closest('button[data-g]'); if (b) { genSel = b.dataset.g; renderGen(); } });
   $('genParams').addEventListener('click', function (e) { if (e.target.id === 'gGo') generate(); });
 
-  /* ---------- Navegación entre módulos ---------- */
-  var VIEWS = [['v-onb', 'Onboarding', 'M5 12.5l4.5 4.5L19 7.5'], ['v-mkt', 'Riesgo de mercado', 'M4 20V4M4 20h16M7 15l4-4 3 3 5-6'], ['v-cred', 'Riesgo de crédito', 'M3 7h18v12H3zM3 11h18M7 15h4'], ['v-rep', 'Reportes', 'M6 3h8l4 4v14H6zM9 12h6M9 16h6'], ['v-comp', 'Compliance', 'M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3zM8.5 12l2.5 2.5 4.5-5'], ['v-aml', 'AML', 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4'], ['v-reg', 'Regulatorio', 'M4 5h16v15H4zM4 9h16M8 3v4M16 3v4'], ['v-gen', 'Información regulatoria', 'M6 3h8l4 4v14H6zM14 3v4h4M12 11v6M9 14l3 3 3-3']];
-  var RENDER = { 'v-mkt': renderMkt, 'v-cred': renderCred, 'v-rep': renderRep, 'v-comp': renderComp, 'v-aml': renderAml, 'v-reg': renderReg, 'v-gen': renderGen };
-  var GROUPS = [
-    { t: 'Clientes', ic: 'M9 8a3.2 3.2 0 1 0 0 .1M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 5.2a3 3 0 0 1 0 5.6M18 14.4c1.8.8 3 2.6 3 4.6', v: ['v-onb', 'v-aml'] },
-    { t: 'Riesgos', ic: 'M4 20V4M4 20h16M7 15l4-4 3 3 5-6', v: ['v-mkt', 'v-cred'] },
-    { t: 'Cumplimiento', ic: 'M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3zM8.5 12l2.5 2.5 4.5-5', v: ['v-comp', 'v-reg', 'v-gen'] },
-    { t: 'Reportes', ic: 'M6 3h8l4 4v14H6zM9 12h6M9 16h6', v: ['v-rep'] }
+  /* ---------- Onboarding · Persona jurídica ---------- */
+  function rutOk(v) {
+    var r = String(v || '').replace(/[^0-9kK]/g, '').toUpperCase(); if (r.length < 8) return false;
+    var b = r.slice(0, -1), d = r.slice(-1), s = 0, m = 2;
+    for (var i = b.length - 1; i >= 0; i--) { s += +b[i] * m; m = m === 7 ? 2 : m + 1; }
+    var x = 11 - (s % 11); return d === (x === 11 ? '0' : x === 10 ? 'K' : String(x));
+  }
+  function rutFmt(v) { var r = String(v || '').replace(/[^0-9kK]/g, '').toUpperCase(); if (r.length < 2) return r; return r.slice(0, -1).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + '-' + r.slice(-1); }
+  var pjBen = [{ n: '', rut: '', p: '', pep: false }];
+  function renderBen() {
+    $('pjBen').innerHTML = '<tr><th>Nombre</th><th>RUN</th><th class="n">% participación</th><th>PEP</th><th></th></tr>' + pjBen.map(function (b, i) {
+      return '<tr><td><input class="fld" data-b="' + i + '" data-k="n" value="' + esc(b.n) + '" placeholder="Nombre completo"></td><td><input class="fld" data-b="' + i + '" data-k="rut" value="' + esc(b.rut) + '" placeholder="12.345.678-5"></td>' +
+        '<td class="n"><input class="fld num" data-b="' + i + '" data-k="p" value="' + esc(b.p) + '" inputmode="numeric" placeholder="0"></td><td><input type="checkbox" data-b="' + i + '" data-k="pep"' + (b.pep ? ' checked' : '') + ' aria-label="Es PEP"></td>' +
+        '<td>' + (pjBen.length > 1 ? '<button type="button" class="mini dang" data-quitar="' + i + '">Quitar</button>' : '') + '</td></tr>';
+    }).join('');
+  }
+  $('pjBen').addEventListener('input', function (e) { var t = e.target; if (t.dataset.b === undefined) return; pjBen[+t.dataset.b][t.dataset.k] = t.type === 'checkbox' ? t.checked : t.value; });
+  $('pjBen').addEventListener('change', function (e) { var t = e.target; if (t.dataset.k === 'rut' && rutOk(t.value)) { t.value = rutFmt(t.value); pjBen[+t.dataset.b].rut = t.value; } });
+  $('pjBen').addEventListener('click', function (e) { var b = e.target.closest('[data-quitar]'); if (!b) return; pjBen.splice(+b.dataset.quitar, 1); renderBen(); });
+  $('pjAddBen').addEventListener('click', function () { pjBen.push({ n: '', rut: '', p: '', pep: false }); renderBen(); });
+  $('pjDemo').addEventListener('click', function () {
+    $('pjRazon').value = 'Comercial Los Aromos SpA'; $('pjRut').value = '76.543.210-3'; $('pjGiro').value = 'Comercio al por mayor de insumos';
+    $('pjTipo').value = 'SpA'; $('pjPais').value = 'Chile'; $('pjMonto').value = '$25.000.001 a $100.000.000'; $('pjOrigen').value = 'Utilidades de empresa'; $('pjProp').value = 'Administración de excedentes de caja';
+    $('pjRep').value = 'Valentina Soto Pérez'; $('pjRepRut').value = '15.432.876-9'; $('pjFacultades').checked = true;
+    pjBen = [{ n: 'Valentina Soto Pérez', rut: '15.432.876-9', p: '60', pep: false }, { n: 'Rodrigo Fuentes Lagos', rut: '12.345.678-5', p: '40', pep: false }];
+    renderBen(); $('pjAlert').hidden = true;
+  });
+  function pjMsg(id, txt) { var f = $(id).closest('.f'); f.classList.toggle('bad', !!txt); f.querySelector('.msg').textContent = txt || ''; return !txt; }
+  $('pjForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var ok = [pjMsg('pjRazon', $('pjRazon').value.trim() ? '' : 'Ingrese la razón social.'),
+      pjMsg('pjRut', rutOk($('pjRut').value) ? '' : 'El RUT no es válido. Revise el dígito verificador.'),
+      pjMsg('pjGiro', $('pjGiro').value.trim() ? '' : 'Ingrese el giro.'),
+      pjMsg('pjRep', $('pjRep').value.trim() ? '' : 'Ingrese el nombre del representante.'),
+      pjMsg('pjRepRut', rutOk($('pjRepRut').value) ? '' : 'El RUN no es válido.')].every(Boolean);
+    var ben = pjBen.filter(function (b) { return b.n.trim() || b.rut.trim() || b.p; });
+    var errB = '', suma = 0;
+    ben.forEach(function (b, i) { var p = Number(String(b.p).replace(',', '.')); suma += p || 0;
+      if (!errB && (!b.n.trim() || !rutOk(b.rut))) errB = 'Beneficiario ' + (i + 1) + ': revise el nombre y el RUN.';
+      else if (!errB && !(p >= 10 && p <= 100)) errB = 'Beneficiario ' + (i + 1) + ': la participación debe estar entre 10% y 100%.'; });
+    if (!errB && suma > 100) errB = 'La participación de los beneficiarios suma ' + suma + '%: no puede superar 100%.';
+    $('pjAlert').hidden = !errB; $('pjAlert').textContent = errB;
+    if (!ok || errB) return;
+    var c = { tipo: 'PJ', n: $('pjRazon').value.trim(), rut: rutFmt($('pjRut').value), giro: $('pjGiro').value.trim(), tipoSoc: $('pjTipo').value, pais: $('pjPais').value,
+      monto: $('pjMonto').value, origen: $('pjOrigen').value, proposito: $('pjProp').value, rep: $('pjRep').value.trim(), repRut: rutFmt($('pjRepRut').value), facultades: $('pjFacultades').checked,
+      ben: ben.map(function (b) { return { n: b.n.trim(), rut: rutFmt(b.rut), p: Number(String(b.p).replace(',', '.')), pep: !!b.pep }; }), nac: '', fatca: 'No aplica', crs: 'No aplica' };
+    c.pep = c.ben.some(function (b) { return b.pep; }) ? 'Sí' : 'No';
+    var r = score(c), pill = r.dec === 'Aprobada' ? 'p-ok' : r.dec === 'Rechazada' ? 'p-err' : 'p-warn';
+    window.TOBE_addClient(c);
+    var folio = 'EMP-' + new Date().getFullYear() + '-' + String(Math.floor(100000 + Math.random() * 900000));
+    $('pjRes').hidden = false;
+    $('pjRes').innerHTML = '<div class="mod-head" style="margin-bottom:12px"><div><h3>Solicitud ' + folio + ' · ' + esc(c.n) + '</h3><p class="bsub" style="margin:0">Resultado de las reglas KYC/AML</p></div><span class="pill ' + pill + '">' + r.dec + '</span></div>' +
+      '<div class="kpis"><div class="kpi"><span class="k">Puntaje</span><span class="v">' + r.s + '</span></div><div class="kpi"><span class="k">Riesgo</span><span class="v">' + r.lvl + '</span></div><div class="kpi"><span class="k">Debida diligencia</span><span class="v">' + r.dd + '</span></div><div class="kpi"><span class="k">Beneficiarios finales</span><span class="v">' + c.ben.length + '</span><span class="s">' + c.ben.reduce(function (a, b) { return a + b.p; }, 0) + '% identificado</span></div></div>' +
+      '<p class="bsub" style="margin:16px 0 0">' + (r.bl.length ? 'Bloqueos: ' + esc(r.bl.map(function (b) { return b.id + ' ' + b.n; }).join(' · ')) + '. ' : '') + 'Factores: ' + (r.f.length ? esc(r.f.join(', ')) : 'sin factores relevantes') + '. La empresa ya aparece en AML, Reglas KYC/AML y en las fichas KYC.</p>';
+    $('pjRes').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    toast('Empresa registrada: ' + c.n);
+  });
+  renderBen();
+
+  /* ---------- Onboarding · Reglas KYC/AML ---------- */
+  function renderKyc() {
+    var cl = clients().map(function (c) { return Object.assign({}, c, { r: score(c) }); });
+    var n = function (d) { return cl.filter(function (c) { return c.r.dec === d; }).length; };
+    kpis('kycKpis', [
+      { k: 'Reglas vigentes', v: RULES.length, s: RULES.filter(function (r) { return r.t === 'bloqueo'; }).length + ' de bloqueo · ' + RULES.filter(function (r) { return r.t === 'puntaje'; }).length + ' de puntaje' },
+      { k: 'Aprobados', v: n('Aprobada'), s: 'De ' + cl.length + ' clientes' },
+      { k: 'Requieren cumplimiento', v: n('Aprobación del oficial de cumplimiento'), c: n('Aprobación del oficial de cumplimiento') ? 'warn-k' : '', s: 'Riesgo alto' },
+      { k: 'Detenidos', v: n('Pendiente de antecedentes') + n('Rechazada'), c: n('Rechazada') ? 'alert-k' : '', s: 'Pendientes o rechazados' }
+    ]);
+    $('kycRules').innerHTML = '<tr><th>Regla</th><th>Descripción</th><th>Aplica a</th><th>Tipo</th><th>Efecto</th></tr>' + RULES.map(function (r) {
+      return '<tr><td>' + r.id + '</td><td>' + esc(r.n) + '</td><td>' + (r.a === 'PN' ? 'Persona natural' : r.a === 'PJ' ? 'Persona jurídica' : 'Ambas') + '</td><td><span class="pill ' + (r.t === 'bloqueo' ? 'p-err' : 'p-info') + '">' + (r.t === 'bloqueo' ? 'Bloqueo' : 'Puntaje') + '</span></td><td>' + (r.t === 'bloqueo' ? r.ef : '+' + r.p + ' ' + (r.p === 1 ? 'punto' : 'puntos')) + '</td></tr>';
+    }).join('');
+    var dp = { 'Aprobada': 'p-ok', 'Aprobación del oficial de cumplimiento': 'p-warn', 'Pendiente de antecedentes': 'p-warn', 'Rechazada': 'p-err' };
+    $('kycEval').innerHTML = '<tr><th>Cliente</th><th>Tipo</th><th>Reglas que aplicaron</th><th class="n">Puntaje</th><th>Riesgo</th><th>Decisión</th></tr>' + cl.map(function (c) {
+      var ap = c.r.bl.map(function (b) { return b.id; }).concat(RULES.filter(function (r) { return r.t === 'puntaje' && !((r.a === 'PN' && esPJ(c)) || (r.a === 'PJ' && !esPJ(c))) && r.f(c); }).map(function (r) { return r.id; }));
+      return '<tr><td>' + esc(c.n) + (c.src === 'Onboarding' ? ' <span class="pill p-info">Nuevo</span>' : '') + '</td><td>' + (esPJ(c) ? 'Persona jurídica' : 'Persona natural') + '</td><td>' + (ap.length ? ap.join(', ') : '—') + '</td><td class="n">' + c.r.s + '</td><td>' + c.r.lvl + '</td><td><span class="pill ' + dp[c.r.dec] + '">' + c.r.dec + '</span></td></tr>';
+    }).join('');
+  }
+
+  /* ---------- Open Finance ---------- */
+  function renderOf() {
+    kpis('ofKpis', [
+      { k: 'Instituciones conectadas', v: 2, s: 'Más 2 sin API habilitada' },
+      { k: 'Consentimientos vigentes', v: 2, s: 'Vigencias de 90 y 30 días' },
+      { k: 'Movimientos normalizados', v: 18, s: '1 duplicado y 1 rechazo descartados' },
+      { k: 'Posición consolidada', v: '$44,1 MM', s: 'Más US$29.685 · escenario de la demo' }
+    ]);
+    var caps = [
+      ['Consentimiento', 'Institución, datos, finalidad y vigencia. Se autoriza en el sitio del banco, sin entregar claves, y se puede revocar.', 'M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3zM8.5 12l2.5 2.5 4.5-5'],
+      ['Integración por APIs', 'Un adaptador por institución, con reintentos ante fallas y registro de cada sincronización.', 'M8 7l-5 5 5 5M16 7l5 5-5 5M13 5l-2 14'],
+      ['Motor de datos', 'Valida, normaliza a un formato común, descarta duplicados y guarda el origen de cada registro.', 'M4 6h16M4 12h10M4 18h6'],
+      ['Servicios de información', 'Posición, movimientos, conciliación y alertas, listos para las otras líneas y para el cliente.', 'M6 3h8l4 4v14H6zM9 12h6M9 16h6']
+    ];
+    $('ofCaps').innerHTML = caps.map(function (c) { return '<div class="gen-card" style="cursor:default">' + svgI(c[2]) + '<b>' + c[0] + '</b><span>' + c[1] + '</span></div>'; }).join('');
+    var svc = [
+      ['Posición consolidada', 'Saldos por cuenta y moneda, con fecha del saldo y estado del dato', 'Wealth 360', 'En cada sincronización'],
+      ['Movimientos normalizados', 'Movimientos con institución, autorización y sincronización de origen', 'Wealth 360 · Clientes empresa', 'En cada sincronización'],
+      ['Verificación de cuenta y titularidad', 'Confirma que la cuenta para abonos y retiros pertenece al cliente', 'Onboarding', 'Al registrar la cuenta'],
+      ['Flujos e ingresos', 'Entradas y salidas del período para respaldar el origen de fondos', 'Onboarding (KYC/AML)', 'Mensual'],
+      ['Conciliación asistida', 'Propuestas entre movimientos y documentos, con evidencia descargable', 'Clientes empresa', 'Diaria'],
+      ['Alertas de consentimiento', 'Autorizaciones por vencer o vencidas y fallas de sincronización', 'Clientes y ejecutivos', 'Diaria']
+    ];
+    $('ofSvc').innerHTML = '<tr><th>Servicio</th><th>Qué entrega</th><th>Lo usa</th><th>Frecuencia</th></tr>' + svc.map(function (s) { return '<tr><td><b>' + s[0] + '</b></td><td>' + s[1] + '</td><td>' + s[2] + '</td><td>' + s[3] + '</td></tr>'; }).join('');
+  }
+
+  /* ---------- Wealth 360 ---------- */
+  var USD = 950;
+  var CLASES = { RFC: 'Renta fija corto plazo y liquidez', RFL: 'Renta fija largo plazo', RV: 'Renta variable' };
+  var OBJ = { Conservador: { RFC: 50, RFL: 35, RV: 15 }, Moderado: { RFC: 20, RFL: 40, RV: 40 }, Agresivo: { RFC: 10, RFL: 20, RV: 70 } };
+  // [instrumento, institución, origen, clase, moneda, monto en su moneda, rentabilidad 12 meses %]
+  var W360 = [
+    { n: 'Cliente 10482', rut: '11.111.111-1', perfil: 'Agresivo', pos: [
+      ['Acciones locales (IPSA)', 'TO BE', 'Custodia TO BE', 'RV', 'CLP', 48500000, 11.8],
+      ['ETF S&P 500', 'TO BE', 'Custodia TO BE', 'RV', 'USD', 52000, 14.2],
+      ['Fondo mutuo deuda largo plazo', 'TO BE', 'Custodia TO BE', 'RFL', 'CLP', 35000000, 6.1],
+      ['Cuenta corriente', 'Banco Cordillera', 'Open Finance', 'RFC', 'CLP', 8200000, 0],
+      ['Depósito a plazo 30 días', 'Banco Cordillera', 'Open Finance', 'RFC', 'CLP', 25000000, 5.4],
+      ['Fondo mutuo accionario', 'Banco Austral', 'Open Finance', 'RV', 'CLP', 18400000, 9.7],
+      ['APV fondo A', 'AFP Horizonte', 'Declarado', 'RV', 'CLP', 22000000, 10.3]] },
+    { n: 'Cliente 30551', rut: '22.222.222-2', perfil: 'Moderado', pos: [
+      ['Fondo mutuo deuda corto plazo', 'TO BE', 'Custodia TO BE', 'RFC', 'CLP', 15000000, 5.6],
+      ['Bonos corporativos AA', 'TO BE', 'Custodia TO BE', 'RFL', 'CLP', 28000000, 6.4],
+      ['Acciones locales (IPSA)', 'TO BE', 'Custodia TO BE', 'RV', 'CLP', 12000000, 11.8],
+      ['Cuenta corriente', 'Banco Cordillera', 'Open Finance', 'RFC', 'CLP', 3100000, 0],
+      ['Depósito a plazo 90 días', 'Banco Cordillera', 'Open Finance', 'RFC', 'CLP', 20000000, 5.2],
+      ['ETF acciones globales', 'Corredora Andes', 'Declarado', 'RV', 'USD', 18000, 12.5],
+      ['APV fondo C', 'AFP Horizonte', 'Declarado', 'RFL', 'CLP', 16500000, 7.2]] },
+    { n: 'Comercial Los Aromos SpA', rut: '76.543.210-3', perfil: 'Conservador', pj: true, pos: [
+      ['Cuenta corriente', 'Banco Cordillera', 'Open Finance', 'RFC', 'CLP', 35231125, 0],
+      ['Cuenta en dólares', 'Banco Cordillera', 'Open Finance', 'RFC', 'USD', 29685, 0],
+      ['Cuenta corriente', 'Banco Austral', 'Open Finance', 'RFC', 'CLP', 8910000, 0],
+      ['Fondo mutuo money market', 'TO BE', 'Custodia TO BE', 'RFC', 'CLP', 60000000, 5.5],
+      ['Depósito a plazo 90 días', 'TO BE', 'Custodia TO BE', 'RFC', 'CLP', 40000000, 5.3],
+      ['Bonos Banco Central 5 años', 'TO BE', 'Custodia TO BE', 'RFL', 'CLP', 25000000, 6.0]] }
   ];
-  var VNAME = {}; VIEWS.forEach(function (v) { VNAME[v[0]] = v[1]; });
+  var wSel = 0;
+  var clp = function (v) { return '$' + nf(Math.round(v)); };
+  var mm = function (v) { return Math.round(v / 100000) / 10; };
+  function renderW360() {
+    $('wCli').innerHTML = W360.map(function (c, i) { return '<button type="button" class="' + (i === wSel ? 'on' : '') + '" data-w="' + i + '">' + esc(c.n) + (c.pj ? ' · empresa' : '') + '</button>'; }).join('');
+    var c = W360[wSel];
+    var pos = c.pos.map(function (p) { return { ins: p[0], inst: p[1], org: p[2], cl: p[3], mon: p[4], monto: p[5], clp: p[4] === 'USD' ? p[5] * USD : p[5], rent: p[6] }; });
+    var tot = pos.reduce(function (a, p) { return a + p.clp; }, 0);
+    var sum = function (fn) { return pos.filter(fn).reduce(function (a, p) { return a + p.clp; }, 0); };
+    var rent = pos.reduce(function (a, p) { return a + p.clp * p.rent; }, 0) / tot;
+    var inst = []; pos.forEach(function (p) { if (inst.indexOf(p.inst) < 0) inst.push(p.inst); });
+    var of = sum(function (p) { return p.org === 'Open Finance'; });
+    kpis('wKpis', [
+      { k: 'Patrimonio total', v: '$' + nf(mm(tot), 1) + ' MM', s: clp(tot) },
+      { k: 'Rentabilidad 12 meses', v: nf(rent, 1) + '%', s: 'Ponderada por monto' },
+      { k: 'Instituciones', v: inst.length, s: 'Vía Open Finance: ' + nf(of / tot * 100) + '% del patrimonio' },
+      { k: 'En dólares', v: nf(sum(function (p) { return p.mon === 'USD'; }) / tot * 100) + '%', s: 'Dólar observado $' + nf(USD) }
+    ]);
+    var byCl = Object.keys(CLASES).map(function (k) { return [CLASES[k], mm(sum(function (p) { return p.cl === k; })), 1]; });
+    bars('wClase', byCl, Math.max.apply(null, byCl.map(function (r) { return r[1]; })) || 1);
+    var byIn = inst.map(function (i) { return [i, mm(sum(function (p) { return p.inst === i; })), 1]; }).sort(function (a, b) { return b[1] - a[1]; });
+    bars('wInst', byIn, byIn[0][1] || 1);
+    var obj = OBJ[c.perfil];
+    $('wPerfSub').textContent = 'Perfil ' + c.perfil.toLowerCase() + (c.pj ? ' (definido en el onboarding de la empresa)' : ' (resultado del cuestionario del onboarding)') + '. Se considera alineada una diferencia de hasta 5 puntos.';
+    $('wPerf').innerHTML = '<tr><th>Clase de activo</th><th class="n">Cartera actual</th><th class="n">Objetivo del perfil</th><th class="n">Diferencia</th><th>Estado</th></tr>' + Object.keys(CLASES).map(function (k) {
+      var a = sum(function (p) { return p.cl === k; }) / tot * 100, d = a - obj[k], ad = Math.abs(d);
+      return '<tr><td>' + CLASES[k] + '</td><td class="n">' + nf(a, 1) + '%</td><td class="n">' + obj[k] + '%</td><td class="n">' + (d > 0 ? '+' : '') + nf(d, 1) + ' pts</td><td><span class="pill ' + (ad <= 5 ? 'p-ok">Alineada' : ad <= 10 ? 'p-warn">Desviación moderada' : 'p-err">Fuera del perfil') + '</span></td></tr>';
+    }).join('');
+    var op = { 'Custodia TO BE': 'p-ok', 'Open Finance': 'p-info', 'Declarado': 'p-mute' };
+    $('wPos').innerHTML = '<tr><th>Instrumento</th><th>Institución</th><th>Origen</th><th>Clase</th><th class="n">Monto</th><th class="n">En pesos</th><th class="n">Rent. 12m</th><th>Dato al</th></tr>' + pos.map(function (p) {
+      return '<tr><td>' + esc(p.ins) + '</td><td>' + esc(p.inst) + '</td><td><span class="pill ' + op[p.org] + '">' + p.org + '</span></td><td>' + CLASES[p.cl].replace(' y liquidez', '') + '</td><td class="n">' + (p.mon === 'USD' ? 'US$' + nf(p.monto) : clp(p.monto)) + '</td><td class="n">' + clp(p.clp) + '</td><td class="n">' + nf(p.rent, 1) + '%</td><td>' + (p.org === 'Declarado' ? dPlus(-30) : p.org === 'Open Finance' ? dPlus(-1) : dPlus(0)) + '</td></tr>';
+    }).join('');
+  }
+  $('wCli').addEventListener('click', function (e) { var b = e.target.closest('button[data-w]'); if (!b) return; wSel = +b.dataset.w; renderW360(); });
+
+  /* ---------- Navegación entre módulos ---------- */
+  var VIEWS = [['v-onb', 'Onboarding', 'M5 12.5l4.5 4.5L19 7.5'], ['v-mkt', 'Riesgo de mercado', 'M4 20V4M4 20h16M7 15l4-4 3 3 5-6'], ['v-cred', 'Riesgo de crédito', 'M3 7h18v12H3zM3 11h18M7 15h4'], ['v-rep', 'Reportes', 'M6 3h8l4 4v14H6zM9 12h6M9 16h6'], ['v-comp', 'Compliance', 'M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3zM8.5 12l2.5 2.5 4.5-5'], ['v-aml', 'AML', 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4'], ['v-reg', 'Regulatorio', 'M4 5h16v15H4zM4 9h16M8 3v4M16 3v4'], ['v-gen', 'Información regulatoria', 'M6 3h8l4 4v14H6zM14 3v4h4M12 11v6M9 14l3 3 3-3'], ['v-onbj', 'Persona jurídica', ''], ['v-kyc', 'Reglas KYC/AML', ''], ['v-of', 'Open Finance', ''], ['v-w360', 'Wealth 360', '']];
+  var RENDER = { 'v-mkt': renderMkt, 'v-cred': renderCred, 'v-rep': renderRep, 'v-comp': renderComp, 'v-aml': renderAml, 'v-reg': renderReg, 'v-gen': renderGen, 'v-kyc': renderKyc, 'v-of': renderOf, 'v-w360': renderW360 };
+  /* Las tres líneas de TO BE Finance (Onboarding, Open Finance y Wealth 360) y, aparte, los módulos de soporte. */
+  var GROUPS = [
+    { t: 'Onboarding', ic: 'M9 8a3.2 3.2 0 1 0 0 .1M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 5.2a3 3 0 0 1 0 5.6M18 14.4c1.8.8 3 2.6 3 4.6', v: ['v-onb', 'v-onbj', 'v-kyc', 'v-aml'] },
+    { t: 'Open Finance', ic: 'M8 7l-5 5 5 5M16 7l5 5-5 5M13 5l-2 14', v: ['v-of'] },
+    { t: 'Wealth 360', ic: 'M12 3a9 9 0 1 0 9 9h-9zM15 3.5A9 9 0 0 1 20.5 9H15z', v: ['v-w360'] },
+    { t: 'Soporte', ic: 'M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3zM8.5 12l2.5 2.5 4.5-5', v: ['v-mkt', 'v-cred', 'v-comp', 'v-reg', 'v-gen', 'v-rep'] }
+  ];
+  var VNAME = {}; VIEWS.forEach(function (v) { VNAME[v[0]] = v[1]; }); VNAME['v-onb'] = 'Persona natural';
   var svgI = function (d) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="' + d + '"/></svg>'; };
   $('modnav').innerHTML = '<ul>' + GROUPS.map(function (g, gi) {
     if (g.v.length === 1) return '<li><button type="button" class="grp" data-v="' + g.v[0] + '" data-g="' + gi + '">' + svgI(g.ic) + g.t + '</button></li>';
