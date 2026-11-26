@@ -175,6 +175,29 @@ header.top { grid-column: 1 / -1; display: flex; align-items: center; justify-co
 .of-info summary { cursor: pointer; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
 .of-info summary .bsub { margin: 0; }
 .of-frame { width: 100%; height: max(680px, calc(100vh - 230px)); border: 1px solid var(--line); border-radius: 16px; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.05); }
+/* Dashboard del cliente: un solo tono de datos (rojo de marca), barras finas con extremo redondeado y meta en negro. */
+.d-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; }
+@media (max-width: 900px) { .d-grid { grid-template-columns: 1fr; } }
+.d-hero .v { font-size: clamp(30px, 4vw, 44px); }
+.d-rows { display: grid; gap: 14px; }
+.d-row { display: grid; grid-template-columns: minmax(120px, 190px) minmax(0, 1fr) auto; gap: 6px 14px; align-items: center; font-size: 14px; }
+.d-row .lab { color: var(--muted); }
+.d-row .fig { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.d-row .fig small { display: block; color: var(--faint); font-size: 12px; }
+@media (max-width: 560px) { .d-row { grid-template-columns: minmax(0, 1fr) auto; } .d-row .d-track { grid-column: 1 / -1; grid-row: 2; } }
+.d-track { position: relative; height: 10px; background: #EFEFED; border-radius: 4px; }
+.d-track i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--blue); border-radius: 0 4px 4px 0; min-width: 2px; }
+.d-track b { position: absolute; top: -5px; bottom: -5px; width: 2px; background: var(--ink); border-radius: 1px; }
+.d-hit { cursor: default; }
+.d-hit:hover .d-track i, .d-hit:focus .d-track i { background: #9F2F36; }
+.d-hit:focus { outline: 2px solid var(--blue); outline-offset: 4px; border-radius: 6px; }
+.d-leyenda { display: flex; gap: 16px; flex-wrap: wrap; font-size: 12px; color: var(--faint); margin-top: 12px; }
+.d-leyenda span::before { content: ""; display: inline-block; width: 14px; height: 8px; border-radius: 2px; background: var(--blue); margin-right: 6px; vertical-align: middle; }
+.d-leyenda span.meta::before { width: 2px; height: 14px; background: var(--ink); }
+.d-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.d-vacio { color: var(--muted); font-size: 14px; }
+.d-tip { position: fixed; z-index: 120; pointer-events: none; background: var(--ink); color: #fff; font-size: 13px; line-height: 1.4; padding: 8px 10px; border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.18); max-width: 260px; }
+.d-tip b { display: block; }
 .cli-activo { max-width: 1180px; margin: 12px auto 0; padding: 0 max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px)); }
 .cli-activo > div { display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap; border: 1px solid var(--line); border-left: 4px solid var(--blue); border-radius: 12px; padding: 10px 14px; background: var(--bg-2); font-size: 14px; }
 .cli-activo .vacio { border-left-color: var(--line); color: var(--muted); }
@@ -570,6 +593,13 @@ table.t tr:last-child td { border-bottom: 0; }
   <div class="box" id="cliMant" hidden></div>
   <div class="box"><h3>Cartera de clientes</h3><p class="bsub">Clientes de la cartera y los que entraron por el onboarding.</p><div class="tw"><table class="t" id="cliTbl"></table></div></div>
 </section>
+
+<!-- Clientes · Dashboard del cliente en curso -->
+<section class="view mod" id="v-dash" data-title="Dashboard del cliente">
+  <div class="mod-head"><div><p class="eyebrow">Clientes · Dashboard</p><h2 id="dTitulo">Dashboard del cliente</h2><p class="sub" id="dSub"></p></div><span id="dDec"></span></div>
+  <div id="dCuerpo"></div>
+</section>
+<div class="d-tip" id="dTip" role="tooltip" hidden></div>
 
 <!-- Onboarding · Persona jurídica -->
 <section class="view mod" id="v-onbj" data-title="Onboarding empresas">
@@ -1366,7 +1396,7 @@ table.t tr:last-child td { border-bottom: 0; }
     var r = score(c);
     $('cliMant').hidden = false;
     $('cliMant').innerHTML = '<div class="mod-head"><div><h3>' + esc(c.n) + ' <span class="pill p-mute">' + (esPJ(c) ? 'Persona jurídica' : 'Persona natural') + '</span></h3>' +
-      '<p class="bsub" style="margin:4px 0 0">RUT ' + esc(c.rut) + ' · ' + (c.src === 'Onboarding' ? 'alta por onboarding' : 'cliente de la cartera') + ' · riesgo ' + r.lvl.toLowerCase() + '</p></div><span class="pill ' + decPill(r.dec) + '">' + r.dec + '</span></div>' +
+      '<p class="bsub" style="margin:4px 0 0">RUT ' + esc(c.rut) + ' · ' + (c.src === 'Onboarding' ? 'alta por onboarding' : 'cliente de la cartera') + ' · riesgo ' + r.lvl.toLowerCase() + '</p></div><span class="acts" style="align-items:center;gap:10px"><span class="pill ' + decPill(r.dec) + '">' + r.dec + '</span><button type="button" class="btn btn-p" data-act-ir="dash">Ver dashboard</button></span></div>' +
       '<div class="filters ficha-tabs" role="tablist">' + PESTANAS.map(function (t) { return '<button type="button" role="tab" aria-selected="' + (t[0] === cliPest) + '" class="' + (t[0] === cliPest ? 'on' : '') + '" data-pest="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>' +
       '<div id="cliTab" class="ficha" role="tabpanel"></div>';
     if (cliPest === 'mantener') { abrirMant(c); return; }
@@ -1479,6 +1509,103 @@ table.t tr:last-child td { border-bottom: 0; }
   };
   document.addEventListener('click', function (e) { var b = e.target.closest('[data-ir-mant]'); if (b) { e.preventDefault(); window.TOBE_mantener(b.dataset.irMant); } });
   $('pjRut').addEventListener('change', function () { window.TOBE_avisoExistente($('pjRut')); });
+
+  /* ---------- Clientes · Dashboard del cliente en curso ---------- */
+  function filaBarra(lab, val, max, fig, sub, tip, meta) {
+    var w = max > 0 ? Math.max(0, Math.min(100, val / max * 100)) : 0;
+    return '<div class="d-row d-hit" tabindex="0" data-tip="' + esc(tip) + '"><span class="lab">' + esc(lab) + '</span><span class="d-track"><i style="width:' + w + '%"></i>' +
+      (meta != null ? '<b style="left:calc(' + Math.min(100, meta / max * 100) + '% - 1px)"></b>' : '') + '</span><span class="fig">' + fig + (sub ? '<small>' + sub + '</small>' : '') + '</span></div>';
+  }
+  function renderDash() {
+    var a = activo(), c = a && clientePorRut(a.rut);
+    if (!a) {
+      $('dTitulo').textContent = 'Dashboard del cliente'; $('dSub').textContent = ''; $('dDec').innerHTML = '';
+      $('dCuerpo').innerHTML = '<div class="box cli-card"><div><h3>Sin cliente en curso</h3><p>Busque un RUT para ver su patrimonio, su cartera frente al perfil, el riesgo KYC/AML, las alertas y su conexión con Open Finance.</p></div><button type="button" class="btn btn-p" data-act-ir="buscar">Buscar cliente</button></div>';
+      return;
+    }
+    var nombre = c ? c.n : a.n, r = c ? score(c) : null;
+    $('dTitulo').textContent = nombre;
+    $('dSub').textContent = 'RUT ' + a.rut + ' · ' + ((c ? esPJ(c) : a.pj) ? 'persona jurídica' : 'persona natural') + (c && c.perfil ? ' · perfil ' + c.perfil.toLowerCase() : '') + (c ? ' · ' + (c.src === 'Onboarding' ? 'alta por onboarding' : 'cliente de la cartera') : '');
+    $('dDec').innerHTML = r ? '<span class="pill ' + decPill(r.dec) + '">' + r.dec + '</span>' : '';
+
+    // Patrimonio (Wealth 360)
+    var w = wClientes().filter(function (x) { return digitos(x.rut) === digitos(a.rut); })[0];
+    var pos = (w ? w.pos : []).map(function (q) { return { ins: q[0], inst: q[1], org: q[2], cl: q[3], mon: q[4], monto: q[5], clp: q[4] === 'USD' ? q[5] * USD : q[5], rent: q[6] }; });
+    var tot = pos.reduce(function (t, q) { return t + q.clp; }, 0);
+    var sum = function (fn) { return pos.filter(fn).reduce(function (t, q) { return t + q.clp; }, 0); };
+    var rent = tot ? pos.reduce(function (t, q) { return t + q.clp * q.rent; }, 0) / tot : 0;
+    var rec = ofRecs()[digitos(a.rut)];
+    var al = c ? ALERTS.filter(function (x) { return x.c === c.n; }) : [];
+    var activas = al.filter(function (x) { return x.s !== 'Cerrada'; }).length;
+    var meses = r ? (r.lvl === 'Alto' ? 12 : r.lvl === 'Medio' ? 24 : 36) : 0, prox = new Date(); prox.setMonth(prox.getMonth() + meses);
+
+    var html = '<div class="kpis">' +
+      '<div class="kpi d-hero"><span class="k">Patrimonio total</span><span class="v">' + (tot ? '$' + nf(mm(tot), 1) + ' MM' : '—') + '</span><span class="s">' + (tot ? clp(tot) + ' · ' + pos.length + ' posiciones' : 'Sin posiciones en Wealth 360') + '</span></div>' +
+      '<div class="kpi"><span class="k">Rentabilidad 12 meses</span><span class="v">' + (tot ? nf(rent, 1) + '%' : '—') + '</span><span class="s">Ponderada por monto</span></div>' +
+      '<div class="kpi ' + (r && r.lvl === 'Alto' ? 'alert-k' : r && r.lvl === 'Medio' ? 'warn-k' : '') + '"><span class="k">Riesgo LA/FT</span><span class="v">' + (r ? r.lvl : '—') + '</span><span class="s">' + (r ? 'Diligencia ' + r.dd.toLowerCase() + ' · revisión ' + prox.toLocaleDateString('es-CL') : '') + '</span></div>' +
+      '<div class="kpi ' + (activas ? 'warn-k' : '') + '"><span class="k">Alertas AML activas</span><span class="v">' + activas + '</span><span class="s">' + (al.length ? 'De ' + al.length + ' alertas' : 'Sin alertas') + '</span></div>' +
+      '</div>';
+
+    // Cartera frente al perfil y distribución por institución / origen
+    var obj = c && OBJ[c.perfil];
+    var perf = !tot ? '<p class="d-vacio">Sin posiciones para comparar.</p>' : !obj ? '<p class="d-vacio">El cliente no tiene perfil de inversionista: complete su onboarding.</p>' :
+      '<div class="d-rows">' + Object.keys(CLASES).map(function (k) {
+        var pct = sum(function (q) { return q.cl === k; }) / tot * 100, d = pct - obj[k], ad = Math.abs(d);
+        var est = ad <= 5 ? 'Alineada' : ad <= 10 ? 'Desviación moderada' : 'Fuera del perfil';
+        return filaBarra(CLASES[k], pct, 100, nf(pct, 1) + '%', 'objetivo ' + obj[k] + '% · ' + est.toLowerCase(), CLASES[k] + ': ' + nf(pct, 1) + '% de la cartera; objetivo del perfil ' + obj[k] + '% (' + (d > 0 ? '+' : '') + nf(d, 1) + ' pts, ' + est.toLowerCase() + ')', obj[k]);
+      }).join('') + '</div><div class="d-leyenda"><span>Cartera actual</span><span class="meta">Objetivo del perfil ' + esc(c.perfil.toLowerCase()) + '</span></div>';
+    var inst = {}; pos.forEach(function (q) { inst[q.inst] = (inst[q.inst] || 0) + q.clp; });
+    var ins = Object.keys(inst).map(function (k) { return [k, inst[k]]; }).sort(function (x, y) { return y[1] - x[1]; });
+    var porInst = !tot ? '<p class="d-vacio">Sin posiciones.</p>' : '<div class="d-rows">' + ins.map(function (x) {
+      return filaBarra(x[0], x[1], ins[0][1], '$' + nf(mm(x[1]), 1) + ' MM', nf(x[1] / tot * 100) + '%', x[0] + ': ' + clp(x[1]) + ' (' + nf(x[1] / tot * 100, 1) + '% del patrimonio)');
+    }).join('') + '</div>';
+    var orig = ['Custodia TO BE', 'Open Finance', 'Declarado'].map(function (o) { return [o, sum(function (q) { return q.org === o; })]; }).filter(function (x) { return x[1] > 0; });
+    var porOrigen = !tot ? '' : '<div class="d-rows" style="margin-top:6px">' + orig.map(function (x) {
+      return filaBarra(x[0], x[1], tot, nf(x[1] / tot * 100) + '%', '$' + nf(mm(x[1]), 1) + ' MM', x[0] + ': ' + clp(x[1]) + ' (' + nf(x[1] / tot * 100, 1) + '%)');
+    }).join('') + '</div><p class="bsub" style="margin:12px 0 0">En dólares: ' + nf(sum(function (q) { return q.mon === 'USD'; }) / tot * 100) + '% del patrimonio (dólar observado $' + nf(USD) + ').</p>';
+
+    html += '<div class="d-grid">' +
+      '<div class="box"><h3>Cartera frente al perfil</h3><p class="bsub">Porcentaje del patrimonio por clase de activo; la marca negra es el objetivo del perfil.</p>' + perf + '</div>' +
+      '<div class="box"><h3>Patrimonio por institución</h3><p class="bsub">Millones de pesos, de mayor a menor.</p>' + porInst + (porOrigen ? '<h3 style="margin-top:22px">Origen del dato</h3><p class="bsub">Custodiado en TO BE, compartido por Open Finance o declarado.</p>' + porOrigen : '') + '</div>' +
+      '</div>';
+
+    // Riesgo KYC/AML y alertas
+    var aplicadas = r ? r.bl.map(function (b) { return '<span class="pill p-err">' + b.id + ' · ' + esc(b.ef) + '</span>'; }).concat(RULES.filter(function (x) { return x.t === 'puntaje' && !((x.a === 'PN' && esPJ(c)) || (x.a === 'PJ' && !esPJ(c))) && x.f(c); }).map(function (x) { return '<span class="pill p-warn">' + x.id + ' · +' + x.p + '</span>'; })) : [];
+    var pill = { 'Abierta': 'p-warn', 'En revisión': 'p-info', 'Escalada': 'p-err', 'Cerrada': 'p-mute' };
+    html += '<div class="d-grid">' +
+      '<div class="box"><h3>Reglas KYC/AML</h3><p class="bsub">' + (r ? 'Puntaje ' + r.s + ' · riesgo ' + r.lvl.toLowerCase() + ' · ' + r.dec.toLowerCase() : 'Sin evaluación') + '</p>' +
+        (aplicadas.length ? '<div class="d-chips">' + aplicadas.join('') + '</div>' : '<p class="d-vacio">Ninguna regla de bloqueo ni de puntaje se activa.</p>') +
+        (r && r.f.length ? '<p class="bsub" style="margin:12px 0 0">Factores: ' + esc(r.f.join(' · ')) + '</p>' : '') + '</div>' +
+      '<div class="box"><h3>Alertas AML</h3><p class="bsub">Monitoreo transaccional del cliente.</p>' +
+        (al.length ? '<div class="tw"><table class="t" style="min-width:0"><tr><th>Alerta</th><th>Regla</th><th class="n">MM$</th><th>Estado</th></tr>' + al.map(function (x) { return '<tr><td>' + x.id + '</td><td>' + esc(x.r) + '</td><td class="n">' + nf(x.m) + '</td><td><span class="pill ' + pill[x.s] + '">' + x.s + '</span></td></tr>'; }).join('') + '</table></div>' : '<p class="d-vacio">Sin alertas de monitoreo.</p>') + '</div>' +
+      '</div>';
+
+    // Open Finance e historial
+    var ofHtml = rec ? '<p class="bsub">Compartido el ' + new Date(rec.recibido).toLocaleString('es-CL', { dateStyle: 'short', timeStyle: 'short' }) + '</p><div class="tw"><table class="t" style="min-width:0"><tr><th>Institución</th><th>Cuenta</th><th class="n">Saldo</th><th>Autorización</th></tr>' +
+        rec.posicion.cuentas.map(function (x) { return '<tr><td>' + esc(x.institucion) + '</td><td>' + esc(x.tipo) + '</td><td class="n">' + (x.moneda === 'USD' ? 'US$' + nf(x.saldo) : clp(x.saldo)) + '</td><td>' + esc(x.consentimiento) + (x.vigenteHasta ? '<br><small style="color:var(--faint)">hasta ' + fechaCl(x.vigenteHasta) + '</small>' : '') + '</td></tr>'; }).join('') + '</table></div>' +
+        ((rec.posicion.excluidas || []).length ? '<p class="bsub" style="margin-top:10px">No compartidas: ' + esc(rec.posicion.excluidas.map(function (x) { return x.institucion + ' (' + x.motivo + ')'; }).join('; ')) + '</p>' : '')
+      : '<p class="d-vacio" style="margin-bottom:14px">Sin cuentas compartidas por Open Finance.</p><button type="button" class="btn btn-p" data-of="conectar" data-rut="' + esc(a.rut) + '" data-nombre="' + esc(nombre) + '">Conectar con Open Finance</button>';
+    var hist = c && c.historial ? c.historial.slice(0, 3) : [];
+    html += '<div class="d-grid">' +
+      '<div class="box"><h3>Open Finance</h3>' + ofHtml + '</div>' +
+      '<div class="box"><h3>Últimas mantenciones</h3>' + (hist.length ? '<div class="tw"><table class="t" style="min-width:0"><tr><th>Fecha</th><th>Cambios</th><th>Riesgo</th></tr>' + hist.map(function (x) { return '<tr><td>' + new Date(x.fecha).toLocaleDateString('es-CL') + '</td><td>' + esc(x.cambios.join(' · ')) + '</td><td>' + x.antes.lvl + (x.antes.lvl !== x.despues.lvl ? ' → <b>' + x.despues.lvl + '</b>' : '') + '</td></tr>'; }).join('') + '</table></div>' : '<p class="d-vacio">Sin mantenciones registradas.</p>') +
+        '<div class="acts" style="margin-top:14px;gap:10px"><button type="button" class="btn btn-g" data-act-ir="ficha">Ver ficha</button><button type="button" class="btn btn-g" data-act-ir="w360">Ver en Wealth 360</button></div></div>' +
+      '</div>';
+    $('dCuerpo').innerHTML = html;
+  }
+  // Tooltip de las barras (ratón y teclado).
+  function tip(e) {
+    var h = e.target.closest && e.target.closest('.d-hit'), t = $('dTip');
+    if (!h) { t.hidden = true; return; }
+    t.textContent = h.dataset.tip; t.hidden = false;
+    var rc = h.getBoundingClientRect(), x = e.clientX != null && e.type !== 'focusin' ? e.clientX : rc.left + rc.width / 2, y = e.clientY != null && e.type !== 'focusin' ? e.clientY : rc.top;
+    t.style.left = Math.max(8, Math.min(window.innerWidth - t.offsetWidth - 8, x - t.offsetWidth / 2)) + 'px';
+    t.style.top = Math.max(8, y - t.offsetHeight - 12) + 'px';
+  }
+  $('dCuerpo').addEventListener('mousemove', tip);
+  $('dCuerpo').addEventListener('mouseleave', function () { $('dTip').hidden = true; });
+  $('dCuerpo').addEventListener('focusin', tip);
+  $('dCuerpo').addEventListener('focusout', function () { $('dTip').hidden = true; });
 
   /* ---------- Onboarding · Reglas KYC/AML ---------- */
   function renderKyc() {
@@ -1605,7 +1732,7 @@ table.t tr:last-child td { border-bottom: 0; }
     if (!a) { $('cliActivo').innerHTML = '<div class="vacio">Sin cliente en curso. Busque un RUT en <button type="button" class="mini" data-act="buscar">Clientes › Buscar cliente</button> para seguirlo en Open Finance y Wealth 360.</div>'; return; }
     var c = clientePorRut(a.rut), r = c ? score(c) : null, rec = ofRecs()[digitos(a.rut)];
     $('cliActivo').innerHTML = '<div><span>Cliente en curso: <b>' + esc(a.n) + '</b> · RUT ' + esc(a.rut) + (r ? ' · riesgo ' + r.lvl.toLowerCase() : '') + (rec ? ' · <span class="pill p-info">Open Finance conectado</span>' : '') + '</span>' +
-      '<span class="acts"><button type="button" class="mini" data-act="ficha">Ficha</button><button type="button" class="mini" data-act="of">Open Finance</button><button type="button" class="mini" data-act="w360">Wealth 360</button><button type="button" class="mini dang" data-act="quitar">Quitar</button></span></div>';
+      '<span class="acts"><button type="button" class="mini" data-act="dash">Dashboard</button><button type="button" class="mini" data-act="ficha">Ficha</button><button type="button" class="mini" data-act="of">Open Finance</button><button type="button" class="mini" data-act="w360">Wealth 360</button><button type="button" class="mini dang" data-act="quitar">Quitar</button></span></div>';
   }
   $('cliActivo').addEventListener('click', function (e) {
     var b = e.target.closest('[data-act]'); if (!b) return;
@@ -1613,7 +1740,7 @@ table.t tr:last-child td { border-bottom: 0; }
     if (q === 'quitar') { store(ACT_KEY, null); renderActivo(); toast('Ya no hay cliente en curso'); var v = document.querySelector('.view.on'); if (v && RENDER[v.id]) RENDER[v.id](); return; }
     if (q === 'buscar' || !a) { show('v-cli'); $('cliQ').focus(); return; }
     if (q === 'ficha') { show('v-cli'); var c = clientePorRut(a.rut); if (c) abrirCliente(c, 'datos'); return; }
-    show(q === 'of' ? 'v-ofapp' : 'v-w360');
+    show(q === 'of' ? 'v-ofapp' : q === 'dash' ? 'v-dash' : 'v-w360');
   });
   function htmlOf(c, conW360) {
     var rec = c && ofRecs()[digitos(c.rut)];
@@ -1627,7 +1754,7 @@ table.t tr:last-child td { border-bottom: 0; }
   }
   function renderOfLink(c) { $('wOf').innerHTML = htmlOf(c, true); }
   document.addEventListener('click', function (e) {
-    var ir = e.target.closest('[data-act-ir]'); if (ir) { show(ir.dataset.actIr === 'w360' ? 'v-w360' : ir.dataset.actIr === 'ofapp' ? 'v-ofapp' : 'v-cli'); return; }
+    var ir = e.target.closest('[data-act-ir]'); if (ir) { var dest = ir.dataset.actIr; if (dest === 'ficha') { var af = activo(), cf = af && clientePorRut(af.rut); show('v-cli'); if (cf) abrirCliente(cf, 'datos'); return; } show(dest === 'w360' ? 'v-w360' : dest === 'ofapp' ? 'v-ofapp' : dest === 'dash' ? 'v-dash' : 'v-cli'); return; }
     var b = e.target.closest('[data-of]'); if (!b) return;
     if (b.dataset.of === 'desconectar') { var recs = ofRecs(); delete recs[digitos(b.dataset.rut)]; store(OF_KEY, recs); toast('Open Finance desconectado para este cliente'); renderActivo(); var v = document.querySelector('.view.on'); if (v && RENDER[v.id]) RENDER[v.id](); return; }
     abrirOfApp('?embebido=1&compartir=wealth360&para=' + encodeURIComponent(location.origin) + '&rut=' + encodeURIComponent(b.dataset.rut || '') + '&nombre=' + encodeURIComponent(b.dataset.nombre || '') + '#/compartir');
@@ -1695,11 +1822,11 @@ table.t tr:last-child td { border-bottom: 0; }
   $('wCli').addEventListener('click', function (e) { var b = e.target.closest('button[data-w]'); if (!b) return; wSel = +b.dataset.w; var c = wClientes()[wSel]; store(ACT_KEY, { rut: c.rut, n: c.n, pj: !!c.pj }); renderActivo(); renderW360(); });
 
   /* ---------- Navegación entre módulos ---------- */
-  var VIEWS = [['v-onb', 'Onboarding', 'M5 12.5l4.5 4.5L19 7.5'], ['v-mkt', 'Riesgo de mercado', 'M4 20V4M4 20h16M7 15l4-4 3 3 5-6'], ['v-cred', 'Riesgo de crédito', 'M3 7h18v12H3zM3 11h18M7 15h4'], ['v-rep', 'Reportes', 'M6 3h8l4 4v14H6zM9 12h6M9 16h6'], ['v-comp', 'Compliance', 'M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3zM8.5 12l2.5 2.5 4.5-5'], ['v-aml', 'AML', 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4'], ['v-reg', 'Regulatorio', 'M4 5h16v15H4zM4 9h16M8 3v4M16 3v4'], ['v-gen', 'Información regulatoria', 'M6 3h8l4 4v14H6zM14 3v4h4M12 11v6M9 14l3 3 3-3'], ['v-onbj', 'Onboarding persona jurídica', ''], ['v-cli', 'Buscar cliente', ''], ['v-kyc', 'Reglas KYC/AML', ''], ['v-w360', 'Wealth 360', ''], ['v-ofapp', 'Open Finance', '']];
-  var RENDER = { 'v-mkt': renderMkt, 'v-cred': renderCred, 'v-rep': renderRep, 'v-comp': renderComp, 'v-aml': renderAml, 'v-reg': renderReg, 'v-gen': renderGen, 'v-kyc': renderKyc, 'v-cli': renderCli, 'v-ofapp': renderOfApp, 'v-w360': renderW360 };
+  var VIEWS = [['v-onb', 'Onboarding', 'M5 12.5l4.5 4.5L19 7.5'], ['v-mkt', 'Riesgo de mercado', 'M4 20V4M4 20h16M7 15l4-4 3 3 5-6'], ['v-cred', 'Riesgo de crédito', 'M3 7h18v12H3zM3 11h18M7 15h4'], ['v-rep', 'Reportes', 'M6 3h8l4 4v14H6zM9 12h6M9 16h6'], ['v-comp', 'Compliance', 'M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3zM8.5 12l2.5 2.5 4.5-5'], ['v-aml', 'AML', 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4'], ['v-reg', 'Regulatorio', 'M4 5h16v15H4zM4 9h16M8 3v4M16 3v4'], ['v-gen', 'Información regulatoria', 'M6 3h8l4 4v14H6zM14 3v4h4M12 11v6M9 14l3 3 3-3'], ['v-onbj', 'Onboarding persona jurídica', ''], ['v-cli', 'Buscar cliente', ''], ['v-kyc', 'Reglas KYC/AML', ''], ['v-w360', 'Wealth 360', ''], ['v-ofapp', 'Open Finance', ''], ['v-dash', 'Dashboard del cliente', '']];
+  var RENDER = { 'v-mkt': renderMkt, 'v-cred': renderCred, 'v-rep': renderRep, 'v-comp': renderComp, 'v-aml': renderAml, 'v-reg': renderReg, 'v-gen': renderGen, 'v-kyc': renderKyc, 'v-cli': renderCli, 'v-ofapp': renderOfApp, 'v-dash': renderDash, 'v-w360': renderW360 };
   /* Las tres líneas de TO BE Finance: Clientes (búsqueda, onboarding, reglas KYC/AML y AML), Open Finance y Wealth 360; aparte, los módulos de soporte. */
   var GROUPS = [
-    { t: 'Clientes', ic: 'M9 8a3.2 3.2 0 1 0 0 .1M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 5.2a3 3 0 0 1 0 5.6M18 14.4c1.8.8 3 2.6 3 4.6', v: ['v-cli', 'v-onb', 'v-onbj', 'v-kyc', 'v-aml'] },
+    { t: 'Clientes', ic: 'M9 8a3.2 3.2 0 1 0 0 .1M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 5.2a3 3 0 0 1 0 5.6M18 14.4c1.8.8 3 2.6 3 4.6', v: ['v-cli', 'v-dash', 'v-onb', 'v-onbj', 'v-kyc', 'v-aml'] },
     { t: 'Open Finance', ic: 'M8 7l-5 5 5 5M16 7l5 5-5 5M13 5l-2 14', v: ['v-ofapp'] },
     { t: 'Wealth 360', ic: 'M12 3a9 9 0 1 0 9 9h-9zM15 3.5A9 9 0 0 1 20.5 9H15z', v: ['v-w360'] },
     { t: 'Soporte', ic: 'M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3zM8.5 12l2.5 2.5 4.5-5', v: ['v-mkt', 'v-cred', 'v-comp', 'v-reg', 'v-gen', 'v-rep'] }
