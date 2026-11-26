@@ -162,6 +162,13 @@ header.top { grid-column: 1 / -1; display: flex; align-items: center; justify-co
 .cli-card h3 { margin: 0 0 4px; }
 .cli-card p { margin: 0; color: var(--muted); font-size: 14px; }
 #cliMant .grid { margin-top: 14px; }
+.ficha-tabs { margin: 16px 0 18px; }
+.ficha dl { display: grid; grid-template-columns: minmax(150px, 240px) minmax(0, 1fr); gap: 8px 18px; margin: 0; font-size: 14px; }
+.ficha dt { color: var(--faint); }
+.ficha dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.ficha h4 { font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: var(--blue); margin: 22px 0 10px; }
+.ficha h4:first-child { margin-top: 0; }
+@media (max-width: 560px) { .ficha dl { grid-template-columns: 1fr; gap: 2px; } .ficha dd { margin-bottom: 8px; } }
 #mBen input.fld { width: 100%; background: var(--field); border: 1.5px solid var(--line); border-radius: 10px; padding: 8px 10px; color: var(--fg); font: inherit; font-size: 14px; }
 #mBen input.num { text-align: right; max-width: 90px; }
 .of-link { display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; padding: 16px 22px; }
@@ -544,7 +551,7 @@ table.t tr:last-child td { border-bottom: 0; }
 
 <!-- Onboarding · Buscar y mantener clientes -->
 <section class="view mod" id="v-cli" data-title="Buscar cliente">
-  <div class="mod-head"><div><p class="eyebrow">Onboarding · Clientes</p><h2>Buscar cliente</h2><p class="sub">Busque por RUT o nombre. Si ya es cliente, mantenga sus datos (se vuelven a aplicar las reglas KYC/AML y queda el historial de cambios). Si no existe, inicie el alta.</p></div><span class="tag-demo">Demostración</span></div>
+  <div class="mod-head"><div><p class="eyebrow">Clientes</p><h2>Buscar cliente</h2><p class="sub">Busque por RUT o nombre. Si ya es cliente, vea sus datos, el resultado de las reglas KYC/AML y su situación AML, o mantenga sus datos. Si no existe, inicie el onboarding.</p></div><span class="tag-demo">Demostración</span></div>
   <form class="box gen-params" id="cliBuscar" novalidate>
     <div class="f"><label for="cliQ">RUT o nombre</label><input type="text" id="cliQ" placeholder="76.543.210-3 o Comercial Los Aromos" autocomplete="off"></div>
     <button type="submit" class="btn btn-p">Buscar</button>
@@ -1285,7 +1292,7 @@ table.t tr:last-child td { border-bottom: 0; }
     return '<div class="box cli-card"><div><h3>' + esc(c.n) + ' <span class="pill p-mute">' + (esPJ(c) ? 'Persona jurídica' : 'Persona natural') + '</span></h3>' +
       '<p>RUT ' + esc(c.rut) + ' · ' + (c.src === 'Onboarding' ? 'alta por onboarding' : 'cliente de la cartera') + (c.perfil ? ' · perfil ' + esc(c.perfil.toLowerCase()) : '') + ' · riesgo ' + r.lvl.toLowerCase() +
       (h ? ' · última mantención ' + new Date(h.fecha).toLocaleDateString('es-CL') : '') + '</p></div>' +
-      '<span class="acts" style="align-items:center;gap:10px"><span class="pill ' + decPill(r.dec) + '">' + r.dec + '</span><button type="button" class="btn btn-p" data-mant="' + esc(c.rut) + '">Mantener cliente</button></span></div>';
+      '<span class="acts" style="align-items:center;gap:10px"><span class="pill ' + decPill(r.dec) + '">' + r.dec + '</span><button type="button" class="btn btn-p" data-ver="' + esc(c.rut) + '">Ver cliente</button><button type="button" class="btn btn-g" data-mant="' + esc(c.rut) + '">Mantener</button></span></div>';
   }
   function buscarClientes(q) {
     var k = rutKey(q), n = normal(q).trim();
@@ -1295,8 +1302,8 @@ table.t tr:last-child td { border-bottom: 0; }
   $('cliBuscar').addEventListener('submit', function (e) {
     e.preventDefault();
     var q = $('cliQ').value.trim(); if (!q) { $('cliQ').focus(); return; }
-    var res = buscarClientes(q); $('cliMant').hidden = true; mant = null;
-    if (res.length) { $('cliRes').innerHTML = '<p class="bsub" style="margin:0 0 10px">' + (res.length === 1 ? 'Ya es cliente.' : res.length + ' clientes encontrados.') + ' Puede mantener sus datos en lugar de darlo de alta otra vez.</p>' + res.map(tarjetaCliente).join(''); if (res.length === 1) abrirMant(res[0]); return; }
+    var res = buscarClientes(q); $('cliMant').hidden = true; mant = null; cliSel = '';
+    if (res.length) { $('cliRes').innerHTML = '<p class="bsub" style="margin:0 0 10px">' + (res.length === 1 ? 'Ya es cliente.' : res.length + ' clientes encontrados.') + ' Vea su ficha o mantenga sus datos en lugar de darlo de alta otra vez.</p>' + res.map(tarjetaCliente).join(''); if (res.length === 1) abrirCliente(res[0], 'datos'); return; }
     var rutValido = rutOk(q);
     $('cliRes').innerHTML = '<div class="box cli-card"><div><h3>No es cliente</h3><p>No hay clientes con «' + esc(q) + '». ' + (rutValido ? 'Inicie el alta con este RUT.' : 'Inicie el alta como persona natural o jurídica.') + '</p></div>' +
       '<span class="acts" style="gap:10px"><button type="button" class="btn btn-p" data-alta="PN" data-rut="' + (rutValido ? esc(rutFmt(q)) : '') + '">Alta persona natural</button><button type="button" class="btn btn-g" data-alta="PJ" data-rut="' + (rutValido ? esc(rutFmt(q)) : '') + '">Alta persona jurídica</button></span></div>';
@@ -1315,8 +1322,7 @@ table.t tr:last-child td { border-bottom: 0; }
   function abrirMant(c) {
     mant = JSON.parse(JSON.stringify(c)); var pj = esPJ(c), campos = pj ? CAMPOS_PJ : CAMPOS_PN, r = score(c);
     mBen = (c.ben || []).map(function (b) { return Object.assign({}, b); });
-    $('cliMant').hidden = false;
-    $('cliMant').innerHTML = '<div class="mod-head" style="margin-bottom:4px"><div><h3>Mantener cliente · ' + esc(c.n) + '</h3><p class="bsub" style="margin:0">RUT ' + esc(c.rut) + ' · riesgo actual ' + r.lvl.toLowerCase() + ' · ' + r.dec.toLowerCase() + '. El nombre y el RUT no se modifican aquí.</p></div></div>' +
+    $('cliTab').innerHTML = '<div class="mod-head" style="margin-bottom:4px"><div><h3>Mantener datos · ' + esc(c.n) + '</h3><p class="bsub" style="margin:0">RUT ' + esc(c.rut) + ' · riesgo actual ' + r.lvl.toLowerCase() + ' · ' + r.dec.toLowerCase() + '. El nombre y el RUT no se modifican aquí.</p></div></div>' +
       '<div class="grid">' + campos.map(function (f) { return control(f, c[f[0]]); }).join('') +
       (pj ? '<div class="f full"><label class="lbl"><input type="checkbox" id="m_facultades"' + (c.facultades ? ' checked' : '') + '> Facultades del representante verificadas</label></div>' : '') + '</div>' +
       (pj ? '<h3 style="margin-top:22px">Beneficiarios finales</h3><div class="tw"><table class="t" id="mBen"></table></div><button type="button" class="mini" id="mAddBen">+ Agregar beneficiario</button>' : '') +
@@ -1324,7 +1330,63 @@ table.t tr:last-child td { border-bottom: 0; }
       '<div class="acts" style="margin-top:18px;gap:12px"><button type="button" class="btn btn-p" id="mGuardar">Guardar mantención</button><button type="button" class="btn btn-g" id="mCancelar">Cancelar</button></div>' +
       '<div id="mHist">' + historialHtml(c) + '</div>';
     if (pj) renderMBen();
+  }
+
+  /* Ficha del cliente: Datos, Reglas KYC/AML, AML y Mantener. */
+  var cliSel = '', cliPest = 'datos';
+  var PESTANAS = [['datos', 'Datos'], ['reglas', 'Reglas KYC/AML'], ['aml', 'AML'], ['mantener', 'Mantener']];
+  function abrirCliente(c, pest) {
+    cliSel = rutKey(c.rut); cliPest = pest || 'datos'; renderFicha();
     $('cliMant').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  function renderFicha() {
+    var c = clientePorRut(cliSel); if (!c) { $('cliMant').hidden = true; return; }
+    var r = score(c);
+    $('cliMant').hidden = false;
+    $('cliMant').innerHTML = '<div class="mod-head"><div><h3>' + esc(c.n) + ' <span class="pill p-mute">' + (esPJ(c) ? 'Persona jurídica' : 'Persona natural') + '</span></h3>' +
+      '<p class="bsub" style="margin:4px 0 0">RUT ' + esc(c.rut) + ' · ' + (c.src === 'Onboarding' ? 'alta por onboarding' : 'cliente de la cartera') + ' · riesgo ' + r.lvl.toLowerCase() + '</p></div><span class="pill ' + decPill(r.dec) + '">' + r.dec + '</span></div>' +
+      '<div class="filters ficha-tabs" role="tablist">' + PESTANAS.map(function (t) { return '<button type="button" role="tab" aria-selected="' + (t[0] === cliPest) + '" class="' + (t[0] === cliPest ? 'on' : '') + '" data-pest="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>' +
+      '<div id="cliTab" class="ficha" role="tabpanel"></div>';
+    if (cliPest === 'mantener') { abrirMant(c); return; }
+    mant = null;
+    $('cliTab').innerHTML = cliPest === 'reglas' ? fichaReglas(c, r) : cliPest === 'aml' ? fichaAml(c, r) : fichaDatos(c);
+  }
+  var dd = function (k, v) { return '<dt>' + k + '</dt><dd>' + esc(v == null || v === '' ? '—' : v) + '</dd>'; };
+  function fichaDatos(c) {
+    var h = (c.historial || [])[0];
+    var rel = dd('Origen', c.src === 'Onboarding' ? 'Alta por onboarding' : 'Cartera') + dd('Perfil de inversionista', c.perfil) + dd('Propósito de la cuenta', c.proposito) + dd('Monto estimado', c.monto) + dd('Origen de los fondos', c.origen) +
+      dd('Última mantención', h ? new Date(h.fecha).toLocaleString('es-CL', { dateStyle: 'short', timeStyle: 'short' }) : 'Sin mantenciones');
+    if (esPJ(c)) return '<h4>Empresa</h4><dl>' + dd('Razón social', c.n) + dd('RUT', c.rut) + dd('Tipo de sociedad', c.tipoSoc) + dd('Giro', c.giro) + dd('País de constitución', c.pais) + '</dl>' +
+      '<h4>Representante legal</h4><dl>' + dd('Nombre', c.rep) + dd('RUN', c.repRut) + dd('Facultades', c.facultades ? 'Verificadas' : 'Sin verificar') + '</dl>' +
+      '<h4>Beneficiarios finales</h4>' + ((c.ben || []).length ? '<div class="tw"><table class="t"><tr><th>Nombre</th><th>RUN</th><th class="n">Participación</th><th>PEP</th></tr>' + c.ben.map(function (b) { return '<tr><td>' + esc(b.n) + '</td><td>' + esc(b.rut) + '</td><td class="n">' + b.p + '%</td><td>' + (b.pep ? 'Sí' : 'No') + '</td></tr>'; }).join('') + '</table></div>' : '<p class="bsub">Sin beneficiarios finales identificados.</p>') +
+      '<h4>Relación comercial</h4><dl>' + rel + '</dl>';
+    return '<h4>Identificación</h4><dl>' + dd('Nombre', c.n) + dd('RUT', c.rut) + dd('Fecha de nacimiento', c.nacimiento) + dd('Nacionalidad', c.nac) + dd('Ocupación', c.ocupacion) + '</dl>' +
+      '<h4>Contacto</h4><dl>' + dd('Correo', c.email) + dd('Celular', c.celular) + dd('Dirección', [c.direccion, c.comuna, c.region].filter(Boolean).join(', ')) + '</dl>' +
+      '<h4>Declaraciones</h4><dl>' + dd('Persona Expuesta Políticamente', c.pep) + dd('Residente tributario EE. UU. (FATCA)', c.fatca) + dd('Otra residencia tributaria (CRS)', c.crs) + '</dl>' +
+      '<h4>Relación comercial</h4><dl>' + rel + '</dl>';
+  }
+  function fichaReglas(c, r) {
+    var meses = r.lvl === 'Alto' ? 12 : r.lvl === 'Medio' ? 24 : 36, prox = new Date(); prox.setMonth(prox.getMonth() + meses);
+    var filas = RULES.map(function (x) {
+      var otro = (x.a === 'PN' && esPJ(c)) || (x.a === 'PJ' && !esPJ(c)), si = !otro && x.f(c);
+      var res = otro ? '<span class="pill p-mute">No aplica a ' + (esPJ(c) ? 'empresas' : 'personas') + '</span>' : si ? '<span class="pill ' + (x.t === 'bloqueo' ? 'p-err">Se activa' : 'p-warn">Se cumple') + '</span>' : '<span class="pill p-ok">No se cumple</span>';
+      return '<tr' + (otro ? ' style="opacity:.55"' : '') + '><td>' + x.id + '</td><td>' + esc(x.n) + '</td><td>' + (x.t === 'bloqueo' ? 'Bloqueo' : 'Puntaje') + '</td><td>' + res + '</td><td class="n">' + (x.t === 'puntaje' && si ? '+' + x.p : x.t === 'bloqueo' && si ? esc(x.ef) : '—') + '</td></tr>';
+    }).join('');
+    return '<div class="kpis"><div class="kpi"><span class="k">Puntaje</span><span class="v">' + r.s + '</span></div><div class="kpi"><span class="k">Riesgo</span><span class="v">' + r.lvl + '</span></div>' +
+      '<div class="kpi"><span class="k">Debida diligencia</span><span class="v">' + r.dd + '</span></div><div class="kpi"><span class="k">Próxima revisión</span><span class="v">' + prox.toLocaleDateString('es-CL') + '</span><span class="s">Cada ' + meses + ' meses</span></div></div>' +
+      '<div class="tw" style="margin-top:16px"><table class="t"><tr><th>Regla</th><th>Descripción</th><th>Tipo</th><th>Resultado</th><th class="n">Efecto</th></tr>' + filas + '</table></div>' +
+      '<p class="bsub" style="margin-top:12px">Decisión: <b>' + r.dec + '</b>' + (r.bl.length ? ' por ' + esc(r.bl.map(function (b) { return b.id; }).join(', ')) : '') + '.</p>';
+  }
+  function fichaAml(c, r) {
+    var al = ALERTS.filter(function (a) { return a.c === c.n; }), abiertas = al.filter(function (a) { return a.s === 'Abierta' || a.s === 'En revisión' || a.s === 'Escalada'; }).length;
+    var pill = { 'Abierta': 'p-warn', 'En revisión': 'p-info', 'Escalada': 'p-err', 'Cerrada': 'p-mute' };
+    return '<div class="kpis"><div class="kpi ' + (r.lvl === 'Alto' ? 'alert-k' : r.lvl === 'Medio' ? 'warn-k' : '') + '"><span class="k">Riesgo LA/FT</span><span class="v">' + r.lvl + '</span><span class="s">Puntaje ' + r.s + '</span></div>' +
+      '<div class="kpi"><span class="k">Debida diligencia</span><span class="v">' + r.dd + '</span></div>' +
+      '<div class="kpi ' + (abiertas ? 'warn-k' : '') + '"><span class="k">Alertas activas</span><span class="v">' + abiertas + '</span><span class="s">De ' + al.length + ' alertas</span></div>' +
+      '<div class="kpi"><span class="k">PEP</span><span class="v">' + (c.pep === 'Sí' ? 'Sí' : 'No') + '</span></div></div>' +
+      '<h4>Factores de riesgo</h4><p>' + (r.f.length ? esc(r.f.join(' · ')) : 'Sin factores relevantes.') + '</p>' +
+      '<h4>Alertas de monitoreo</h4>' + (al.length ? '<div class="tw"><table class="t"><tr><th>Alerta</th><th>Regla</th><th class="n">Monto MM$</th><th class="n">Puntaje</th><th>Estado</th></tr>' + al.map(function (a) { return '<tr><td>' + a.id + '</td><td>' + esc(a.r) + '</td><td class="n">' + nf(a.m) + '</td><td class="n">' + a.sc + '</td><td><span class="pill ' + pill[a.s] + '">' + a.s + '</span></td></tr>'; }).join('') + '</table></div>' : '<p class="bsub">Este cliente no tiene alertas de monitoreo.</p>') +
+      '<div class="acts" style="margin-top:14px"><button type="button" class="btn btn-g" data-ir-aml>Ir a Monitoreo AML</button></div>';
   }
   function historialHtml(c) {
     var h = c.historial || [];
@@ -1353,17 +1415,20 @@ table.t tr:last-child td { border-bottom: 0; }
     nuevo.actualizado = nuevo.historial[0].fecha;
     guardarCliente(nuevo);
     toast('Cliente actualizado: ' + nuevo.n + (antes.lvl !== despues.lvl ? ' · riesgo ' + antes.lvl.toLowerCase() + ' → ' + despues.lvl.toLowerCase() : ''));
-    $('cliRes').innerHTML = tarjetaCliente(nuevo); abrirMant(nuevo); renderCliTbl();
+    $('cliRes').innerHTML = tarjetaCliente(nuevo); abrirCliente(nuevo, 'mantener'); renderCliTbl();
   }
   function renderCliTbl() {
     $('cliTbl').innerHTML = '<tr><th>Cliente</th><th>RUT</th><th>Tipo</th><th>Origen</th><th>Riesgo</th><th>Decisión</th><th>Última mantención</th><th></th></tr>' + clients().map(function (c) {
       var r = score(c), h = (c.historial || [])[0];
-      return '<tr><td>' + esc(c.n) + '</td><td>' + esc(c.rut) + '</td><td>' + (esPJ(c) ? 'Jurídica' : 'Natural') + '</td><td>' + (c.src === 'Onboarding' ? 'Onboarding' : 'Cartera') + '</td><td>' + r.lvl + '</td><td><span class="pill ' + decPill(r.dec) + '">' + r.dec + '</span></td><td>' + (h ? new Date(h.fecha).toLocaleDateString('es-CL') : '—') + '</td><td><button type="button" class="mini" data-mant="' + esc(c.rut) + '">Mantener</button></td></tr>';
+      return '<tr><td>' + esc(c.n) + '</td><td>' + esc(c.rut) + '</td><td>' + (esPJ(c) ? 'Jurídica' : 'Natural') + '</td><td>' + (c.src === 'Onboarding' ? 'Onboarding' : 'Cartera') + '</td><td>' + r.lvl + '</td><td><span class="pill ' + decPill(r.dec) + '">' + r.dec + '</span></td><td>' + (h ? new Date(h.fecha).toLocaleDateString('es-CL') : '—') + '</td><td class="acts"><button type="button" class="mini" data-ver="' + esc(c.rut) + '">Ver</button><button type="button" class="mini" data-mant="' + esc(c.rut) + '">Mantener</button></td></tr>';
     }).join('');
   }
   function renderCli() { renderCliTbl(); }
   $('v-cli').addEventListener('click', function (e) {
-    var m = e.target.closest('[data-mant]'); if (m) { var c = clientePorRut(m.dataset.mant); if (c) abrirMant(c); return; }
+    var m = e.target.closest('[data-mant]'); if (m) { var c = clientePorRut(m.dataset.mant); if (c) abrirCliente(c, 'mantener'); return; }
+    var v = e.target.closest('[data-ver]'); if (v) { var cv = clientePorRut(v.dataset.ver); if (cv) abrirCliente(cv, 'datos'); return; }
+    var pe = e.target.closest('[data-pest]'); if (pe) { cliPest = pe.dataset.pest; renderFicha(); return; }
+    if (e.target.closest('[data-ir-aml]')) { show('v-aml'); return; }
     var a = e.target.closest('[data-alta]');
     if (a) {
       if (a.dataset.alta === 'PJ') { show('v-onbj'); if (a.dataset.rut) $('pjRut').value = a.dataset.rut; }
@@ -1371,13 +1436,13 @@ table.t tr:last-child td { border-bottom: 0; }
       return;
     }
     if (e.target.id === 'mGuardar') { guardarMant(); return; }
-    if (e.target.id === 'mCancelar') { $('cliMant').hidden = true; mant = null; return; }
+    if (e.target.id === 'mCancelar') { cliPest = 'datos'; renderFicha(); return; }
     if (e.target.id === 'mAddBen') { mBen.push({ n: '', rut: '', p: '', pep: false }); renderMBen(); return; }
     var q = e.target.closest('[data-mb-quitar]'); if (q) { mBen.splice(+q.dataset.mbQuitar, 1); renderMBen(); }
   });
   $('v-cli').addEventListener('input', function (e) { var t = e.target; if (t.dataset.mb === undefined) return; mBen[+t.dataset.mb][t.dataset.k] = t.type === 'checkbox' ? t.checked : t.value; });
   /* En las altas: si el RUT ya es cliente, se avisa y se ofrece mantenerlo. */
-  window.TOBE_mantener = function (rut) { var c = clientePorRut(rut); if (!c) return; show('v-cli'); $('cliQ').value = c.rut; $('cliRes').innerHTML = tarjetaCliente(c); abrirMant(c); };
+  window.TOBE_mantener = function (rut) { var c = clientePorRut(rut); if (!c) return; show('v-cli'); $('cliQ').value = c.rut; $('cliRes').innerHTML = tarjetaCliente(c); abrirCliente(c, 'mantener'); };
   window.TOBE_avisoExistente = function (input) {
     var f = input.closest('.f'), nota = f.querySelector('.existe');
     if (!nota) { nota = document.createElement('div'); nota.className = 'existe'; f.appendChild(nota); }
@@ -1552,16 +1617,16 @@ table.t tr:last-child td { border-bottom: 0; }
   $('wCli').addEventListener('click', function (e) { var b = e.target.closest('button[data-w]'); if (!b) return; wSel = +b.dataset.w; renderW360(); });
 
   /* ---------- Navegación entre módulos ---------- */
-  var VIEWS = [['v-onb', 'Onboarding', 'M5 12.5l4.5 4.5L19 7.5'], ['v-mkt', 'Riesgo de mercado', 'M4 20V4M4 20h16M7 15l4-4 3 3 5-6'], ['v-cred', 'Riesgo de crédito', 'M3 7h18v12H3zM3 11h18M7 15h4'], ['v-rep', 'Reportes', 'M6 3h8l4 4v14H6zM9 12h6M9 16h6'], ['v-comp', 'Compliance', 'M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3zM8.5 12l2.5 2.5 4.5-5'], ['v-aml', 'AML', 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4'], ['v-reg', 'Regulatorio', 'M4 5h16v15H4zM4 9h16M8 3v4M16 3v4'], ['v-gen', 'Información regulatoria', 'M6 3h8l4 4v14H6zM14 3v4h4M12 11v6M9 14l3 3 3-3'], ['v-onbj', 'Persona jurídica', ''], ['v-cli', 'Buscar cliente', ''], ['v-kyc', 'Reglas KYC/AML', ''], ['v-of', 'Open Finance', ''], ['v-w360', 'Wealth 360', '']];
+  var VIEWS = [['v-onb', 'Onboarding', 'M5 12.5l4.5 4.5L19 7.5'], ['v-mkt', 'Riesgo de mercado', 'M4 20V4M4 20h16M7 15l4-4 3 3 5-6'], ['v-cred', 'Riesgo de crédito', 'M3 7h18v12H3zM3 11h18M7 15h4'], ['v-rep', 'Reportes', 'M6 3h8l4 4v14H6zM9 12h6M9 16h6'], ['v-comp', 'Compliance', 'M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3zM8.5 12l2.5 2.5 4.5-5'], ['v-aml', 'AML', 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4'], ['v-reg', 'Regulatorio', 'M4 5h16v15H4zM4 9h16M8 3v4M16 3v4'], ['v-gen', 'Información regulatoria', 'M6 3h8l4 4v14H6zM14 3v4h4M12 11v6M9 14l3 3 3-3'], ['v-onbj', 'Onboarding persona jurídica', ''], ['v-cli', 'Buscar cliente', ''], ['v-kyc', 'Reglas KYC/AML', ''], ['v-of', 'Open Finance', ''], ['v-w360', 'Wealth 360', '']];
   var RENDER = { 'v-mkt': renderMkt, 'v-cred': renderCred, 'v-rep': renderRep, 'v-comp': renderComp, 'v-aml': renderAml, 'v-reg': renderReg, 'v-gen': renderGen, 'v-kyc': renderKyc, 'v-cli': renderCli, 'v-of': renderOf, 'v-w360': renderW360 };
-  /* Las tres líneas de TO BE Finance (Onboarding, Open Finance y Wealth 360) y, aparte, los módulos de soporte. */
+  /* Las tres líneas de TO BE Finance: Clientes (búsqueda, onboarding, reglas KYC/AML y AML), Open Finance y Wealth 360; aparte, los módulos de soporte. */
   var GROUPS = [
-    { t: 'Onboarding', ic: 'M9 8a3.2 3.2 0 1 0 0 .1M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 5.2a3 3 0 0 1 0 5.6M18 14.4c1.8.8 3 2.6 3 4.6', v: ['v-cli', 'v-onb', 'v-onbj', 'v-kyc', 'v-aml'] },
+    { t: 'Clientes', ic: 'M9 8a3.2 3.2 0 1 0 0 .1M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 5.2a3 3 0 0 1 0 5.6M18 14.4c1.8.8 3 2.6 3 4.6', v: ['v-cli', 'v-onb', 'v-onbj', 'v-kyc', 'v-aml'] },
     { t: 'Open Finance', ic: 'M8 7l-5 5 5 5M16 7l5 5-5 5M13 5l-2 14', v: ['v-of'] },
     { t: 'Wealth 360', ic: 'M12 3a9 9 0 1 0 9 9h-9zM15 3.5A9 9 0 0 1 20.5 9H15z', v: ['v-w360'] },
     { t: 'Soporte', ic: 'M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3zM8.5 12l2.5 2.5 4.5-5', v: ['v-mkt', 'v-cred', 'v-comp', 'v-reg', 'v-gen', 'v-rep'] }
   ];
-  var VNAME = {}; VIEWS.forEach(function (v) { VNAME[v[0]] = v[1]; }); VNAME['v-onb'] = 'Persona natural';
+  var VNAME = {}; VIEWS.forEach(function (v) { VNAME[v[0]] = v[1]; }); VNAME['v-onb'] = 'Onboarding persona natural'; VNAME['v-aml'] = 'Monitoreo AML';
   var svgI = function (d) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="' + d + '"/></svg>'; };
   $('modnav').innerHTML = '<ul>' + GROUPS.map(function (g, gi) {
     if (g.v.length === 1) return '<li><button type="button" class="grp" data-v="' + g.v[0] + '" data-g="' + gi + '">' + svgI(g.ic) + g.t + '</button></li>';
