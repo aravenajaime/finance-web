@@ -172,6 +172,16 @@ header.top { grid-column: 1 / -1; display: flex; align-items: center; justify-co
 .cmf-t .fld { width: 100%; background: var(--field); border: 1.5px solid var(--line); border-radius: 10px; padding: 8px 10px; color: var(--fg); font: inherit; font-size: 14px; min-width: 110px; }
 .cmf-t .fld.num { text-align: right; }
 .cmf-t .fld:focus { outline: none; border-color: var(--cyan); }
+.sc-fs { display: grid; gap: 14px; margin-top: 16px; }
+.sc-f1 { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; }
+.sc-f1 small { color: var(--faint); font-size: 12px; }
+.sc-f1 b { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sc-f .d-track { display: block; margin: 6px 0 4px; }
+.sc-f p { margin: 0; font-size: 13px; color: var(--muted); }
+.sc-sin .sc-f1 b { color: var(--faint); font-weight: 500; }
+.sc-cab { display: flex; gap: 22px; align-items: center; flex-wrap: wrap; }
+.sc-num { font-size: 44px; font-weight: 700; color: var(--ink); line-height: 1; }
+.sc-de { font-size: 15px; color: var(--muted, #6b6b6b); margin-left: 6px; }
 .docs { display: grid; gap: 18px; min-width: 0; }
 .docs .box { margin: 0; }
 #mBen input.fld { width: 100%; background: var(--field); border: 1.5px solid var(--line); border-radius: 10px; padding: 8px 10px; color: var(--fg); font: inherit; font-size: 14px; }
@@ -1569,6 +1579,71 @@ table.t tr:last-child td { border-bottom: 0; }
     return '<div class="d-row d-hit" tabindex="0" data-tip="' + esc(tip) + '"><span class="lab">' + esc(lab) + '</span><span class="d-track"><i style="width:' + w + '%"></i>' +
       (meta != null ? '<b style="left:calc(' + Math.min(100, meta / max * 100) + '% - 1px)"></b>' : '') + '</span><span class="fig">' + fig + (sub ? '<small>' + sub + '</small>' : '') + '</span></div>';
   }
+  /* ---------- Scoring financiero ----------
+     Modelo demostrativo y explicable: cinco factores de 0 a 100 ponderados, con los datos que entregó el cliente.
+     Si falta una fuente, ese factor queda «sin datos» y su peso se reparte entre los demás. */
+  var BANDAS = [[800, 'A', 'Riesgo muy bajo'], [650, 'B', 'Riesgo bajo'], [500, 'C', 'Riesgo medio'], [350, 'D', 'Riesgo alto'], [0, 'E', 'Riesgo muy alto']];
+  var lim = function (v) { return Math.max(0, Math.min(100, v)); };
+  function scoring(rut, pj) {
+    var of = ofResumen(rut, pj), cmf = of.cmf, ct = ctDe(rut), d = ct && ct.d, f = [];
+    var dir = cmf ? cmf.filas.filter(function (x) { return x.tipo === 'Directa'; }) : [], deuda = of.pasivos;
+    var f22 = d ? d.f22.slice(0, 3) : [], rentaProm = f22.length ? f22.reduce(function (t, x) { return t + rentaF22(x); }, 0) / f22.length : 0;
+    var bienes = d ? parteBienes(d) : 0;
+    // 1. Comportamiento de pago (Informe CMF)
+    if (cmf) {
+      var atr = [0, 0, 0]; dir.forEach(function (x) { var a = x.atr || [x.mora || 0, 0, 0]; atr[0] += a[0]; atr[1] += a[1]; atr[2] += a[2]; });
+      var mora = atr[0] + atr[1] + atr[2], pct = deuda ? mora / deuda * 100 : 0;
+      var v1 = lim(100 - pct * 3 - (atr[2] ? 35 : 0) - (atr[1] ? 15 : 0) - (atr[0] ? 5 : 0));
+      f.push({ id: 'pago', n: 'Comportamiento de pago', w: 35, v: v1, fuente: 'Informe CMF',
+        det: mora ? clp(mora) + ' en mora (' + nf(pct, 1) + '% de la deuda)' + (atr[2] ? ' · ' + clp(atr[2]) + ' con 90 o más días' : atr[1] ? ' · con 60 a 89 días' : ' · solo 30 a 59 días') : 'Al día en todo el sistema financiero' });
+    } else f.push({ id: 'pago', n: 'Comportamiento de pago', w: 35, v: null, fuente: 'Informe CMF', det: 'Falta el Informe de Deudas CMF' });
+    // 2. Endeudamiento: deuda sobre la renta anual (promedio de 3 F22) o, sin carpeta, sobre los activos.
+    if (cmf && rentaProm > 0) {
+      var x2 = deuda / rentaProm, v2 = x2 <= 1 ? 100 : x2 <= 3 ? 100 - (x2 - 1) * 15 : x2 <= 6 ? 70 - (x2 - 3) * 15 : 25 - (x2 - 6) * 5;
+      f.push({ id: 'end', n: 'Endeudamiento', w: 25, v: lim(v2), fuente: 'CMF y carpeta tributaria', det: 'Deuda de ' + nf(x2, 1) + ' veces la renta anual promedio (' + clp(rentaProm) + ')' });
+    } else if (cmf && of.activos > 0) {
+      var x2b = deuda / of.activos;
+      f.push({ id: 'end', n: 'Endeudamiento', w: 25, v: lim(x2b <= 0.3 ? 100 : 100 - (x2b - 0.3) / 1.2 * 100), fuente: 'CMF y activos', det: 'Deuda equivale al ' + nf(x2b * 100) + '% de los activos financieros (sin carpeta tributaria)' });
+    } else f.push({ id: 'end', n: 'Endeudamiento', w: 25, v: null, fuente: 'CMF y carpeta tributaria', det: cmf ? 'Faltan la renta (carpeta tributaria) o los activos' : 'Falta el Informe de Deudas CMF' });
+    // 3. Solvencia: activos financieros más bienes raíces frente a la deuda.
+    if (cmf) {
+      var pat = of.activos + bienes, x3 = deuda ? pat / deuda : 99;
+      f.push({ id: 'sol', n: 'Solvencia patrimonial', w: 15, v: lim(x3 >= 3 ? 100 : x3 >= 1 ? 50 + (x3 - 1) * 25 : x3 * 50), fuente: 'Open Finance, cartolas y SII',
+        det: deuda ? 'Patrimonio de ' + clp(pat) + (bienes ? ' (incluye ' + clp(bienes) + ' en bienes raíces)' : '') + ': cubre ' + nf(x3, 1) + ' veces la deuda' : 'Sin deuda directa' });
+    } else f.push({ id: 'sol', n: 'Solvencia patrimonial', w: 15, v: null, fuente: 'Open Finance, cartolas y SII', det: 'Falta el Informe de Deudas CMF' });
+    // 4. Estabilidad de ingresos (carpeta tributaria).
+    if (d) {
+      var con = f22.filter(function (x) { return rentaF22(x) > 0; }).length, ult = rentaF22(d.f22[0]), rel = rentaProm ? ult / rentaProm : 0;
+      var anos = (function () { var m = String(d.inicio || '').match(/(\d{4})$/); return m ? new Date().getFullYear() - +m[1] : 0; })();
+      f.push({ id: 'ing', n: 'Estabilidad de ingresos', w: 15, v: lim(con * 20 + (rel >= 0.8 ? 25 : rel >= 0.5 ? 12 : 0) + (anos >= 5 ? 15 : anos >= 2 ? 8 : 0)), fuente: 'Carpeta tributaria',
+        det: con + ' de 3 años con renta declarada · último año ' + nf(rel * 100) + '% del promedio' + (anos ? ' · ' + anos + ' años de actividad' : '') });
+    } else f.push({ id: 'ing', n: 'Estabilidad de ingresos', w: 15, v: null, fuente: 'Carpeta tributaria', det: 'Falta la carpeta tributaria' });
+    // 5. Renegociaciones (nota 1 del Informe CMF).
+    if (cmf) {
+      var reneg = dir.filter(function (x) { return (x.notas || []).indexOf(1) >= 0; }).reduce(function (t, x) { return t + x.total; }, 0), x5 = deuda ? reneg / deuda : 0;
+      f.push({ id: 'ren', n: 'Deuda renegociada', w: 10, v: lim(100 - x5 * 100), fuente: 'Informe CMF', det: reneg ? clp(reneg) + ' renegociados (' + nf(x5 * 100) + '% de la deuda)' : 'Sin operaciones renegociadas' });
+    } else f.push({ id: 'ren', n: 'Deuda renegociada', w: 10, v: null, fuente: 'Informe CMF', det: 'Falta el Informe de Deudas CMF' });
+    var con = f.filter(function (x) { return x.v != null; }), pw = con.reduce(function (t, x) { return t + x.w; }, 0);
+    if (!cmf || !pw) return { factores: f, puntaje: null, completitud: pw };
+    var pts = Math.round(con.reduce(function (t, x) { return t + x.v * x.w; }, 0) / pw * 10), b = BANDAS.filter(function (x) { return pts >= x[0]; })[0];
+    return { factores: f, puntaje: pts, banda: b[1], txt: b[2], completitud: pw };
+  }
+  function scoringHtml(a, c) {
+    var sc = scoring(a.rut, c ? esPJ(c) : a.pj);
+    var h = '<div class="box"><h3>Scoring financiero</h3>';
+    if (sc.puntaje == null) return h + '<p class="d-vacio" style="margin-bottom:14px">Para calcular el scoring falta el Informe de Deudas CMF' + (ctDe(a.rut) ? '' : ' (y conviene la carpeta tributaria)') + '.</p><button type="button" class="btn btn-p" data-act-ir="documentos">Subir documentos</button></div>';
+    var cls = { A: 'p-ok', B: 'p-ok', C: 'p-warn', D: 'p-err', E: 'p-err' }[sc.banda];
+    h += '<div class="sc-cab"><div><span class="sc-num">' + sc.puntaje + '</span><span class="sc-de">/ 1000</span></div><div><span class="pill ' + cls + '">Banda ' + sc.banda + ' · ' + sc.txt + '</span>' +
+      '<p class="bsub" style="margin:6px 0 0">Datos disponibles: ' + sc.completitud + '% del modelo' + (sc.completitud < 100 ? ' (los factores sin datos no se consideran)' : '') + '.</p></div></div>';
+    h += '<div class="sc-fs">' + sc.factores.map(function (x) {
+      var sin = x.v == null;
+      return '<div class="sc-f' + (sin ? ' sc-sin' : ' d-hit') + '"' + (sin ? '' : ' tabindex="0" data-tip="' + esc(x.n + ': ' + nf(x.v) + ' de 100 · peso ' + x.w + '% · fuente: ' + x.fuente) + '"') + '>' +
+        '<div class="sc-f1"><span>' + x.n + ' <small>peso ' + x.w + '%</small></span><b>' + (sin ? 'Sin datos' : nf(x.v) + ' / 100') + '</b></div>' +
+        '<span class="d-track">' + (sin ? '' : '<i style="width:' + x.v + '%"></i>') + '</span><p>' + esc(x.det) + '</p></div>';
+    }).join('') + '</div>' +
+      '<p class="bsub" style="margin-top:12px">Pesos: pago 35%, endeudamiento 25%, solvencia 15%, ingresos 15%, renegociaciones 10%. Bandas: A desde 800, B desde 650, C desde 500, D desde 350. Modelo demostrativo, no validado para decisiones de crédito.</p></div>';
+    return h;
+  }
   function renderDash() {
     var a = activo(), c = a && clientePorRut(a.rut);
     if (!a) {
@@ -1599,6 +1674,7 @@ table.t tr:last-child td { border-bottom: 0; }
       '<div class="kpi ' + (activas ? 'warn-k' : '') + '"><span class="k">Alertas AML activas</span><span class="v">' + activas + '</span><span class="s">' + (al.length ? 'De ' + al.length + ' alertas' : 'Sin alertas') + '</span></div>' +
       '</div>';
 
+    html += scoringHtml(a, c);
     // Cartera frente al perfil y distribución por institución / origen
     var obj = c && OBJ[c.perfil];
     var perf = !tot ? '<p class="d-vacio">Sin posiciones para comparar.</p>' : !obj ? '<p class="d-vacio">El cliente no tiene perfil de inversionista: complete su onboarding.</p>' :
@@ -1949,7 +2025,7 @@ table.t tr:last-child td { border-bottom: 0; }
     filas.forEach(function (f) {
       if (f.tipo) { r.filas.push(f); return; }
       var td = tipoDe(f.texto), ms = f.ms;
-      r.filas.push({ inst: td.inst, tipo: f.sec, credito: td.tipo, otorgado: f.otorgado, total: ms[0], mora: ms[2] + ms[3] + ms[4], notas: td.notas });
+      r.filas.push({ inst: td.inst, tipo: f.sec, credito: td.tipo, otorgado: f.otorgado, total: ms[0], mora: ms[2] + ms[3] + ms[4], atr: [ms[2], ms[3], ms[4]], notas: td.notas });
     });
     r.filas.forEach(function (x) { x.inc = true; });
     return r;
@@ -1974,7 +2050,7 @@ table.t tr:last-child td { border-bottom: 0; }
       });
       var nm = nom.join(' ').replace(/[:|]+$/, '').trim();
       if (!nums.length || !/[a-záéíóúñ]{3}/i.test(nm) || /^(total|subtotal|rut|fecha|informaci|p[aá]gina|nombre)/i.test(nm)) return;
-      filas.push({ inc: true, inst: nm, tipo: sec, total: nums[0], mora: nums.slice(2).reduce(function (a, b) { return a + b; }, 0) });
+      filas.push({ inc: true, inst: nm, tipo: sec, total: nums[0], mora: nums.slice(2).reduce(function (a, b) { return a + b; }, 0), atr: [nums[2] || 0, nums[3] || 0, nums[4] || 0] });
     });
     return { rut: rutM ? rutM[1] : '', fecha: fechaM ? fechaM[1].replace(/\//g, '-') : '', filas: filas };
   }
@@ -2225,7 +2301,7 @@ table.t tr:last-child td { border-bottom: 0; }
     if (acc === 'quitar') { guardarCmf(a.rut, null); toast('Informe de Deudas CMF quitado'); refrescarDocs(); renderActivo(); return; }
     if (acc === 'guardar') {
       if (!$('cmfOk').checked) { toast('Confirme que el cliente entregó el informe y autoriza usarlo'); return; }
-      var filas = cmfPend.filas.filter(function (x) { return x.inc && String(x.inst).trim() && x.total > 0; }).map(function (x) { return { inst: String(x.inst).trim(), tipo: x.tipo, credito: String(x.credito || '').trim(), otorgado: x.otorgado || '', notas: x.notas || [], total: x.total, mora: x.tipo === 'Directa' ? Math.min(x.mora || 0, x.total) : 0 }; });
+      var filas = cmfPend.filas.filter(function (x) { return x.inc && String(x.inst).trim() && x.total > 0; }).map(function (x) { return { inst: String(x.inst).trim(), tipo: x.tipo, credito: String(x.credito || '').trim(), otorgado: x.otorgado || '', notas: x.notas || [], atr: x.atr && (x.atr[0] + x.atr[1] + x.atr[2]) === (x.mora || 0) ? x.atr : [x.mora || 0, 0, 0], total: x.total, mora: x.tipo === 'Directa' ? Math.min(x.mora || 0, x.total) : 0 }; });
       if (!filas.length) { toast('No hay deudas para cargar'); return; }
       guardarCmf(a.rut, { fecha: cmfPend.fecha, emitido: cmfPend.emitido || '', codigo: cmfPend.codigo || '', totales: cmfPend.totales || {}, cargado: new Date().toISOString(), archivo: cmfPend.archivo, rut: cmfPend.rut, filas: filas });
       cmfPend = null; toast('Informe de Deudas CMF cargado para ' + a.n); refrescarDocs(); renderActivo();
