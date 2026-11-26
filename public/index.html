@@ -284,7 +284,16 @@ header.top { grid-column: 1 / -1; display: flex; align-items: center; justify-co
 .box { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 22px; min-width: 0; }
 .box h3 { font-size: 17px; margin-bottom: 4px; }
 .box .bsub { font-size: 13px; color: var(--faint); margin-bottom: 16px; }
-.tw { overflow-x: auto; }
+.tw { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+table.t-mora { min-width: 860px; }
+table.t-fija th:first-child, table.t-fija td:first-child { position: sticky; left: 0; z-index: 1; background: #fff; box-shadow: 1px 0 0 var(--line); min-width: 190px; max-width: 260px; }
+table.t td.mora-30, table.t td.mora-60 { font-weight: 600; color: #8A5A00; }
+table.t td.mora-90 { font-weight: 700; color: #8C1D18; }
+table.t tr.tot td { border-top: 1px solid var(--line); }
+.kpis.tramos { margin: 6px 0 14px; }
+.desliza { display: none; margin: 0 0 6px; }
+@media (max-width: 900px) { .desliza { display: block; } }
+@media (max-width: 600px) { table.t-fija th:first-child, table.t-fija td:first-child { min-width: 130px; max-width: 150px; font-size: 13px; } table.t-fija .pill { font-size: 10px; } }
 table.t { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 560px; }
 table.t th { text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--faint); font-weight: 600; padding: 10px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
 table.t td { padding: 11px 10px; border-bottom: 1px solid #E8E8E8; vertical-align: middle; }
@@ -2102,7 +2111,7 @@ table.t tr:last-child td { border-bottom: 0; }
         '<div class="kpi ' + (t.mora ? 'alert-k' : '') + '"><span class="k">Deuda morosa</span><span class="v">' + (t.mora ? '$' + nf(mm(t.mora), 1) + ' MM' : 'Sin mora') + '</span><span class="s">' + (t.mora ? clp(t.mora) : 'Al día en el sistema financiero') + '</span></div>' +
         '<div class="kpi"><span class="k">Deuda indirecta</span><span class="v">$' + nf(mm(t.ind), 1) + ' MM</span><span class="s">Avales y codeudas; no se suma</span></div>' +
         '<div class="kpi"><span class="k">Líneas disponibles</span><span class="v">$' + nf(mm(t.disp), 1) + ' MM</span><span class="s">Cupo sin usar</span></div></div>' +
-        '<div class="tw" style="margin-top:14px"><table class="t"><tr><th>Institución</th><th>Tipo de crédito</th><th>Otorgado</th><th>Tipo</th><th class="n">Deuda total</th><th class="n">Deuda morosa</th></tr>' + g.filas.map(function (x) { return '<tr><td>' + esc(x.inst) + (notasTxt(x.notas) ? ' <span class="pill p-mute">' + notasTxt(x.notas) + '</span>' : '') + '</td><td>' + esc(x.credito || '—') + '</td><td>' + esc(x.otorgado || '—') + '</td><td>' + x.tipo + '</td><td class="n">' + clp(x.total) + '</td><td class="n">' + (x.mora ? clp(x.mora) : '—') + '</td></tr>'; }).join('') + '</table></div>' +
+        '<div class="tw" style="margin-top:14px"><table class="t t-fija t-mora"><tr><th>Institución</th><th>Tipo de crédito</th><th>Otorgado</th><th>Tipo</th><th class="n">Deuda total</th><th class="n">30 a 59 días</th><th class="n">60 a 89 días</th><th class="n">90 o más días</th></tr>' + g.filas.map(function (x) { var at = x.atr || [x.mora || 0, 0, 0], cd = function (v, k) { return '<td class="n' + (v ? ' mora-' + k : '') + '">' + (v ? clp(v) : '—') + '</td>'; }; return '<tr><td>' + esc(x.inst) + (notasTxt(x.notas) ? ' <span class="pill p-mute">' + notasTxt(x.notas) + '</span>' : '') + '</td><td>' + esc(x.credito || '—') + '</td><td>' + esc(x.otorgado || '—') + '</td><td>' + x.tipo + '</td><td class="n">' + clp(x.total) + '</td>' + cd(at[0], 30) + cd(at[1], 60) + cd(at[2], 90) + '</tr>'; }).join('') + '</table></div>' +
         '<div class="acts" style="margin-top:14px;gap:12px">' + subir + '<button type="button" class="btn btn-g" data-cmf="quitar">Quitar informe</button></div>';
     } else {
       h += '<p class="bsub">El cliente descarga su Informe de Deudas en el sitio de la CMF entrando con su ClaveÚnica y se lo entrega. TO BE nunca pide ni usa su ClaveÚnica. El PDF se lee en este navegador y no se envía a ningún servidor.</p>' +
@@ -2201,7 +2210,7 @@ table.t tr:last-child td { border-bottom: 0; }
     var cmf = cmfDe(rut);
     if (cmf) {
       // Pasivos = deuda directa del Informe de Deudas CMF (todo el sistema financiero). La indirecta (avales) no se suma.
-      cmf.filas.filter(function (x) { return x.tipo === 'Directa'; }).forEach(function (x) { pas.push({ inst: x.inst, credito: x.credito || '', otorgado: x.otorgado || '', notas: x.notas || [], saldo: x.total, mora: x.mora || 0, vigente: x.total - (x.mora || 0), fecha: cmf.fecha || '' }); });
+      cmf.filas.filter(function (x) { return x.tipo === 'Directa'; }).forEach(function (x) { pas.push({ inst: x.inst, credito: x.credito || '', otorgado: x.otorgado || '', notas: x.notas || [], atr: x.atr || [x.mora || 0, 0, 0], saldo: x.total, mora: x.mora || 0, vigente: x.total - (x.mora || 0), fecha: cmf.fecha || '' }); });
     }
     var ta = act.reduce(function (t, x) { return t + x.clp; }, 0), tp = pas.reduce(function (t, x) { return t + x.saldo; }, 0);
     return { cart: cart.length ? cart : null, cmf: cmf, cons: cons, act: act, pas: pas, activos: ta, pasivos: tp, neto: ta - tp, mora: pas.reduce(function (t, x) { return t + x.mora; }, 0), indirecta: cmf ? cmf.filas.filter(function (x) { return x.tipo === 'Indirecta'; }).reduce(function (t, x) { return t + x.total; }, 0) : 0 };
@@ -2231,9 +2240,21 @@ table.t tr:last-child td { border-bottom: 0; }
         '<div class="box"><h3>Pasivos por institución</h3><p class="bsub">Deuda directa según el Informe de Deudas CMF, en millones de pesos.</p>' + (r.cmf ? barras(ip, r.pasivos, true) : '<p class="d-vacio">Los pasivos se toman del Informe de Deudas CMF, que reúne la deuda en todo el sistema financiero. Aún no se ha cargado.</p><button type="button" class="btn btn-p" data-act-ir="documentos">Subir Informe de Deudas CMF</button>') + '</div></div>';
       html += '<div class="box"><h3>Activos</h3><p class="bsub">Cuentas, depósitos e inversiones informados por cada institución.</p><div class="tw"><table class="t"><tr><th>Institución</th><th>Producto</th><th class="n">Saldo</th><th class="n">En pesos</th><th class="n">Rent. 12m</th><th>Autorización</th></tr>' +
         (r.act.length ? r.act.map(function (x) { return '<tr><td>' + esc(x.inst) + '</td><td>' + esc(x.prod) + '</td><td class="n">' + (x.mon === 'USD' ? 'US$' + nf(x.saldo) : clp(x.saldo)) + '</td><td class="n">' + clp(x.clp) + '</td><td class="n">' + nf(x.rent, 1) + '%</td><td>' + x.con + '</td></tr>'; }).join('') : '<tr><td colspan="6" class="empty">No se autorizó consultar activos.</td></tr>') + '</table></div></div>';
-      if (r.cmf) html += '<div class="box"><h3>Pasivos · Informe de Deudas CMF</h3><p class="bsub">Deuda directa del cliente en el sistema financiero' + (r.cmf.fecha ? ', información al ' + esc(r.cmf.fecha) : '') + '. ' + (r.indirecta ? 'Además es aval o codeudor por ' + clp(r.indirecta) + ' (deuda indirecta, no se suma).' : '') + '</p><div class="tw"><table class="t"><tr><th>Institución</th><th>Tipo de crédito</th><th>Otorgado</th><th class="n">Deuda total</th><th class="n">Vigente</th><th class="n">Morosa</th><th>Fuente</th></tr>' +
-        (r.pas.length ? r.pas.map(function (x) { return '<tr><td>' + esc(x.inst) + (notasTxt(x.notas) ? ' <span class="pill p-mute">' + notasTxt(x.notas) + '</span>' : '') + '</td><td>' + esc(x.credito || '—') + '</td><td>' + esc(x.otorgado || '—') + '</td><td class="n">' + clp(x.saldo) + '</td><td class="n">' + clp(x.vigente) + '</td><td class="n">' + (x.mora ? '<b>' + clp(x.mora) + '</b>' : '—') + '</td><td>Informe CMF' + (x.fecha ? ' ' + esc(x.fecha) : '') + '</td></tr>'; }).join('') +
-          '<tr><td><b>Total</b></td><td></td><td></td><td class="n"><b>' + clp(r.pasivos) + '</b></td><td class="n"><b>' + clp(r.pasivos - r.mora) + '</b></td><td class="n"><b>' + (r.mora ? clp(r.mora) : '—') + '</b></td><td></td></tr>' : '<tr><td colspan="7" class="empty">El informe no registra deuda directa.</td></tr>') + '</table></div></div>';
+      if (r.cmf) {
+        var tr = [0, 0, 0]; r.pas.forEach(function (x) { tr[0] += x.atr[0]; tr[1] += x.atr[1]; tr[2] += x.atr[2]; });
+        var pctT = function (v) { return r.pasivos ? nf(v / r.pasivos * 100, 1) + '%' : '—'; };
+        var celda = function (v, k) { return '<td class="n' + (v ? ' mora-' + k : '') + '">' + (v ? clp(v) : '—') + '</td>'; };
+        html += '<div class="box"><h3>Pasivos · Informe de Deudas CMF</h3><p class="bsub">Deuda directa del cliente en el sistema financiero' + (r.cmf.fecha ? ', información al ' + esc(r.cmf.fecha) : '') + '. ' + (r.indirecta ? 'Además es aval o codeudor por ' + clp(r.indirecta) + ' (deuda indirecta, no se suma).' : '') + '</p>' +
+          '<div class="kpis tramos"><div class="kpi"><span class="k">Vigente</span><span class="v">' + clp(r.pasivos - r.mora) + '</span><span class="s">' + pctT(r.pasivos - r.mora) + ' de la deuda · al día</span></div>' +
+          '<div class="kpi' + (tr[0] ? ' warn-k' : '') + '"><span class="k">30 a 59 días de atraso</span><span class="v">' + clp(tr[0]) + '</span><span class="s">' + pctT(tr[0]) + '</span></div>' +
+          '<div class="kpi' + (tr[1] ? ' warn-k' : '') + '"><span class="k">60 a 89 días de atraso</span><span class="v">' + clp(tr[1]) + '</span><span class="s">' + pctT(tr[1]) + '</span></div>' +
+          '<div class="kpi' + (tr[2] ? ' alert-k' : '') + '"><span class="k">90 o más días de atraso</span><span class="v">' + clp(tr[2]) + '</span><span class="s">' + pctT(tr[2]) + '</span></div></div>' +
+          '<p class="bsub desliza">Deslice la tabla hacia el lado para ver todos los tramos.</p>' +
+          '<div class="tw"><table class="t t-fija t-mora"><tr><th>Institución</th><th>Tipo de crédito</th><th>Otorgado</th><th class="n">Deuda total</th><th class="n">Vigente</th><th class="n">30 a 59 días</th><th class="n">60 a 89 días</th><th class="n">90 o más días</th></tr>' +
+          (r.pas.length ? r.pas.map(function (x) { return '<tr><td>' + esc(x.inst) + (notasTxt(x.notas) ? ' <span class="pill p-mute">' + notasTxt(x.notas) + '</span>' : '') + '</td><td>' + esc(x.credito || '—') + '</td><td>' + esc(x.otorgado || '—') + '</td><td class="n">' + clp(x.saldo) + '</td><td class="n">' + clp(x.vigente) + '</td>' + celda(x.atr[0], 30) + celda(x.atr[1], 60) + celda(x.atr[2], 90) + '</tr>'; }).join('') +
+            '<tr class="tot"><td><b>Total</b></td><td></td><td></td><td class="n"><b>' + clp(r.pasivos) + '</b></td><td class="n"><b>' + clp(r.pasivos - r.mora) + '</b></td><td class="n"><b>' + (tr[0] ? clp(tr[0]) : '—') + '</b></td><td class="n"><b>' + (tr[1] ? clp(tr[1]) : '—') + '</b></td><td class="n"><b>' + (tr[2] ? clp(tr[2]) : '—') + '</b></td></tr>'
+            : '<tr><td colspan="8" class="empty">El informe no registra deuda directa.</td></tr>') + '</table></div></div>';
+      }
     }
     var nAut = todos.filter(vigente).length, ctx = ctDe(a.rut), docs = [nAut + (nAut === 1 ? ' autorización vigente' : ' autorizaciones vigentes')];
     if (r.cart) docs.push('cartolas de ' + r.cart.length + (r.cart.length === 1 ? ' institución' : ' instituciones'));
