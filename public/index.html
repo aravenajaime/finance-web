@@ -151,6 +151,10 @@ header.top { grid-column: 1 / -1; display: flex; align-items: center; justify-co
 #pjBen input.num { text-align: right; max-width: 90px; }
 #pjBen input[type=checkbox], #v-onbj .lbl input { width: 18px; height: 18px; accent-color: var(--blue); vertical-align: middle; margin-right: 6px; }
 #v-onbj form h3 { font-size: 17px; }
+.of-link { display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; padding: 16px 22px; }
+.of-link p { margin: 0; font-size: 14px; color: var(--muted); }
+.of-link p b { color: var(--fg); }
+.of-link .btn { padding: 10px 18px; font-size: 14px; }
 .alert { margin-top: 18px; padding: 12px 16px; border-radius: 10px; background: rgba(255,122,122,.12); border: 1px solid rgba(255,122,122,.5); color: #FFD0D0; font-size: 14px; }
 .note { margin-top: 18px; padding: 12px 16px; border-radius: 10px; background: rgba(255,181,71,.1); border: 1px solid rgba(255,181,71,.45); color: #FFE2B5; font-size: 14px; }
 
@@ -568,6 +572,7 @@ table.t tr:last-child td { border-bottom: 0; }
 <section class="view mod" id="v-w360" data-title="Wealth 360">
   <div class="mod-head"><div><p class="eyebrow">Línea Wealth 360</p><h2>Patrimonio consolidado del cliente</h2><p class="sub">Inversiones y saldos de todas las instituciones en una sola vista: lo custodiado en TO BE, lo que llega por Open Finance con consentimiento y lo declarado por el cliente. Montos en pesos; los saldos en dólares se convierten al tipo de cambio del día.</p></div><span class="tag-demo">Datos de ejemplo</span></div>
   <div class="filters" id="wCli"></div>
+  <div class="box of-link" id="wOf"></div>
   <div class="kpis" id="wKpis"></div>
   <div class="two">
     <div class="box"><h3>Por clase de activo</h3><p class="bsub">Millones de pesos (MM$).</p><div class="bars" id="wClase"></div></div>
@@ -1287,10 +1292,61 @@ table.t tr:last-child td { border-bottom: 0; }
   var wSel = 0;
   var clp = function (v) { return '$' + nf(Math.round(v)); };
   var mm = function (v) { return Math.round(v / 100000) / 10; };
+
+  /* Conexión con la línea Open Finance: se abre su demo en otra ventana, el titular autoriza compartir y la posición
+     llega por postMessage (solo se acepta desde el origen de Open Finance). Queda guardada en este navegador. */
+  var LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  var OF_ORIGIN = LOCAL ? 'http://localhost:5190' : 'https://open-finance.aravenajaime69.workers.dev';
+  var OF_KEY = 'tobe-of-posicion';
+  var digitos = function (r) { return String(r || '').replace(/[^0-9kK]/g, '').toUpperCase(); };
+  var fechaCl = function (f) { return f ? String(f).slice(0, 10).split('-').reverse().join('-') : ''; };
+  function wClientes() {
+    var lista = W360.map(function (c) { return Object.assign({}, c, { pos: c.pos.slice() }); });
+    var rec = store(OF_KEY); if (!rec || !rec.posicion || !rec.posicion.titular) return lista;
+    var p = rec.posicion, k = digitos(p.titular.rut);
+    var ofPos = (p.cuentas || []).map(function (x) { return [x.tipo, x.institucion, 'Open Finance', 'RFC', x.moneda, x.saldo, 0, x.fechaSaldo, x.consentimiento]; });
+    var i = lista.findIndex(function (c) { return digitos(c.rut) === k; });
+    if (i >= 0) { lista[i].pos = lista[i].pos.filter(function (x) { return x[2] !== 'Open Finance'; }).concat(ofPos); lista[i].live = true; }
+    else {
+      var onb = clients().filter(function (c) { return digitos(c.rut) === k; })[0];
+      lista.push({ n: p.titular.nombre, rut: p.titular.rut, perfil: onb && OBJ[onb.perfil] ? onb.perfil : null, pj: p.titular.tipo === 'persona jurídica', pos: ofPos, live: true });
+    }
+    return lista;
+  }
+  function renderOfLink() {
+    var rec = store(OF_KEY);
+    if (!rec) { $('wOf').innerHTML = '<p><b>Open Finance sin conectar.</b> Los saldos marcados «Open Finance» son de ejemplo. Conecte para traer los de la demo, con la autorización del cliente.</p><button type="button" class="btn btn-p" data-of="conectar">Conectar con Open Finance</button>'; return; }
+    var p = rec.posicion, ex = (p.excluidas || []).length;
+    var cons = []; (p.cuentas || []).forEach(function (x) { if (cons.indexOf(x.consentimiento) < 0) cons.push(x.consentimiento); });
+    $('wOf').innerHTML = '<p><b>Conectado con Open Finance.</b> ' + esc(p.titular.nombre) + ' compartió ' + p.cuentas.length + ' cuenta' + (p.cuentas.length === 1 ? '' : 's') + ' el ' + new Date(rec.recibido).toLocaleString('es-CL', { dateStyle: 'short', timeStyle: 'short' }) +
+      ' (autorizaciones ' + esc(cons.join(', ')) + ')' + (ex ? ' · ' + ex + ' no compartida' + (ex === 1 ? '' : 's') + ': ' + esc(p.excluidas.map(function (x) { return x.institucion + ', ' + x.motivo; }).join('; ')) : '') + '.</p>' +
+      '<span class="acts"><button type="button" class="btn btn-p" data-of="conectar">Actualizar desde Open Finance</button><button type="button" class="btn btn-g" data-of="desconectar">Desconectar</button></span>';
+  }
+  $('wOf').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-of]'); if (!b) return;
+    if (b.dataset.of === 'desconectar') { try { localStorage.removeItem(OF_KEY); } catch (er) {} toast('Open Finance desconectado: vuelven los saldos de ejemplo'); renderW360(); return; }
+    var w = window.open(OF_ORIGIN + '/?compartir=wealth360&para=' + encodeURIComponent(location.origin), 'tobe-open-finance', 'width=1000,height=780');
+    if (!w) toast('El navegador bloqueó la ventana de Open Finance: permita ventanas emergentes para este sitio.');
+  });
+  window.addEventListener('message', function (e) {
+    if (e.origin !== OF_ORIGIN || !e.data || typeof e.data !== 'object') return;
+    if (e.data.tipo === 'tobe-posicion-cancelada') { toast('El cliente no autorizó compartir sus datos'); return; }
+    var p = e.data.posicion;
+    if (e.data.tipo !== 'tobe-posicion' || !p || !p.titular || !Array.isArray(p.cuentas)) return;
+    p.cuentas = p.cuentas.filter(function (x) { return x && typeof x.saldo === 'number' && /^(CLP|USD)$/.test(x.moneda); });
+    store(OF_KEY, { recibido: new Date().toISOString(), posicion: p });
+    var i = wClientes().findIndex(function (c) { return digitos(c.rut) === digitos(p.titular.rut); }); if (i >= 0) wSel = i;
+    toast('Posición recibida desde Open Finance: ' + p.cuentas.length + ' cuentas');
+    if ($('v-w360').classList.contains('on')) renderW360(); else show('v-w360');
+  });
+
   function renderW360() {
-    $('wCli').innerHTML = W360.map(function (c, i) { return '<button type="button" class="' + (i === wSel ? 'on' : '') + '" data-w="' + i + '">' + esc(c.n) + (c.pj ? ' · empresa' : '') + '</button>'; }).join('');
-    var c = W360[wSel];
-    var pos = c.pos.map(function (p) { return { ins: p[0], inst: p[1], org: p[2], cl: p[3], mon: p[4], monto: p[5], clp: p[4] === 'USD' ? p[5] * USD : p[5], rent: p[6] }; });
+    var W = wClientes(); if (wSel >= W.length) wSel = 0;
+    renderOfLink();
+    $('wCli').innerHTML = W.map(function (c, i) { return '<button type="button" class="' + (i === wSel ? 'on' : '') + '" data-w="' + i + '">' + esc(c.n) + (c.pj ? ' · empresa' : '') + (c.live ? ' · en vivo' : '') + '</button>'; }).join('');
+    var c = W[wSel];
+    var pos = c.pos.map(function (p) { return { ins: p[0], inst: p[1], org: p[2], cl: p[3], mon: p[4], monto: p[5], clp: p[4] === 'USD' ? p[5] * USD : p[5], rent: p[6], fecha: p[7], con: p[8] }; });
+    if (!pos.length) { $('wKpis').innerHTML = ''; ['wClase', 'wInst'].forEach(function (id) { $(id).innerHTML = '<p class="empty">Sin posiciones.</p>'; }); $('wPerf').innerHTML = ''; $('wPos').innerHTML = '<tr><td class="empty">El cliente no compartió cuentas.</td></tr>'; return; }
     var tot = pos.reduce(function (a, p) { return a + p.clp; }, 0);
     var sum = function (fn) { return pos.filter(fn).reduce(function (a, p) { return a + p.clp; }, 0); };
     var rent = pos.reduce(function (a, p) { return a + p.clp * p.rent; }, 0) / tot;
@@ -1307,14 +1363,15 @@ table.t tr:last-child td { border-bottom: 0; }
     var byIn = inst.map(function (i) { return [i, mm(sum(function (p) { return p.inst === i; })), 1]; }).sort(function (a, b) { return b[1] - a[1]; });
     bars('wInst', byIn, byIn[0][1] || 1);
     var obj = OBJ[c.perfil];
-    $('wPerfSub').textContent = 'Perfil ' + c.perfil.toLowerCase() + (c.pj ? ' (definido en el onboarding de la empresa)' : ' (resultado del cuestionario del onboarding)') + '. Se considera alineada una diferencia de hasta 5 puntos.';
-    $('wPerf').innerHTML = '<tr><th>Clase de activo</th><th class="n">Cartera actual</th><th class="n">Objetivo del perfil</th><th class="n">Diferencia</th><th>Estado</th></tr>' + Object.keys(CLASES).map(function (k) {
+    if (!obj) { $('wPerfSub').textContent = 'Este cliente aún no tiene perfil de inversionista: complete su onboarding para comparar la cartera.'; $('wPerf').innerHTML = ''; }
+    else $('wPerfSub').textContent = 'Perfil ' + c.perfil.toLowerCase() + (c.pj ? ' (definido en el onboarding de la empresa)' : ' (resultado del cuestionario del onboarding)') + '. Se considera alineada una diferencia de hasta 5 puntos.';
+    if (obj) $('wPerf').innerHTML = '<tr><th>Clase de activo</th><th class="n">Cartera actual</th><th class="n">Objetivo del perfil</th><th class="n">Diferencia</th><th>Estado</th></tr>' + Object.keys(CLASES).map(function (k) {
       var a = sum(function (p) { return p.cl === k; }) / tot * 100, d = a - obj[k], ad = Math.abs(d);
       return '<tr><td>' + CLASES[k] + '</td><td class="n">' + nf(a, 1) + '%</td><td class="n">' + obj[k] + '%</td><td class="n">' + (d > 0 ? '+' : '') + nf(d, 1) + ' pts</td><td><span class="pill ' + (ad <= 5 ? 'p-ok">Alineada' : ad <= 10 ? 'p-warn">Desviación moderada' : 'p-err">Fuera del perfil') + '</span></td></tr>';
     }).join('');
     var op = { 'Custodia TO BE': 'p-ok', 'Open Finance': 'p-info', 'Declarado': 'p-mute' };
     $('wPos').innerHTML = '<tr><th>Instrumento</th><th>Institución</th><th>Origen</th><th>Clase</th><th class="n">Monto</th><th class="n">En pesos</th><th class="n">Rent. 12m</th><th>Dato al</th></tr>' + pos.map(function (p) {
-      return '<tr><td>' + esc(p.ins) + '</td><td>' + esc(p.inst) + '</td><td><span class="pill ' + op[p.org] + '">' + p.org + '</span></td><td>' + CLASES[p.cl].replace(' y liquidez', '') + '</td><td class="n">' + (p.mon === 'USD' ? 'US$' + nf(p.monto) : clp(p.monto)) + '</td><td class="n">' + clp(p.clp) + '</td><td class="n">' + nf(p.rent, 1) + '%</td><td>' + (p.org === 'Declarado' ? dPlus(-30) : p.org === 'Open Finance' ? dPlus(-1) : dPlus(0)) + '</td></tr>';
+      return '<tr><td>' + esc(p.ins) + '</td><td>' + esc(p.inst) + '</td><td><span class="pill ' + op[p.org] + '">' + p.org + '</span></td><td>' + CLASES[p.cl].replace(' y liquidez', '') + '</td><td class="n">' + (p.mon === 'USD' ? 'US$' + nf(p.monto) : clp(p.monto)) + '</td><td class="n">' + clp(p.clp) + '</td><td class="n">' + nf(p.rent, 1) + '%</td><td>' + (p.fecha ? fechaCl(p.fecha) + (p.con ? '<br><small style="color:var(--faint)">' + esc(p.con) + '</small>' : '') : p.org === 'Declarado' ? dPlus(-30) : p.org === 'Open Finance' ? dPlus(-1) : dPlus(0)) + '</td></tr>';
     }).join('');
   }
   $('wCli').addEventListener('click', function (e) { var b = e.target.closest('button[data-w]'); if (!b) return; wSel = +b.dataset.w; renderW360(); });
