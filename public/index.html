@@ -151,6 +151,14 @@ header.top { grid-column: 1 / -1; display: flex; align-items: center; justify-co
 #pjBen input.num { text-align: right; max-width: 90px; }
 #pjBen input[type=checkbox], #v-onbj .lbl input { width: 18px; height: 18px; accent-color: var(--blue); vertical-align: middle; margin-right: 6px; }
 #v-onbj form h3 { font-size: 17px; }
+.existe { margin-top: 4px; padding: 10px 14px; border-radius: 10px; background: rgba(25,211,245,.1); border: 1px solid rgba(25,211,245,.45); font-size: 13px; color: var(--fg); display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.existe[hidden] { display: none; }
+.cli-card { display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; }
+.cli-card h3 { margin: 0 0 4px; }
+.cli-card p { margin: 0; color: var(--muted); font-size: 14px; }
+#cliMant .grid { margin-top: 14px; }
+#mBen input.fld { width: 100%; background: var(--field); border: 1.5px solid var(--line); border-radius: 10px; padding: 8px 10px; color: var(--fg); font: inherit; font-size: 14px; }
+#mBen input.num { text-align: right; max-width: 90px; }
 .of-link { display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; padding: 16px 22px; }
 .of-link p { margin: 0; font-size: 14px; color: var(--muted); }
 .of-link p b { color: var(--fg); }
@@ -522,6 +530,18 @@ table.t tr:last-child td { border-bottom: 0; }
   <div class="box"><h3>Historial de generación</h3><p class="bsub">Archivos generados en este navegador.</p><div class="tw"><table class="t" id="genLog"></table></div></div>
 </section>
 
+<!-- Onboarding · Buscar y mantener clientes -->
+<section class="view mod" id="v-cli" data-title="Buscar cliente">
+  <div class="mod-head"><div><p class="eyebrow">Onboarding · Clientes</p><h2>Buscar cliente</h2><p class="sub">Busque por RUT o nombre. Si ya es cliente, mantenga sus datos (se vuelven a aplicar las reglas KYC/AML y queda el historial de cambios). Si no existe, inicie el alta.</p></div><span class="tag-demo">Demostración</span></div>
+  <form class="box gen-params" id="cliBuscar" novalidate>
+    <div class="f"><label for="cliQ">RUT o nombre</label><input type="text" id="cliQ" placeholder="76.543.210-3 o Comercial Los Aromos" autocomplete="off"></div>
+    <button type="submit" class="btn btn-p">Buscar</button>
+  </form>
+  <div id="cliRes"></div>
+  <div class="box" id="cliMant" hidden></div>
+  <div class="box"><h3>Cartera de clientes</h3><p class="bsub">Clientes de la cartera y los que entraron por el onboarding.</p><div class="tw"><table class="t" id="cliTbl"></table></div></div>
+</section>
+
 <!-- Onboarding · Persona jurídica -->
 <section class="view mod" id="v-onbj" data-title="Onboarding empresas">
   <div class="mod-head"><div><p class="eyebrow">Onboarding · Persona jurídica</p><h2>Alta de empresa</h2><p class="sub">Datos de la sociedad, representante legal con facultades y beneficiarios finales (participación de 10% o más). Al enviar, se aplican las reglas KYC/AML y la empresa queda en la cartera de clientes.</p></div><span class="tag-demo">Demostración</span></div>
@@ -689,7 +709,7 @@ table.t tr:last-child td { border-bottom: 0; }
     if (t.matches('input[type=text], input[type=email], input[type=tel], input[type=date], select') && (t.closest('.f') || {}).classList && t.closest('.f').classList.contains('bad')) checkField(t);
     save();
   });
-  form.addEventListener('focusout', function (e) { var t = e.target; if (t.dataset && t.dataset.check && t.value) checkField(t); if (t.id === 'rut' && t.value) t.value = fmtRut(t.value); });
+  form.addEventListener('focusout', function (e) { var t = e.target; if (t.dataset && t.dataset.check && t.value) checkField(t); if (t.id === 'rut' && t.value) { t.value = fmtRut(t.value); if (window.TOBE_avisoExistente) window.TOBE_avisoExistente(t); } });
   form.addEventListener('input', function (e) { if (e.target.id === 'nombres' || e.target.id === 'apellidos') syncTitular(); });
   function syncTitular() { document.getElementById('titular').value = (val('nombres') + ' ' + val('apellidos')).trim(); }
   function toggleDetails() {
@@ -766,6 +786,8 @@ table.t tr:last-child td { border-bottom: 0; }
   document.getElementById('next').addEventListener('click', function () {
     if (step < LAST) { if (validateStep(step)) go(step + 1); return; }
     for (var i = 0; i < LAST; i++) { if (!validateStep(i)) { go(i); validateStep(i); return; } }
+    var yaCliente = window.TOBE_buscarRut && window.TOBE_buscarRut(val('rut'));
+    if (yaCliente && !confirm(yaCliente.n + ' ya es cliente. ¿Reemplazar todos sus datos con esta solicitud? Para actualizar solo algunos datos, cancele y use «Mantener cliente».')) return;
     var folio = 'SOL-' + new Date().getFullYear() + '-' + String(Math.floor(100000 + Math.random() * 900000));
     document.getElementById('folio').textContent = 'N.º ' + folio;
     document.getElementById('doneTxt').textContent = 'Gracias, ' + val('nombres') + '. Su perfil quedó registrado como ' + (profile() || '').toLowerCase() + (val('email') ? '. Le enviaremos la confirmación a ' + val('email') + '.' : '.');
@@ -971,7 +993,14 @@ table.t tr:last-child td { border-bottom: 0; }
     return { s: s, f: f, lvl: lvl, dd: lvl === 'Alto' ? 'Reforzada' : lvl === 'Medio' ? 'Estándar' : 'Simplificada', dec: dec, bl: bl };
   }
   window.TOBE_score = score;
-  function clients() { return (store('tobe-onb-clients') || []).concat(BASE_CLI); }
+  /* Los clientes guardados en este navegador (altas y mantenciones) reemplazan al de la cartera con el mismo RUT. */
+  var rutKey = function (r) { return String(r || '').replace(/[^0-9kK]/g, '').toUpperCase(); };
+  function clients() {
+    var st = store('tobe-onb-clients') || [], ks = st.map(function (c) { return rutKey(c.rut); });
+    return st.concat(BASE_CLI.filter(function (b) { return ks.indexOf(rutKey(b.rut)) < 0; }));
+  }
+  function clientePorRut(r) { var k = rutKey(r); return k.length >= 7 ? clients().filter(function (c) { return rutKey(c.rut) === k; })[0] || null : null; }
+  window.TOBE_buscarRut = clientePorRut;
   function renderAml() {
     var cl = clients().map(function (c) { return Object.assign({}, c, score(c)); });
     var cnt = function (s) { return ALERTS.filter(function (a) { return a.s === s; }).length; };
@@ -1197,6 +1226,8 @@ table.t tr:last-child td { border-bottom: 0; }
     if (!errB && suma > 100) errB = 'La participación de los beneficiarios suma ' + suma + '%: no puede superar 100%.';
     $('pjAlert').hidden = !errB; $('pjAlert').textContent = errB;
     if (!ok || errB) return;
+    var ya = clientePorRut($('pjRut').value);
+    if (ya && !confirm(ya.n + ' ya es cliente. ¿Reemplazar todos sus datos con esta solicitud? Para actualizar solo algunos datos, cancele y use «Mantener cliente».')) return;
     var c = { tipo: 'PJ', n: $('pjRazon').value.trim(), rut: rutFmt($('pjRut').value), giro: $('pjGiro').value.trim(), tipoSoc: $('pjTipo').value, pais: $('pjPais').value,
       monto: $('pjMonto').value, origen: $('pjOrigen').value, proposito: $('pjProp').value, rep: $('pjRep').value.trim(), repRut: rutFmt($('pjRepRut').value), facultades: $('pjFacultades').checked,
       ben: ben.map(function (b) { return { n: b.n.trim(), rut: rutFmt(b.rut), p: Number(String(b.p).replace(',', '.')), pep: !!b.pep }; }), nac: '', fatca: 'No aplica', crs: 'No aplica' };
@@ -1212,6 +1243,138 @@ table.t tr:last-child td { border-bottom: 0; }
     toast('Empresa registrada: ' + c.n);
   });
   renderBen();
+
+  /* ---------- Onboarding · Buscar y mantener clientes ---------- */
+  var OPC = {
+    nac: ['Chilena', 'Argentina', 'Peruana', 'Colombiana', 'Venezolana', 'Estadounidense', 'Española', 'Otra'],
+    ocupacion: ['Empleado dependiente', 'Independiente', 'Empresario', 'Jubilado', 'Estudiante', 'Otro'],
+    region: ['Arica y Parinacota', 'Tarapacá', 'Antofagasta', 'Atacama', 'Coquimbo', 'Valparaíso', 'Metropolitana de Santiago', "Libertador General Bernardo O'Higgins", 'Maule', 'Ñuble', 'Biobío', 'La Araucanía', 'Los Ríos', 'Los Lagos', 'Aysén', 'Magallanes'],
+    origenPN: ['Remuneraciones', 'Honorarios o actividad independiente', 'Utilidades de empresa', 'Herencia o donación', 'Venta de bienes', 'Ahorros e inversiones previas', 'Pensión'],
+    origenPJ: ['Utilidades de empresa', 'Aporte de socios', 'Venta de bienes', 'Financiamiento bancario'],
+    montoPN: ['Hasta $5.000.000', '$5.000.001 a $25.000.000', '$25.000.001 a $100.000.000', 'Más de $100.000.000'],
+    montoPJ: ['$5.000.001 a $25.000.000', '$25.000.001 a $100.000.000', 'Más de $100.000.000'],
+    propPN: ['Ahorro de largo plazo', 'Jubilación', 'Crecimiento de patrimonio', 'Generar ingresos periódicos', 'Liquidez y corto plazo'],
+    propPJ: ['Administración de excedentes de caja', 'Inversión de largo plazo', 'Cobertura de moneda'],
+    perfil: ['Conservador', 'Moderado', 'Agresivo'], sino: ['No', 'Sí'],
+    tipoSoc: ['SpA', 'Sociedad anónima', 'Sociedad de responsabilidad limitada', 'EIRL', 'Fundación o corporación'], pais: ['Chile', 'Otro']
+  };
+  // [campo, etiqueta, tipo de control u opciones]
+  var CAMPOS_PN = [['email', 'Correo', 'email'], ['celular', 'Celular', 'tel'], ['direccion', 'Dirección', 'text'], ['comuna', 'Comuna', 'text'], ['region', 'Región', OPC.region],
+    ['ocupacion', 'Ocupación', OPC.ocupacion], ['nac', 'Nacionalidad', OPC.nac], ['perfil', 'Perfil de inversionista', OPC.perfil], ['pep', 'Persona Expuesta Políticamente', OPC.sino],
+    ['fatca', 'Residente tributario EE. UU. (FATCA)', OPC.sino], ['crs', 'Otra residencia tributaria (CRS)', OPC.sino], ['monto', 'Monto estimado', OPC.montoPN], ['origen', 'Origen de los fondos', OPC.origenPN], ['proposito', 'Propósito de la cuenta', OPC.propPN]];
+  var CAMPOS_PJ = [['giro', 'Giro', 'text'], ['tipoSoc', 'Tipo de sociedad', OPC.tipoSoc], ['pais', 'País de constitución', OPC.pais], ['perfil', 'Perfil de inversionista', OPC.perfil],
+    ['monto', 'Monto estimado', OPC.montoPJ], ['origen', 'Origen de los fondos', OPC.origenPJ], ['proposito', 'Propósito de la cuenta', OPC.propPJ], ['rep', 'Representante legal', 'text'], ['repRut', 'RUN del representante', 'text']];
+  var mant = null, mBen = [];
+  var normal = function (s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); };
+  function guardarCliente(c) { var list = (store('tobe-onb-clients') || []).filter(function (x) { return rutKey(x.rut) !== rutKey(c.rut); }); list.unshift(c); store('tobe-onb-clients', list.slice(0, 50)); }
+  var decPill = function (d) { return d === 'Aprobada' ? 'p-ok' : d === 'Rechazada' ? 'p-err' : 'p-warn'; };
+  function tarjetaCliente(c) {
+    var r = score(c), h = (c.historial || [])[0];
+    return '<div class="box cli-card"><div><h3>' + esc(c.n) + ' <span class="pill p-mute">' + (esPJ(c) ? 'Persona jurídica' : 'Persona natural') + '</span></h3>' +
+      '<p>RUT ' + esc(c.rut) + ' · ' + (c.src === 'Onboarding' ? 'alta por onboarding' : 'cliente de la cartera') + (c.perfil ? ' · perfil ' + esc(c.perfil.toLowerCase()) : '') + ' · riesgo ' + r.lvl.toLowerCase() +
+      (h ? ' · última mantención ' + new Date(h.fecha).toLocaleDateString('es-CL') : '') + '</p></div>' +
+      '<span class="acts" style="align-items:center;gap:10px"><span class="pill ' + decPill(r.dec) + '">' + r.dec + '</span><button type="button" class="btn btn-p" data-mant="' + esc(c.rut) + '">Mantener cliente</button></span></div>';
+  }
+  function buscarClientes(q) {
+    var k = rutKey(q), n = normal(q).trim();
+    if (k.length >= 7 && /\d{6}/.test(k)) return clients().filter(function (c) { return rutKey(c.rut) === k || (k.length < 8 && rutKey(c.rut).indexOf(k) === 0); });
+    return n.length >= 2 ? clients().filter(function (c) { return normal(c.n).indexOf(n) >= 0; }) : [];
+  }
+  $('cliBuscar').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var q = $('cliQ').value.trim(); if (!q) { $('cliQ').focus(); return; }
+    var res = buscarClientes(q); $('cliMant').hidden = true; mant = null;
+    if (res.length) { $('cliRes').innerHTML = '<p class="bsub" style="margin:0 0 10px">' + (res.length === 1 ? 'Ya es cliente.' : res.length + ' clientes encontrados.') + ' Puede mantener sus datos en lugar de darlo de alta otra vez.</p>' + res.map(tarjetaCliente).join(''); if (res.length === 1) abrirMant(res[0]); return; }
+    var rutValido = rutOk(q);
+    $('cliRes').innerHTML = '<div class="box cli-card"><div><h3>No es cliente</h3><p>No hay clientes con «' + esc(q) + '». ' + (rutValido ? 'Inicie el alta con este RUT.' : 'Inicie el alta como persona natural o jurídica.') + '</p></div>' +
+      '<span class="acts" style="gap:10px"><button type="button" class="btn btn-p" data-alta="PN" data-rut="' + (rutValido ? esc(rutFmt(q)) : '') + '">Alta persona natural</button><button type="button" class="btn btn-g" data-alta="PJ" data-rut="' + (rutValido ? esc(rutFmt(q)) : '') + '">Alta persona jurídica</button></span></div>';
+  });
+  function control(campo, valor) {
+    var id = 'm_' + campo[0], v = valor == null ? '' : String(valor);
+    if (Array.isArray(campo[2])) return '<div class="f"><label for="' + id + '">' + campo[1] + '</label><select id="' + id + '"><option value="">Sin informar</option>' + campo[2].map(function (o) { return '<option' + (o === v ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('') + (v && campo[2].indexOf(v) < 0 ? '<option selected>' + esc(v) + '</option>' : '') + '</select></div>';
+    return '<div class="f"><label for="' + id + '">' + campo[1] + '</label><input type="' + campo[2] + '" id="' + id + '" value="' + esc(v) + '"><p class="msg"></p></div>';
+  }
+  function renderMBen() {
+    $('mBen').innerHTML = '<tr><th>Nombre</th><th>RUN</th><th class="n">% participación</th><th>PEP</th><th></th></tr>' + mBen.map(function (b, i) {
+      return '<tr><td><input class="fld" data-mb="' + i + '" data-k="n" value="' + esc(b.n) + '"></td><td><input class="fld" data-mb="' + i + '" data-k="rut" value="' + esc(b.rut) + '"></td><td class="n"><input class="fld num" data-mb="' + i + '" data-k="p" value="' + esc(b.p) + '" inputmode="numeric"></td>' +
+        '<td><input type="checkbox" data-mb="' + i + '" data-k="pep"' + (b.pep ? ' checked' : '') + ' aria-label="Es PEP"></td><td><button type="button" class="mini dang" data-mb-quitar="' + i + '">Quitar</button></td></tr>';
+    }).join('');
+  }
+  function abrirMant(c) {
+    mant = JSON.parse(JSON.stringify(c)); var pj = esPJ(c), campos = pj ? CAMPOS_PJ : CAMPOS_PN, r = score(c);
+    mBen = (c.ben || []).map(function (b) { return Object.assign({}, b); });
+    $('cliMant').hidden = false;
+    $('cliMant').innerHTML = '<div class="mod-head" style="margin-bottom:4px"><div><h3>Mantener cliente · ' + esc(c.n) + '</h3><p class="bsub" style="margin:0">RUT ' + esc(c.rut) + ' · riesgo actual ' + r.lvl.toLowerCase() + ' · ' + r.dec.toLowerCase() + '. El nombre y el RUT no se modifican aquí.</p></div></div>' +
+      '<div class="grid">' + campos.map(function (f) { return control(f, c[f[0]]); }).join('') +
+      (pj ? '<div class="f full"><label class="lbl"><input type="checkbox" id="m_facultades"' + (c.facultades ? ' checked' : '') + '> Facultades del representante verificadas</label></div>' : '') + '</div>' +
+      (pj ? '<h3 style="margin-top:22px">Beneficiarios finales</h3><div class="tw"><table class="t" id="mBen"></table></div><button type="button" class="mini" id="mAddBen">+ Agregar beneficiario</button>' : '') +
+      '<div class="alert" id="mAlert" hidden></div>' +
+      '<div class="acts" style="margin-top:18px;gap:12px"><button type="button" class="btn btn-p" id="mGuardar">Guardar mantención</button><button type="button" class="btn btn-g" id="mCancelar">Cancelar</button></div>' +
+      '<div id="mHist">' + historialHtml(c) + '</div>';
+    if (pj) renderMBen();
+    $('cliMant').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  function historialHtml(c) {
+    var h = c.historial || [];
+    return '<h3 style="margin-top:24px">Historial de mantenciones</h3>' + (h.length ? '<div class="tw"><table class="t"><tr><th>Fecha</th><th>Cambios</th><th>Riesgo</th><th>Decisión</th></tr>' + h.map(function (x) {
+      return '<tr><td>' + new Date(x.fecha).toLocaleString('es-CL', { dateStyle: 'short', timeStyle: 'short' }) + '</td><td>' + esc(x.cambios.join(' · ')) + '</td><td>' + x.antes.lvl + (x.antes.lvl !== x.despues.lvl ? ' → <b>' + x.despues.lvl + '</b>' : '') + '</td><td><span class="pill ' + decPill(x.despues.dec) + '">' + x.despues.dec + '</span></td></tr>';
+    }).join('') + '</table></div>' : '<p class="bsub">Sin mantenciones anteriores.</p>');
+  }
+  function guardarMant() {
+    var c = mant, pj = esPJ(c), campos = pj ? CAMPOS_PJ : CAMPOS_PN, antes = score(c), nuevo = JSON.parse(JSON.stringify(c)), cambios = [], err = '';
+    campos.forEach(function (f) { var v = $('m_' + f[0]).value.trim(); if (String(c[f[0]] || '') !== v) { cambios.push(f[1] + ': ' + (c[f[0]] || '—') + ' → ' + (v || '—')); nuevo[f[0]] = v; } });
+    if (!pj && nuevo.email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(nuevo.email)) err = 'El correo no es válido.';
+    if (pj) {
+      if (nuevo.repRut && !rutOk(nuevo.repRut)) err = 'El RUN del representante no es válido.'; else if (nuevo.repRut) nuevo.repRut = rutFmt(nuevo.repRut);
+      var fac = $('m_facultades').checked; if (!!c.facultades !== fac) { cambios.push('Facultades: ' + (fac ? 'verificadas' : 'sin verificar')); nuevo.facultades = fac; }
+      var ben = mBen.filter(function (b) { return String(b.n).trim() || String(b.rut).trim() || b.p; }), suma = 0;
+      ben.forEach(function (b, i) { var p = Number(String(b.p).replace(',', '.')); suma += p || 0; if (!err && (!String(b.n).trim() || !rutOk(b.rut))) err = 'Beneficiario ' + (i + 1) + ': revise el nombre y el RUN.'; else if (!err && !(p >= 10 && p <= 100)) err = 'Beneficiario ' + (i + 1) + ': la participación debe estar entre 10% y 100%.'; });
+      if (!err && suma > 100) err = 'La participación de los beneficiarios suma ' + suma + '%: no puede superar 100%.';
+      var nb = ben.map(function (b) { return { n: String(b.n).trim(), rut: rutFmt(b.rut), p: Number(String(b.p).replace(',', '.')), pep: !!b.pep }; });
+      if (JSON.stringify(nb) !== JSON.stringify(c.ben || [])) { cambios.push('Beneficiarios finales: ' + (c.ben || []).length + ' → ' + nb.length + (nb.some(function (b) { return b.pep; }) ? ' (con PEP)' : '')); nuevo.ben = nb; }
+      nuevo.pep = (nuevo.ben || []).some(function (b) { return b.pep; }) ? 'Sí' : 'No';
+    }
+    $('mAlert').hidden = !err; $('mAlert').textContent = err; if (err) return;
+    if (!cambios.length) { toast('No hay cambios que guardar'); return; }
+    var despues = score(nuevo);
+    nuevo.historial = [{ fecha: new Date().toISOString(), cambios: cambios, antes: { lvl: antes.lvl, dec: antes.dec }, despues: { lvl: despues.lvl, dec: despues.dec } }].concat(c.historial || []);
+    nuevo.actualizado = nuevo.historial[0].fecha;
+    guardarCliente(nuevo);
+    toast('Cliente actualizado: ' + nuevo.n + (antes.lvl !== despues.lvl ? ' · riesgo ' + antes.lvl.toLowerCase() + ' → ' + despues.lvl.toLowerCase() : ''));
+    $('cliRes').innerHTML = tarjetaCliente(nuevo); abrirMant(nuevo); renderCliTbl();
+  }
+  function renderCliTbl() {
+    $('cliTbl').innerHTML = '<tr><th>Cliente</th><th>RUT</th><th>Tipo</th><th>Origen</th><th>Riesgo</th><th>Decisión</th><th>Última mantención</th><th></th></tr>' + clients().map(function (c) {
+      var r = score(c), h = (c.historial || [])[0];
+      return '<tr><td>' + esc(c.n) + '</td><td>' + esc(c.rut) + '</td><td>' + (esPJ(c) ? 'Jurídica' : 'Natural') + '</td><td>' + (c.src === 'Onboarding' ? 'Onboarding' : 'Cartera') + '</td><td>' + r.lvl + '</td><td><span class="pill ' + decPill(r.dec) + '">' + r.dec + '</span></td><td>' + (h ? new Date(h.fecha).toLocaleDateString('es-CL') : '—') + '</td><td><button type="button" class="mini" data-mant="' + esc(c.rut) + '">Mantener</button></td></tr>';
+    }).join('');
+  }
+  function renderCli() { renderCliTbl(); }
+  $('v-cli').addEventListener('click', function (e) {
+    var m = e.target.closest('[data-mant]'); if (m) { var c = clientePorRut(m.dataset.mant); if (c) abrirMant(c); return; }
+    var a = e.target.closest('[data-alta]');
+    if (a) {
+      if (a.dataset.alta === 'PJ') { show('v-onbj'); if (a.dataset.rut) $('pjRut').value = a.dataset.rut; }
+      else { show('v-onb'); if (a.dataset.rut) { var r = document.getElementById('rut'); r.value = a.dataset.rut; r.dispatchEvent(new Event('input', { bubbles: true })); } }
+      return;
+    }
+    if (e.target.id === 'mGuardar') { guardarMant(); return; }
+    if (e.target.id === 'mCancelar') { $('cliMant').hidden = true; mant = null; return; }
+    if (e.target.id === 'mAddBen') { mBen.push({ n: '', rut: '', p: '', pep: false }); renderMBen(); return; }
+    var q = e.target.closest('[data-mb-quitar]'); if (q) { mBen.splice(+q.dataset.mbQuitar, 1); renderMBen(); }
+  });
+  $('v-cli').addEventListener('input', function (e) { var t = e.target; if (t.dataset.mb === undefined) return; mBen[+t.dataset.mb][t.dataset.k] = t.type === 'checkbox' ? t.checked : t.value; });
+  /* En las altas: si el RUT ya es cliente, se avisa y se ofrece mantenerlo. */
+  window.TOBE_mantener = function (rut) { var c = clientePorRut(rut); if (!c) return; show('v-cli'); $('cliQ').value = c.rut; $('cliRes').innerHTML = tarjetaCliente(c); abrirMant(c); };
+  window.TOBE_avisoExistente = function (input) {
+    var f = input.closest('.f'), nota = f.querySelector('.existe');
+    if (!nota) { nota = document.createElement('div'); nota.className = 'existe'; f.appendChild(nota); }
+    var c = clientePorRut(input.value);
+    nota.hidden = !c;
+    if (c) nota.innerHTML = '<span><b>' + esc(c.n) + '</b> ya es cliente.</span><button type="button" class="mini" data-ir-mant="' + esc(c.rut) + '">Mantener cliente</button>';
+  };
+  document.addEventListener('click', function (e) { var b = e.target.closest('[data-ir-mant]'); if (b) { e.preventDefault(); window.TOBE_mantener(b.dataset.irMant); } });
+  $('pjRut').addEventListener('change', function () { window.TOBE_avisoExistente($('pjRut')); });
 
   /* ---------- Onboarding · Reglas KYC/AML ---------- */
   function renderKyc() {
@@ -1377,11 +1540,11 @@ table.t tr:last-child td { border-bottom: 0; }
   $('wCli').addEventListener('click', function (e) { var b = e.target.closest('button[data-w]'); if (!b) return; wSel = +b.dataset.w; renderW360(); });
 
   /* ---------- Navegación entre módulos ---------- */
-  var VIEWS = [['v-onb', 'Onboarding', 'M5 12.5l4.5 4.5L19 7.5'], ['v-mkt', 'Riesgo de mercado', 'M4 20V4M4 20h16M7 15l4-4 3 3 5-6'], ['v-cred', 'Riesgo de crédito', 'M3 7h18v12H3zM3 11h18M7 15h4'], ['v-rep', 'Reportes', 'M6 3h8l4 4v14H6zM9 12h6M9 16h6'], ['v-comp', 'Compliance', 'M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3zM8.5 12l2.5 2.5 4.5-5'], ['v-aml', 'AML', 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4'], ['v-reg', 'Regulatorio', 'M4 5h16v15H4zM4 9h16M8 3v4M16 3v4'], ['v-gen', 'Información regulatoria', 'M6 3h8l4 4v14H6zM14 3v4h4M12 11v6M9 14l3 3 3-3'], ['v-onbj', 'Persona jurídica', ''], ['v-kyc', 'Reglas KYC/AML', ''], ['v-of', 'Open Finance', ''], ['v-w360', 'Wealth 360', '']];
-  var RENDER = { 'v-mkt': renderMkt, 'v-cred': renderCred, 'v-rep': renderRep, 'v-comp': renderComp, 'v-aml': renderAml, 'v-reg': renderReg, 'v-gen': renderGen, 'v-kyc': renderKyc, 'v-of': renderOf, 'v-w360': renderW360 };
+  var VIEWS = [['v-onb', 'Onboarding', 'M5 12.5l4.5 4.5L19 7.5'], ['v-mkt', 'Riesgo de mercado', 'M4 20V4M4 20h16M7 15l4-4 3 3 5-6'], ['v-cred', 'Riesgo de crédito', 'M3 7h18v12H3zM3 11h18M7 15h4'], ['v-rep', 'Reportes', 'M6 3h8l4 4v14H6zM9 12h6M9 16h6'], ['v-comp', 'Compliance', 'M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3zM8.5 12l2.5 2.5 4.5-5'], ['v-aml', 'AML', 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4'], ['v-reg', 'Regulatorio', 'M4 5h16v15H4zM4 9h16M8 3v4M16 3v4'], ['v-gen', 'Información regulatoria', 'M6 3h8l4 4v14H6zM14 3v4h4M12 11v6M9 14l3 3 3-3'], ['v-onbj', 'Persona jurídica', ''], ['v-cli', 'Buscar cliente', ''], ['v-kyc', 'Reglas KYC/AML', ''], ['v-of', 'Open Finance', ''], ['v-w360', 'Wealth 360', '']];
+  var RENDER = { 'v-mkt': renderMkt, 'v-cred': renderCred, 'v-rep': renderRep, 'v-comp': renderComp, 'v-aml': renderAml, 'v-reg': renderReg, 'v-gen': renderGen, 'v-kyc': renderKyc, 'v-cli': renderCli, 'v-of': renderOf, 'v-w360': renderW360 };
   /* Las tres líneas de TO BE Finance (Onboarding, Open Finance y Wealth 360) y, aparte, los módulos de soporte. */
   var GROUPS = [
-    { t: 'Onboarding', ic: 'M9 8a3.2 3.2 0 1 0 0 .1M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 5.2a3 3 0 0 1 0 5.6M18 14.4c1.8.8 3 2.6 3 4.6', v: ['v-onb', 'v-onbj', 'v-kyc', 'v-aml'] },
+    { t: 'Onboarding', ic: 'M9 8a3.2 3.2 0 1 0 0 .1M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 5.2a3 3 0 0 1 0 5.6M18 14.4c1.8.8 3 2.6 3 4.6', v: ['v-cli', 'v-onb', 'v-onbj', 'v-kyc', 'v-aml'] },
     { t: 'Open Finance', ic: 'M8 7l-5 5 5 5M16 7l5 5-5 5M13 5l-2 14', v: ['v-of'] },
     { t: 'Wealth 360', ic: 'M12 3a9 9 0 1 0 9 9h-9zM15 3.5A9 9 0 0 1 20.5 9H15z', v: ['v-w360'] },
     { t: 'Soporte', ic: 'M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3zM8.5 12l2.5 2.5 4.5-5', v: ['v-mkt', 'v-cred', 'v-comp', 'v-reg', 'v-gen', 'v-rep'] }
