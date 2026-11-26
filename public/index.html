@@ -1635,7 +1635,7 @@ table.t tr:last-child td { border-bottom: 0; }
 
     // Open Finance e historial
     var ofHtml = (ofr.cons.length || ofr.cmf || ofr.cart) ? '<p class="bsub">' + ofr.cons.length + (ofr.cons.length === 1 ? ' institución autorizada' : ' instituciones autorizadas') + ' · ' + esc(ofr.cons.map(function (x) { return instNombre(x.inst) + ' hasta ' + fechaCl(x.vence); }).join('; ')) + '</p>' +
-        '<div class="kpis" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div class="kpi"><span class="k">Activos</span><span class="v">$' + nf(mm(ofr.activos), 1) + ' MM</span></div><div class="kpi"><span class="k">Pasivos (CMF)</span><span class="v">' + (ofr.cmf ? '$' + nf(mm(ofr.pasivos), 1) + ' MM' : 'Sin informe') + '</span></div><div class="kpi"><span class="k">Patrimonio neto</span><span class="v">$' + nf(mm(ofr.neto), 1) + ' MM</span></div></div>' +
+        '<div class="kpis" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div class="kpi"><span class="k">Activos</span><span class="v">$' + nf(mm(ofr.activos), 1) + ' MM</span></div><div class="kpi"><span class="k">Pasivos (CMF)</span><span class="v">' + (ofr.cmf ? '$' + nf(mm(ofr.pasivos), 1) + ' MM' : 'Sin informe') + '</span></div><div class="kpi"><span class="k">Patrimonio neto</span><span class="v">' + mmTxt(ofr.neto) + ' MM</span></div></div>' +
         '<div class="acts" style="margin-top:14px"><button type="button" class="btn btn-g" data-act-ir="ofapp">Ver activos y pasivos</button></div>'
       : '<p class="d-vacio" style="margin-bottom:14px">Sin autorización de Open Finance.</p><button type="button" class="btn btn-p" data-act-ir="ofapp">Autorizar en Open Finance</button>';
     var ct = ctDe(a.rut), ctHtml;
@@ -1897,7 +1897,68 @@ table.t tr:last-child td { border-bottom: 0; }
     return lineas;
   }
   /* Cada fila con nombre de institución y montos: el primero es la deuda total; desde el tercero, los tramos de atraso (deuda morosa). */
+  /* Formato oficial del Informe de Deudas (CMF, Ley 21.680): cada crédito es una fila con fecha de otorgamiento y 5 montos
+     (total, vigente, 30-59, 60-89 y 90 o más días). Los nombres largos se parten en líneas por encima y por debajo de la fila. */
+  function analizarCmfOficial(L) {
+    var txt = L.join('\n'), FILA = /^(.*?)\s*(\d{2}\/\d{2}\/\d{4})\s+((?:\$\s?[\d.]+\s*){5})$/;
+    var monto = function (t) { return +String(t).replace(/[^\d]/g, '') || 0; };
+    var montos = function (l) { return (l.match(/\$\s?[\d.]+/g) || []).map(monto); };
+    var r = { formato: 'oficial', rut: (txt.match(/Rut:\s*(\d{1,2}\.?\d{3}\.?\d{3}-[\dkK])/i) || txt.match(/(\d{1,2}\.\d{3}\.\d{3}-[\dkK])/) || [])[1] || '',
+      nombre: '', fecha: ((txt.match(/INFORMACI[OÓ]N ACTUALIZADA AL\s*(\d{2}\/\d{2}\/\d{4})/i) || [])[1] || '').replace(/\//g, '-'),
+      emitido: ((txt.match(/INFORME EMITIDO EL\s*(\d{2}\/\d{2}\/\d{4})/i) || [])[1] || '').replace(/\//g, '-'),
+      codigo: (txt.match(/ingresando el c[oó]digo:\s*(\d+)/i) || [])[1] || '', totales: {}, filas: [] };
+    var m0 = txt.match(/^Se detallan tus deudas en el sistema financiero\s+(.+)$/m); if (m0) r.nombre = m0[1].trim();
+    var tipoDe = function (t) {
+      var tipo = '';
+      if (/\bTarjeta de\b/.test(t) && /\bcr[eé]dito\b/i.test(t)) { tipo = 'Tarjeta de crédito'; t = t.replace(/\bTarjeta de\b/, ' ').replace(/\bcr[eé]dito\b(?![\s\S]*\bcr[eé]dito\b)/i, ' '); }
+      else if (/\bL[ií]nea de\b/i.test(t) && /\bcr[eé]dito\b/i.test(t)) { tipo = 'Línea de crédito'; t = t.replace(/\bL[ií]nea de\b/i, ' ').replace(/\bcr[eé]dito\b(?![\s\S]*\bcr[eé]dito\b)/i, ' '); }
+      else { var k = t.match(/\s(Consumo|Comercial|Hipotecario|Vivienda|Leasing|Microempresa|Estudiantil|Otros?)\s*$/) || t.match(/\b(Consumo|Comercial|Hipotecario|Vivienda|Leasing|Microempresa|Estudiantil)\b/); if (k) { tipo = k[1]; t = t.replace(new RegExp('\\b' + k[1] + '\\b'), ' '); } }
+      var notas = (t.match(/\((\d)\)/g) || []).map(function (x) { return +x.replace(/\D/g, ''); });
+      return { tipo: tipo, inst: t.replace(/\(\d\)/g, ' ').replace(/\s+/g, ' ').trim(), notas: notas };
+    };
+    var secciones = [['Directa', /^Deuda Directa\b/i], ['Indirecta', /^Deuda Indirecta\b/i], ['Línea disponible', /^Cr[eé]ditos disponibles\b/i]];
+    var sec = '', filas = [], huerfanas = [], ult = null;
+    var cerrar = function () { if (ult) { var t = huerfanas.splice(0, Math.min(ult.arriba, huerfanas.length)); ult.texto += ' ' + t.join(' '); } huerfanas = []; };
+    L.forEach(function (l) {
+      var s = secciones.filter(function (x) { return x[1].test(l); })[0];
+      if (s) { cerrar(); ult = null; sec = s[0]; return; }
+      if (!sec) return;
+      if (/^Total\b/.test(l)) { cerrar(); ult = null; var t = montos(l); if (t.length && r.totales[sec] == null) r.totales[sec] = t[0]; if (sec !== 'Línea disponible') sec = sec + '-fin'; return; }
+      if (/-fin$/.test(sec)) return;
+      if (sec === 'Línea disponible') {
+        var md = l.match(/^(.+?)\s+(\$\s?[\d.]+)\s+(\$\s?[\d.]+)/);
+        if (md && !/^Instituciones/i.test(md[1])) { var td = tipoDe(md[1]); filas.push({ inst: td.inst, tipo: 'Línea disponible', credito: 'Cupo disponible', otorgado: '', total: monto(md[2]), mora: 0, notas: td.notas }); }
+        return;
+      }
+      var m = l.match(FILA);
+      if (m) {
+        var ms = montos(m[3]);
+        // Las líneas sueltas entre dos filas: primero completan la fila anterior (tantas como tenía arriba) y el resto va a esta.
+        var arriba = ult ? huerfanas.slice(Math.min(ult.arriba, huerfanas.length)) : huerfanas.slice();
+        if (ult) ult.texto += ' ' + huerfanas.slice(0, Math.min(ult.arriba, huerfanas.length)).join(' ');
+        huerfanas = [];
+        ult = { sec: sec, texto: arriba.join(' ') + ' ' + m[1], arriba: arriba.length, otorgado: m[2].replace(/\//g, '-'), ms: ms };
+        filas.push(ult);
+        return;
+      }
+      if (/\$/.test(l) || /otorgamiento|Institucion financiera|de atraso|^Tipo de|^cr[eé]dito$|^\d+ a \d+|^Vigente|^60 a 89|registra informaci/i.test(l) && !ult) return;
+      if (/registra informaci[oó]n/i.test(l)) return;
+      huerfanas.push(l);
+    });
+    cerrar();
+    filas.forEach(function (f) {
+      if (f.tipo) { r.filas.push(f); return; }
+      var td = tipoDe(f.texto), ms = f.ms;
+      r.filas.push({ inst: td.inst, tipo: f.sec, credito: td.tipo, otorgado: f.otorgado, total: ms[0], mora: ms[2] + ms[3] + ms[4], notas: td.notas });
+    });
+    r.filas.forEach(function (x) { x.inc = true; });
+    return r;
+  }
+  var CMF_NOTAS = { 1: 'renegociada', 2: 'con garantía' };
+  var notasTxt = function (n) { return (n || []).filter(function (k) { return CMF_NOTAS[k]; }).map(function (k) { return CMF_NOTAS[k]; }).join(', '); };
   function analizarCmf(lineas) {
+    var oficial = analizarCmfOficial(lineas);
+    if (oficial.filas.length || /21\.680/.test(lineas.join(' '))) return oficial;
     var txt = lineas.join('\n'), rutM = txt.match(/(\d{1,2}\.?\d{3}\.?\d{3}-[\dkK])/), fechaM = txt.match(/informaci[oó]n al\s*:?\s*(\d{1,2}[\/-]\d{1,2}[\/-]\d{4})/i);
     var miles = /miles de pesos/i.test(txt), sec = 'Directa', filas = [];
     lineas.forEach(function (l) {
@@ -1929,12 +1990,19 @@ table.t tr:last-child td { border-bottom: 0; }
     var subir = '<label class="btn ' + (g ? 'btn-g' : 'btn-p') + '" style="cursor:pointer">' + (g ? 'Subir un informe nuevo' : 'Subir Informe de Deudas (PDF)') + '<input type="file" id="cmfFile" accept="application/pdf,.pdf" hidden></label>';
     if (cmfPend) {
       var otro = cmfPend.rut && digitos(cmfPend.rut) !== digitos(a.rut);
-      h += '<p class="bsub">Archivo ' + esc(cmfPend.archivo) + ' · RUT del informe ' + esc(cmfPend.rut || 'no encontrado') + (cmfPend.fecha ? ' · información al ' + esc(cmfPend.fecha) : '') + '. Revise las filas leídas y corrija lo que haga falta antes de cargarlas.</p>' +
+      h += '<p class="bsub">Archivo ' + esc(cmfPend.archivo) + ' · RUT del informe ' + esc(cmfPend.rut || 'no encontrado') + (cmfPend.fecha ? ' · información al ' + esc(cmfPend.fecha) : '') + (cmfPend.codigo ? ' · código de verificación ' + esc(cmfPend.codigo) : '') + '. Revise las filas leídas y corrija lo que haga falta antes de cargarlas.</p>' +
+        (function () {
+          var tot = cmfPend.totales && cmfPend.totales.Directa; if (tot == null) return '';
+          var suma = cmfPend.filas.filter(function (x) { return x.inc && x.tipo === 'Directa'; }).reduce(function (t, x) { return t + (x.total || 0); }, 0);
+          return suma === tot ? '<p class="bsub"><span class="pill p-ok">Cuadra</span> La deuda directa leída suma ' + clp(suma) + ', igual al total del informe.</p>'
+            : '<div class="alert">La deuda directa leída suma ' + clp(suma) + ' y el total del informe es ' + clp(tot) + '. Revise las filas.</div>';
+        })() +
         (otro ? '<div class="alert">El informe es del RUT ' + esc(cmfPend.rut) + ' y el cliente en curso es ' + esc(a.rut) + ': no se puede cargar el informe de otra persona.</div>' : '') +
         (!cmfPend.rut ? '<div class="alert">No se encontró el RUT en el archivo: confirme que el informe es de ' + esc(a.n) + '.</div>' : '') +
         (!cmfPend.filas.length ? '<p class="d-vacio">No se reconocieron deudas en el archivo. Agréguelas a mano desde el informe.</p>' : '') +
-        '<div class="tw"><table class="t cmf-t"><tr><th>Usar</th><th>Institución</th><th>Tipo</th><th class="n">Deuda total</th><th class="n">Deuda morosa</th><th></th></tr>' + cmfPend.filas.map(function (x, i) {
+        '<div class="tw"><table class="t cmf-t"><tr><th>Usar</th><th>Institución</th><th>Tipo de crédito</th><th>Tipo</th><th class="n">Deuda total</th><th class="n">Deuda morosa</th><th></th></tr>' + cmfPend.filas.map(function (x, i) {
           return '<tr><td><input type="checkbox" data-cf="' + i + '" data-k="inc"' + (x.inc ? ' checked' : '') + ' aria-label="Usar fila"></td><td><input class="fld" data-cf="' + i + '" data-k="inst" value="' + esc(x.inst) + '"></td>' +
+            '<td><input class="fld" data-cf="' + i + '" data-k="credito" value="' + esc(x.credito || '') + '" style="min-width:120px"></td>' +
             '<td><select class="fld" data-cf="' + i + '" data-k="tipo">' + CMF_TIPOS.map(function (t) { return '<option' + (t === x.tipo ? ' selected' : '') + '>' + t + '</option>'; }).join('') + '</select></td>' +
             '<td class="n"><input class="fld num" data-cf="' + i + '" data-k="total" value="' + nf(x.total) + '" inputmode="numeric"></td><td class="n"><input class="fld num" data-cf="' + i + '" data-k="mora" value="' + nf(x.mora || 0) + '" inputmode="numeric"></td>' +
             '<td><button type="button" class="mini dang" data-cmf="quitar-fila" data-i="' + i + '">Quitar</button></td></tr>';
@@ -1943,12 +2011,12 @@ table.t tr:last-child td { border-bottom: 0; }
         '<div class="acts" style="margin-top:14px;gap:12px"><button type="button" class="btn btn-p" data-cmf="guardar"' + (otro ? ' disabled' : '') + '>Cargar al cliente</button><button type="button" class="btn btn-g" data-cmf="descartar">Descartar</button></div>';
     } else if (g) {
       var t = cmfTotales(g.filas);
-      h += '<p class="bsub">' + (g.fecha ? 'Información al ' + esc(g.fecha) + ' · ' : '') + 'cargado el ' + new Date(g.cargado).toLocaleDateString('es-CL') + ' · ' + esc(g.archivo) + '. La deuda directa se suma a los pasivos del cliente.</p>' +
+      h += '<p class="bsub">' + (g.fecha ? 'Información al ' + esc(g.fecha) + ' · ' : '') + 'cargado el ' + new Date(g.cargado).toLocaleDateString('es-CL') + ' · ' + esc(g.archivo) + '. La deuda directa son los pasivos del cliente.' + (g.codigo ? ' Código de verificación <b>' + esc(g.codigo) + '</b>: <a href="https://www.cmfchile.cl" target="_blank" rel="noopener">verificar en cmfchile.cl ↗</a>.' : '') + '</p>' +
         '<div class="kpis"><div class="kpi"><span class="k">Deuda directa</span><span class="v">$' + nf(mm(t.dir), 1) + ' MM</span><span class="s">' + clp(t.dir) + '</span></div>' +
         '<div class="kpi ' + (t.mora ? 'alert-k' : '') + '"><span class="k">Deuda morosa</span><span class="v">' + (t.mora ? '$' + nf(mm(t.mora), 1) + ' MM' : 'Sin mora') + '</span><span class="s">' + (t.mora ? clp(t.mora) : 'Al día en el sistema financiero') + '</span></div>' +
         '<div class="kpi"><span class="k">Deuda indirecta</span><span class="v">$' + nf(mm(t.ind), 1) + ' MM</span><span class="s">Avales y codeudas; no se suma</span></div>' +
         '<div class="kpi"><span class="k">Líneas disponibles</span><span class="v">$' + nf(mm(t.disp), 1) + ' MM</span><span class="s">Cupo sin usar</span></div></div>' +
-        '<div class="tw" style="margin-top:14px"><table class="t"><tr><th>Institución</th><th>Tipo</th><th class="n">Deuda total</th><th class="n">Deuda morosa</th></tr>' + g.filas.map(function (x) { return '<tr><td>' + esc(x.inst) + '</td><td>' + x.tipo + '</td><td class="n">' + clp(x.total) + '</td><td class="n">' + (x.mora ? clp(x.mora) : '—') + '</td></tr>'; }).join('') + '</table></div>' +
+        '<div class="tw" style="margin-top:14px"><table class="t"><tr><th>Institución</th><th>Tipo de crédito</th><th>Otorgado</th><th>Tipo</th><th class="n">Deuda total</th><th class="n">Deuda morosa</th></tr>' + g.filas.map(function (x) { return '<tr><td>' + esc(x.inst) + (notasTxt(x.notas) ? ' <span class="pill p-mute">' + notasTxt(x.notas) + '</span>' : '') + '</td><td>' + esc(x.credito || '—') + '</td><td>' + esc(x.otorgado || '—') + '</td><td>' + x.tipo + '</td><td class="n">' + clp(x.total) + '</td><td class="n">' + (x.mora ? clp(x.mora) : '—') + '</td></tr>'; }).join('') + '</table></div>' +
         '<div class="acts" style="margin-top:14px;gap:12px">' + subir + '<button type="button" class="btn btn-g" data-cmf="quitar">Quitar informe</button></div>';
     } else {
       h += '<p class="bsub">El cliente descarga su Informe de Deudas en el sitio de la CMF entrando con su ClaveÚnica y se lo entrega. TO BE nunca pide ni usa su ClaveÚnica. El PDF se lee en este navegador y no se envía a ningún servidor.</p>' +
@@ -2047,7 +2115,7 @@ table.t tr:last-child td { border-bottom: 0; }
     var cmf = cmfDe(rut);
     if (cmf) {
       // Pasivos = deuda directa del Informe de Deudas CMF (todo el sistema financiero). La indirecta (avales) no se suma.
-      cmf.filas.filter(function (x) { return x.tipo === 'Directa'; }).forEach(function (x) { pas.push({ inst: x.inst, saldo: x.total, mora: x.mora || 0, vigente: x.total - (x.mora || 0), fecha: cmf.fecha || '' }); });
+      cmf.filas.filter(function (x) { return x.tipo === 'Directa'; }).forEach(function (x) { pas.push({ inst: x.inst, credito: x.credito || '', otorgado: x.otorgado || '', notas: x.notas || [], saldo: x.total, mora: x.mora || 0, vigente: x.total - (x.mora || 0), fecha: cmf.fecha || '' }); });
     }
     var ta = act.reduce(function (t, x) { return t + x.clp; }, 0), tp = pas.reduce(function (t, x) { return t + x.saldo; }, 0);
     return { cart: cart.length ? cart : null, cmf: cmf, cons: cons, act: act, pas: pas, activos: ta, pasivos: tp, neto: ta - tp, mora: pas.reduce(function (t, x) { return t + x.mora; }, 0), indirecta: cmf ? cmf.filas.filter(function (x) { return x.tipo === 'Indirecta'; }).reduce(function (t, x) { return t + x.total; }, 0) : 0 };
@@ -2065,9 +2133,9 @@ table.t tr:last-child td { border-bottom: 0; }
     var html = '';
     if (r.cons.length || r.cmf || r.cart) {
       html += '<div class="kpis">' +
-        '<div class="kpi d-hero"><span class="k">Patrimonio neto</span><span class="v">$' + nf(mm(r.neto), 1) + ' MM</span><span class="s">' + clp(r.neto) + '</span></div>' +
+        '<div class="kpi d-hero"><span class="k">Patrimonio neto</span><span class="v">' + mmTxt(r.neto) + ' MM</span><span class="s">' + clp(r.neto) + '</span></div>' +
         '<div class="kpi"><span class="k">Activos</span><span class="v">$' + nf(mm(r.activos), 1) + ' MM</span><span class="s">' + r.act.length + ' productos</span></div>' +
-        (r.cmf ? '<div class="kpi ' + (r.mora ? 'alert-k' : '') + '"><span class="k">Pasivos (Informe CMF)</span><span class="v">$' + nf(mm(r.pasivos), 1) + ' MM</span><span class="s">' + r.pas.length + (r.pas.length === 1 ? ' institución' : ' instituciones') + (r.mora ? ' · morosa ' + clp(r.mora) : ' · al día') + (r.cmf.fecha ? ' · al ' + esc(r.cmf.fecha) : '') + '</span></div>'
+        (r.cmf ? '<div class="kpi ' + (r.mora ? 'alert-k' : '') + '"><span class="k">Pasivos (Informe CMF)</span><span class="v">$' + nf(mm(r.pasivos), 1) + ' MM</span><span class="s">' + r.pas.length + (r.pas.length === 1 ? ' crédito' : ' créditos') + ' en ' + Object.keys(r.pas.reduce(function (o, x) { o[x.inst] = 1; return o; }, {})).length + ' instituciones' + (r.mora ? ' · morosa ' + clp(r.mora) : ' · al día') + (r.cmf.fecha ? ' · al ' + esc(r.cmf.fecha) : '') + '</span></div>'
           : '<div class="kpi warn-k"><span class="k">Pasivos</span><span class="v">Sin informe</span><span class="s">Suba el Informe de Deudas CMF</span></div>') +
         '<div class="kpi ' + (r.activos && r.pasivos / r.activos > 0.6 ? 'warn-k' : '') + '"><span class="k">Endeudamiento</span><span class="v">' + (r.activos && r.cmf ? nf(r.pasivos / r.activos * 100) + '%' : '—') + '</span><span class="s">Pasivos sobre activos</span></div></div>';
       var porInst = function (lista, campo) { var o = {}; lista.forEach(function (x) { o[x.inst] = (o[x.inst] || 0) + x[campo]; }); return Object.keys(o).map(function (k) { return [k, o[k]]; }).sort(function (x, y) { return y[1] - x[1]; }); };
@@ -2077,9 +2145,9 @@ table.t tr:last-child td { border-bottom: 0; }
         '<div class="box"><h3>Pasivos por institución</h3><p class="bsub">Deuda directa según el Informe de Deudas CMF, en millones de pesos.</p>' + (r.cmf ? barras(ip, r.pasivos, true) : '<p class="d-vacio">Los pasivos se toman del Informe de Deudas CMF, que reúne la deuda en todo el sistema financiero. Aún no se ha cargado.</p><button type="button" class="btn btn-p" data-act-ir="documentos">Subir Informe de Deudas CMF</button>') + '</div></div>';
       html += '<div class="box"><h3>Activos</h3><p class="bsub">Cuentas, depósitos e inversiones informados por cada institución.</p><div class="tw"><table class="t"><tr><th>Institución</th><th>Producto</th><th class="n">Saldo</th><th class="n">En pesos</th><th class="n">Rent. 12m</th><th>Autorización</th></tr>' +
         (r.act.length ? r.act.map(function (x) { return '<tr><td>' + esc(x.inst) + '</td><td>' + esc(x.prod) + '</td><td class="n">' + (x.mon === 'USD' ? 'US$' + nf(x.saldo) : clp(x.saldo)) + '</td><td class="n">' + clp(x.clp) + '</td><td class="n">' + nf(x.rent, 1) + '%</td><td>' + x.con + '</td></tr>'; }).join('') : '<tr><td colspan="6" class="empty">No se autorizó consultar activos.</td></tr>') + '</table></div></div>';
-      if (r.cmf) html += '<div class="box"><h3>Pasivos · Informe de Deudas CMF</h3><p class="bsub">Deuda directa del cliente en el sistema financiero' + (r.cmf.fecha ? ', información al ' + esc(r.cmf.fecha) : '') + '. ' + (r.indirecta ? 'Además es aval o codeudor por ' + clp(r.indirecta) + ' (deuda indirecta, no se suma).' : '') + '</p><div class="tw"><table class="t"><tr><th>Institución</th><th class="n">Deuda total</th><th class="n">Vigente</th><th class="n">Morosa</th><th>Fuente</th></tr>' +
-        (r.pas.length ? r.pas.map(function (x) { return '<tr><td>' + esc(x.inst) + '</td><td class="n">' + clp(x.saldo) + '</td><td class="n">' + clp(x.vigente) + '</td><td class="n">' + (x.mora ? '<b>' + clp(x.mora) + '</b>' : '—') + '</td><td>Informe CMF' + (x.fecha ? ' ' + esc(x.fecha) : '') + '</td></tr>'; }).join('') +
-          '<tr><td><b>Total</b></td><td class="n"><b>' + clp(r.pasivos) + '</b></td><td class="n"><b>' + clp(r.pasivos - r.mora) + '</b></td><td class="n"><b>' + (r.mora ? clp(r.mora) : '—') + '</b></td><td></td></tr>' : '<tr><td colspan="5" class="empty">El informe no registra deuda directa.</td></tr>') + '</table></div></div>';
+      if (r.cmf) html += '<div class="box"><h3>Pasivos · Informe de Deudas CMF</h3><p class="bsub">Deuda directa del cliente en el sistema financiero' + (r.cmf.fecha ? ', información al ' + esc(r.cmf.fecha) : '') + '. ' + (r.indirecta ? 'Además es aval o codeudor por ' + clp(r.indirecta) + ' (deuda indirecta, no se suma).' : '') + '</p><div class="tw"><table class="t"><tr><th>Institución</th><th>Tipo de crédito</th><th>Otorgado</th><th class="n">Deuda total</th><th class="n">Vigente</th><th class="n">Morosa</th><th>Fuente</th></tr>' +
+        (r.pas.length ? r.pas.map(function (x) { return '<tr><td>' + esc(x.inst) + (notasTxt(x.notas) ? ' <span class="pill p-mute">' + notasTxt(x.notas) + '</span>' : '') + '</td><td>' + esc(x.credito || '—') + '</td><td>' + esc(x.otorgado || '—') + '</td><td class="n">' + clp(x.saldo) + '</td><td class="n">' + clp(x.vigente) + '</td><td class="n">' + (x.mora ? '<b>' + clp(x.mora) + '</b>' : '—') + '</td><td>Informe CMF' + (x.fecha ? ' ' + esc(x.fecha) : '') + '</td></tr>'; }).join('') +
+          '<tr><td><b>Total</b></td><td></td><td></td><td class="n"><b>' + clp(r.pasivos) + '</b></td><td class="n"><b>' + clp(r.pasivos - r.mora) + '</b></td><td class="n"><b>' + (r.mora ? clp(r.mora) : '—') + '</b></td><td></td></tr>' : '<tr><td colspan="7" class="empty">El informe no registra deuda directa.</td></tr>') + '</table></div></div>';
     }
     var nAut = todos.filter(vigente).length, ctx = ctDe(a.rut), docs = [nAut + (nAut === 1 ? ' autorización vigente' : ' autorizaciones vigentes')];
     if (r.cart) docs.push('cartolas de ' + r.cart.length + (r.cart.length === 1 ? ' institución' : ' instituciones'));
@@ -2157,9 +2225,9 @@ table.t tr:last-child td { border-bottom: 0; }
     if (acc === 'quitar') { guardarCmf(a.rut, null); toast('Informe de Deudas CMF quitado'); refrescarDocs(); renderActivo(); return; }
     if (acc === 'guardar') {
       if (!$('cmfOk').checked) { toast('Confirme que el cliente entregó el informe y autoriza usarlo'); return; }
-      var filas = cmfPend.filas.filter(function (x) { return x.inc && String(x.inst).trim() && x.total > 0; }).map(function (x) { return { inst: String(x.inst).trim(), tipo: x.tipo, total: x.total, mora: x.tipo === 'Directa' ? Math.min(x.mora || 0, x.total) : 0 }; });
+      var filas = cmfPend.filas.filter(function (x) { return x.inc && String(x.inst).trim() && x.total > 0; }).map(function (x) { return { inst: String(x.inst).trim(), tipo: x.tipo, credito: String(x.credito || '').trim(), otorgado: x.otorgado || '', notas: x.notas || [], total: x.total, mora: x.tipo === 'Directa' ? Math.min(x.mora || 0, x.total) : 0 }; });
       if (!filas.length) { toast('No hay deudas para cargar'); return; }
-      guardarCmf(a.rut, { fecha: cmfPend.fecha, cargado: new Date().toISOString(), archivo: cmfPend.archivo, rut: cmfPend.rut, filas: filas });
+      guardarCmf(a.rut, { fecha: cmfPend.fecha, emitido: cmfPend.emitido || '', codigo: cmfPend.codigo || '', totales: cmfPend.totales || {}, cargado: new Date().toISOString(), archivo: cmfPend.archivo, rut: cmfPend.rut, filas: filas });
       cmfPend = null; toast('Informe de Deudas CMF cargado para ' + a.n); refrescarDocs(); renderActivo();
     }
   });
@@ -2240,7 +2308,8 @@ table.t tr:last-child td { border-bottom: 0; }
       ['Bonos Banco Central 5 años', 'TO BE', 'Custodia TO BE', 'RFL', 'CLP', 25000000, 6.0]] }
   ];
   var wSel = 0;
-  var clp = function (v) { return '$' + nf(Math.round(v)); };
+  var clp = function (v) { return (v < 0 ? '-' : '') + '$' + nf(Math.abs(Math.round(v))); };
+  var mmTxt = function (v) { return (v < 0 ? '-' : '') + '$' + nf(mm(Math.abs(v)), 1); };
   var mm = function (v) { return Math.round(v / 100000) / 10; };
 
   /* Open Finance en Wealth 360: los activos que el cliente autorizó a consultar reemplazan los saldos «Open Finance» de ejemplo. */
@@ -2290,7 +2359,7 @@ table.t tr:last-child td { border-bottom: 0; }
     var r = ofResumen(c.rut, c.pj);
     if (!r.cons.length && !r.cmf && !r.cart) return '<p><b>' + esc(c.n) + ': sin autorización de Open Finance.</b> Sus cuentas en otras instituciones no se incluyen hasta que el cliente autorice consultarlas.</p><button type="button" class="btn btn-p" data-act-ir="ofapp">Autorizar en Open Finance</button>';
     var bruto = (c.pos || []).reduce(function (t, q) { return t + (q[4] === 'USD' ? q[5] * USD : q[5]); }, 0);
-    return '<p><b>Open Finance:</b> ' + r.cons.length + (r.cons.length === 1 ? ' institución autorizada' : ' instituciones autorizadas') + ' aportan activos por $' + nf(mm(r.activos), 1) + ' MM. ' + (r.cmf ? 'Pasivos según el Informe de Deudas CMF' + (r.cmf.fecha ? ' al ' + r.cmf.fecha : '') + ': $' + nf(mm(r.pasivos), 1) + ' MM' + (r.mora ? ', con ' + clp(r.mora) + ' en mora' : '') + '.' : 'Sin Informe de Deudas CMF: los pasivos no se descuentan.') + ' <b>Patrimonio neto total: $' + nf(mm(bruto - r.pasivos), 1) + ' MM</b> (patrimonio total menos pasivos).' + (ctDe(c.rut) ? ' Además tiene bienes raíces por $' + nf(mm(parteBienes(ctDe(c.rut).d)), 1) + ' MM de avalúo fiscal según su carpeta tributaria (no incluidos en la cartera).' : '') + '</p><button type="button" class="btn btn-g" data-act-ir="ofapp">Ver activos y pasivos</button>';
+    return '<p><b>Open Finance:</b> ' + r.cons.length + (r.cons.length === 1 ? ' institución autorizada' : ' instituciones autorizadas') + ' aportan activos por $' + nf(mm(r.activos), 1) + ' MM. ' + (r.cmf ? 'Pasivos según el Informe de Deudas CMF' + (r.cmf.fecha ? ' al ' + r.cmf.fecha : '') + ': $' + nf(mm(r.pasivos), 1) + ' MM' + (r.mora ? ', con ' + clp(r.mora) + ' en mora' : '') + '.' : 'Sin Informe de Deudas CMF: los pasivos no se descuentan.') + ' <b>Patrimonio neto total: ' + mmTxt(bruto - r.pasivos) + ' MM</b> (patrimonio total menos pasivos).' + (ctDe(c.rut) ? ' Además tiene bienes raíces por $' + nf(mm(parteBienes(ctDe(c.rut).d)), 1) + ' MM de avalúo fiscal según su carpeta tributaria (no incluidos en la cartera).' : '') + '</p><button type="button" class="btn btn-g" data-act-ir="ofapp">Ver activos y pasivos</button>';
   }
   function renderOfLink(c) { $('wOf').innerHTML = htmlOf(c); }
   document.addEventListener('click', function (e) {
