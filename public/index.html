@@ -698,6 +698,7 @@ table.t tr:last-child td { border-bottom: 0; }
     { q: '¿Qué porcentaje de su patrimonio representa esta inversión?', a: [['Más del 50%', 1], ['Entre 20% y 50%', 2], ['Menos del 20%', 3]] },
     { q: '¿Cómo describiría la estabilidad de sus ingresos?', a: [['Inestables o inciertos', 1], ['Estables', 2], ['Estables y con capacidad de ahorro alta', 3]] }
   ];
+  window.TOBE_QUIZ = QUIZ;
   var quiz = document.getElementById('quiz');
   quiz.innerHTML = QUIZ.map(function (it, i) {
     return '<div class="q" data-group="q' + i + '"><p class="qt"><span class="qn">' + (i + 1) + '.</span>' + it.q + '</p><div class="choice">' +
@@ -864,7 +865,7 @@ table.t tr:last-child td { border-bottom: 0; }
     var folio = 'SOL-' + new Date().getFullYear() + '-' + String(Math.floor(100000 + Math.random() * 900000));
     document.getElementById('folio').textContent = 'N.º ' + folio;
     document.getElementById('doneTxt').textContent = 'Gracias, ' + val('nombres') + '. Su perfil quedó registrado como ' + (profile() || '').toLowerCase() + (val('email') ? '. Le enviaremos la confirmación a ' + val('email') + '.' : '.');
-    try { if (window.TOBE_addClient) window.TOBE_addClient({ n: val('nombres') + ' ' + val('apellidos'), rut: val('rut'), pep: val('pep'), fatca: val('fatca'), crs: val('crs'), monto: val('monto'), origen: val('origen'), nac: val('nacionalidad'), perfil: profile(), email: val('email'), celular: val('celular'), direccion: val('direccion'), comuna: val('comuna'), region: val('region'), ocupacion: val('ocupacion'), nacimiento: fmtDate(val('nacimiento')), proposito: val('proposito') }); } catch (e) {}
+    try { if (window.TOBE_addClient) window.TOBE_addClient({ n: val('nombres') + ' ' + val('apellidos'), rut: val('rut'), pep: val('pep'), fatca: val('fatca'), crs: val('crs'), monto: val('monto'), origen: val('origen'), nac: val('nacionalidad'), perfil: profile(), resp: QUIZ.map(function (x, i) { var r = form.querySelector('input[name=q' + i + ']:checked'); return r ? +r.value : null; }), email: val('email'), celular: val('celular'), direccion: val('direccion'), comuna: val('comuna'), region: val('region'), ocupacion: val('ocupacion'), nacimiento: fmtDate(val('nacimiento')), proposito: val('proposito') }); } catch (e) {}
     go(LAST + 1);
     try { localStorage.removeItem(KEY); } catch (e) {}
   });
@@ -1334,7 +1335,7 @@ table.t tr:last-child td { border-bottom: 0; }
   };
   // [campo, etiqueta, tipo de control u opciones]
   var CAMPOS_PN = [['n', 'Nombre completo', 'text'], ['email', 'Correo', 'email'], ['celular', 'Celular', 'tel'], ['direccion', 'Dirección', 'text'], ['comuna', 'Comuna', 'text'], ['region', 'Región', OPC.region],
-    ['ocupacion', 'Ocupación', OPC.ocupacion], ['nac', 'Nacionalidad', OPC.nac], ['perfil', 'Perfil de inversionista', OPC.perfil], ['pep', 'Persona Expuesta Políticamente', OPC.sino],
+    ['ocupacion', 'Ocupación', OPC.ocupacion], ['nac', 'Nacionalidad', OPC.nac], ['pep', 'Persona Expuesta Políticamente', OPC.sino],
     ['fatca', 'Residente tributario EE. UU. (FATCA)', OPC.sino], ['crs', 'Otra residencia tributaria (CRS)', OPC.sino], ['monto', 'Monto estimado', OPC.montoPN], ['origen', 'Origen de los fondos', OPC.origenPN], ['proposito', 'Propósito de la cuenta', OPC.propPN]];
   var CAMPOS_PJ = [['n', 'Razón social', 'text'], ['giro', 'Giro', 'text'], ['tipoSoc', 'Tipo de sociedad', OPC.tipoSoc], ['pais', 'País de constitución', OPC.pais], ['perfil', 'Perfil de inversionista', OPC.perfil],
     ['monto', 'Monto estimado', OPC.montoPJ], ['origen', 'Origen de los fondos', OPC.origenPJ], ['proposito', 'Propósito de la cuenta', OPC.propPJ], ['rep', 'Representante legal', 'text'], ['repRut', 'RUN del representante', 'text']];
@@ -1374,17 +1375,33 @@ table.t tr:last-child td { border-bottom: 0; }
         '<td><input type="checkbox" data-mb="' + i + '" data-k="pep"' + (b.pep ? ' checked' : '') + ' aria-label="Es PEP"></td><td><button type="button" class="mini dang" data-mb-quitar="' + i + '">Quitar</button></td></tr>';
     }).join('');
   }
+  /* Cuestionario de perfil del onboarding: mismas preguntas y la misma regla de puntaje (6-9 conservador, 10-14 moderado, 15-18 agresivo). */
+  var perfilDePuntaje = function (t) { return t <= 9 ? 'Conservador' : t <= 14 ? 'Moderado' : 'Agresivo'; };
+  // Si el cliente no tiene respuestas guardadas (cartera antigua), se parte de respuestas coherentes con su perfil actual.
+  function respDe(c) { var Q = window.TOBE_QUIZ || []; if (c.resp && c.resp.length === Q.length && c.resp.every(function (x) { return x >= 1 && x <= 3; })) return c.resp.slice(); var v = { Conservador: 1, Moderado: 2, Agresivo: 3 }[c.perfil] || 2; return Q.map(function () { return v; }); }
+  function mRespActual() { return (window.TOBE_QUIZ || []).map(function (x, i) { var r = document.querySelector('#cliTab input[name=mq' + i + ']:checked'); return r ? +r.value : null; }); }
+  function mPerfilTxt() {
+    var r = mRespActual(), t = r.reduce(function (a, b) { return a + (b || 0); }, 0), p = perfilDePuntaje(t), antes = mant && mant.perfil;
+    $('mPerfil').innerHTML = 'Perfil resultante: <b>' + p + '</b> (' + t + ' puntos)' + (antes && antes !== p ? ' · <span class="pill p-warn">cambia desde ' + esc(antes.toLowerCase()) + '</span>' : antes ? ' · <span class="pill p-ok">sin cambio</span>' : '');
+  }
+  function quizMant(c) {
+    var Q = window.TOBE_QUIZ || [], r = respDe(c), estim = !(c.resp && c.resp.length === Q.length);
+    return '<h3 style="margin-top:22px">Perfil de inversionista</h3><p class="bsub" style="margin:4px 0 0">Preguntas del onboarding con las respuestas actuales' + (estim ? ' (estimadas a partir de su perfil ' + esc(String(c.perfil || 'sin perfil').toLowerCase()) + ', porque no hay respuestas guardadas)' : '') + '. Si cambia una respuesta puede cambiar el perfil.</p>' +
+      Q.map(function (it, i) { return '<div class="q"><p class="qt"><span class="qn">' + (i + 1) + '.</span>' + it.q + '</p><div class="choice">' + it.a.map(function (o) { return '<label class="opt"><input type="radio" name="mq' + i + '" value="' + o[1] + '"' + (r[i] === o[1] ? ' checked' : '') + '><span>' + o[0] + '</span></label>'; }).join('') + '</div></div>'; }).join('') +
+      '<p class="box" id="mPerfil" style="margin-top:16px;padding:14px 16px"></p>';
+  }
   function abrirMant(c) {
     mant = JSON.parse(JSON.stringify(c)); var pj = esPJ(c), campos = pj ? CAMPOS_PJ : CAMPOS_PN, r = score(c);
     mBen = (c.ben || []).map(function (b) { return Object.assign({}, b); });
     $('cliTab').innerHTML = '<div class="mod-head" style="margin-bottom:4px"><div><h3>Mantener datos · ' + esc(c.n) + '</h3><p class="bsub" style="margin:0">RUT ' + esc(c.rut) + ' · riesgo actual ' + r.lvl.toLowerCase() + ' · ' + r.dec.toLowerCase() + '. El RUT no se modifica.</p></div></div>' +
       '<div class="grid">' + campos.map(function (f) { return control(f, c[f[0]]); }).join('') +
       (pj ? '<div class="f full"><label class="lbl"><input type="checkbox" id="m_facultades"' + (c.facultades ? ' checked' : '') + '> Facultades del representante verificadas</label></div>' : '') + '</div>' +
+      (pj ? '' : quizMant(c)) +
       (pj ? '<h3 style="margin-top:22px">Beneficiarios finales</h3><div class="tw"><table class="t" id="mBen"></table></div><button type="button" class="mini" id="mAddBen">+ Agregar beneficiario</button>' : '') +
       '<div class="alert" id="mAlert" hidden></div>' +
       '<div class="acts" style="margin-top:18px;gap:12px"><button type="button" class="btn btn-p" id="mGuardar">Guardar mantención</button><button type="button" class="btn btn-g" id="mCancelar">Cancelar</button></div>' +
       '<div id="mHist">' + historialHtml(c) + '</div>';
-    if (pj) renderMBen();
+    if (pj) renderMBen(); else mPerfilTxt();
   }
 
   /* Ficha del cliente: Datos, Reglas KYC/AML, AML y Mantener. */
@@ -1465,6 +1482,16 @@ table.t tr:last-child td { border-bottom: 0; }
       if (JSON.stringify(nb) !== JSON.stringify(c.ben || [])) { cambios.push('Beneficiarios finales: ' + (c.ben || []).length + ' → ' + nb.length + (nb.some(function (b) { return b.pep; }) ? ' (con PEP)' : '')); nuevo.ben = nb; }
       nuevo.pep = (nuevo.ben || []).some(function (b) { return b.pep; }) ? 'Sí' : 'No';
     }
+    if (!pj) {
+      var resp = mRespActual(), Q = window.TOBE_QUIZ || [], previas = respDe(c);
+      var dif = resp.filter(function (x, i) { return x !== previas[i]; }).length;
+      if (dif || !(c.resp && c.resp.length === Q.length)) {
+        var np = perfilDePuntaje(resp.reduce(function (a, b) { return a + (b || 0); }, 0));
+        if (dif) cambios.push('Cuestionario de perfil: ' + dif + (dif === 1 ? ' respuesta modificada' : ' respuestas modificadas'));
+        if (np !== c.perfil) cambios.push('Perfil de inversionista: ' + (c.perfil || '—') + ' → ' + np);
+        nuevo.resp = resp; nuevo.perfil = np;
+      }
+    }
     $('mAlert').hidden = !err; $('mAlert').textContent = err; if (err) return;
     if (!cambios.length) { toast('No hay cambios que guardar'); return; }
     var despues = score(nuevo);
@@ -1502,6 +1529,7 @@ table.t tr:last-child td { border-bottom: 0; }
     if (e.target.id === 'mAddBen') { mBen.push({ n: '', rut: '', p: '', pep: false }); renderMBen(); return; }
     var q = e.target.closest('[data-mb-quitar]'); if (q) { mBen.splice(+q.dataset.mbQuitar, 1); renderMBen(); }
   });
+  $('v-cli').addEventListener('change', function (e) { if (/^mq\d+$/.test(e.target.name || '')) mPerfilTxt(); });
   $('v-cli').addEventListener('input', function (e) { var t = e.target; if (t.dataset.mb === undefined) return; mBen[+t.dataset.mb][t.dataset.k] = t.type === 'checkbox' ? t.checked : t.value; });
   /* En las altas: si el RUT ya es cliente, se avisa y se ofrece mantenerlo. */
   window.TOBE_mantener = function (rut) { var c = clientePorRut(rut); if (!c) return; show('v-cli'); $('cliQ').value = c.rut; $('cliRes').innerHTML = tarjetaCliente(c); abrirCliente(c, 'mantener'); };
