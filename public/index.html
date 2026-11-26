@@ -649,9 +649,9 @@ table.t tr:last-child td { border-bottom: 0; }
 </section>
 
 <!-- Open Finance: activos y pasivos del cliente, con su consentimiento por institución.
-     Los movimientos y la conciliación quedan en la demo Open Finance, aparte. -->
+     Solo saldos: no se consultan movimientos. -->
 <section class="view mod" id="v-ofapp" data-title="Open Finance">
-  <div class="mod-head"><div><p class="eyebrow">Línea Open Finance</p><h2 id="ofTitulo">Activos y pasivos del cliente</h2><p class="sub">Con el consentimiento del cliente, TO BE consulta a cada institución sus activos (cuentas, depósitos e inversiones) y sus pasivos (créditos, tarjetas y líneas). Los movimientos y la conciliación están en la demo Open Finance.</p></div><a class="btn btn-g" id="ofDemo" href="#" target="_blank" rel="noopener">Demo Open Finance (movimientos) ↗</a></div>
+  <div class="mod-head"><div><p class="eyebrow">Línea Open Finance</p><h2 id="ofTitulo">Activos y pasivos del cliente</h2><p class="sub">Con el consentimiento del cliente, TO BE consulta a cada institución sus activos (cuentas, depósitos e inversiones) y sus pasivos (créditos, tarjetas y líneas).</p></div></div>
   <div id="ofCuerpo"></div>
 </section>
 
@@ -1641,7 +1641,18 @@ table.t tr:last-child td { border-bottom: 0; }
   var OFC_KEY = 'tobe-of-consentimientos';
   var instNombre = function (id) { return (OF_INST.filter(function (i) { return i.id === id; })[0] || {}).n || id; };
   function ofConsTodos() { return store(OFC_KEY) || {}; }
-  function ofCons(rut) { return (ofConsTodos()[digitos(rut)] || []); }
+  /* Si el cliente aún no tiene registro, se crean las autorizaciones que otorgó en el onboarding
+     (Banco Cordillera y Banco Austral, activos y pasivos, 90 días), así sus saldos se ven de inmediato.
+     Las empresas sin facultades verificadas no reciben autorizaciones. */
+  function ofCons(rut) {
+    var t = ofConsTodos(), k = digitos(rut);
+    if (t[k]) return t[k];
+    if (!k) return [];
+    var c = clientePorRut(rut); if (c && esPJ(c) && !c.facultades) return [];
+    var n = Object.keys(t).reduce(function (x, y) { return x + t[y].length; }, 0), vence = new Date(); vence.setDate(vence.getDate() + 89);
+    t[k] = ['cordillera', 'austral'].map(function (i) { n++; return { id: 'CON-' + String(n).padStart(4, '0'), inst: i, alcance: { activos: true, pasivos: true }, vigencia: 90, otorgado: new Date().toISOString(), vence: fechaIso2(vence), estado: 'activo', finalidad: OF_FINALIDAD, origen: 'Onboarding' }; });
+    store(OFC_KEY, t); return t[k];
+  }
   function hoyIso() { return fechaIso2(new Date()); }
   function fechaIso2(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
   function estadoCons(c) { if (c.estado === 'revocado') return 'revocado'; if (c.vence < hoyIso()) return 'vencido'; var d = (Date.parse(c.vence) - Date.parse(hoyIso())) / 864e5; return d <= 15 ? 'por vencer' : 'activo'; }
@@ -1686,7 +1697,6 @@ table.t tr:last-child td { border-bottom: 0; }
   function pjDe(rut) { var c = clientePorRut(rut), a = activo(); return c ? esPJ(c) : !!(a && digitos(a.rut) === digitos(rut) && a.pj); }
   function guardarCons(rut, lista) { var t = ofConsTodos(); t[digitos(rut)] = lista; store(OFC_KEY, t); }
   function renderOf() {
-    $('ofDemo').href = OF_ORIGIN + '/';
     var a = activo();
     if (!a) { $('ofTitulo').textContent = 'Activos y pasivos del cliente'; $('ofCuerpo').innerHTML = '<div class="box cli-card"><div><h3>Sin cliente en curso</h3><p>Busque un RUT para autorizar el acceso a sus instituciones y ver sus activos y pasivos.</p></div><button type="button" class="btn btn-p" data-act-ir="buscar">Buscar cliente</button></div>'; return; }
     $('ofTitulo').textContent = 'Activos y pasivos · ' + a.n;
@@ -1722,7 +1732,7 @@ table.t tr:last-child td { border-bottom: 0; }
         '<p class="bsub" style="margin:12px 0 0">Qué datos</p><div class="of-alc"><label><input type="checkbox" name="activos" checked><span>Activos<small>Cuentas, depósitos e inversiones, con saldo y moneda</small></span></label><label><input type="checkbox" name="pasivos" checked><span>Pasivos<small>Créditos, tarjetas y líneas: saldo adeudado, cuota, tasa y plazo</small></span></label></div>' +
         '<div class="gen-params" style="margin-top:12px"><div class="f"><label for="ofVig">Vigencia</label><select id="ofVig"><option value="30">30 días</option><option value="90" selected>90 días</option><option value="180">180 días</option><option value="365">365 días</option></select></div>' +
         '<button type="submit" class="btn btn-p">Autorizar en las instituciones</button></div>' +
-        '<p class="bsub" style="margin-top:10px">Movimientos no se consultan aquí: están en la demo Open Finance.</p></form>' : '') + '</div>';
+        '</form>' : '') + '</div>';
     $('ofCuerpo').innerHTML = html;
   }
   $('ofCuerpo').addEventListener('submit', function (e) {
@@ -1787,8 +1797,6 @@ table.t tr:last-child td { border-bottom: 0; }
   var mm = function (v) { return Math.round(v / 100000) / 10; };
 
   /* Open Finance en Wealth 360: los activos que el cliente autorizó a consultar reemplazan los saldos «Open Finance» de ejemplo. */
-  var LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
-  var OF_ORIGIN = LOCAL ? 'http://localhost:5190' : 'https://open-finance.aravenajaime69.workers.dev';
   var digitos = function (r) { return String(r || '').replace(/[^0-9kK]/g, '').toUpperCase(); };
   var fechaCl = function (f) { return f ? String(f).slice(0, 10).split('-').reverse().join('-') : ''; };
   var CLASE_OF = function (prod) { return /Fondo mutuo/.test(prod) ? 'RFL' : 'RFC'; };
