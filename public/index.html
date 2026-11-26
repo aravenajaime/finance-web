@@ -1579,70 +1579,80 @@ table.t tr:last-child td { border-bottom: 0; }
     return '<div class="d-row d-hit" tabindex="0" data-tip="' + esc(tip) + '"><span class="lab">' + esc(lab) + '</span><span class="d-track"><i style="width:' + w + '%"></i>' +
       (meta != null ? '<b style="left:calc(' + Math.min(100, meta / max * 100) + '% - 1px)"></b>' : '') + '</span><span class="fig">' + fig + (sub ? '<small>' + sub + '</small>' : '') + '</span></div>';
   }
-  /* ---------- Scoring financiero ----------
-     Modelo demostrativo y explicable: cinco factores de 0 a 100 ponderados, con los datos que entregó el cliente.
-     Si falta una fuente, ese factor queda «sin datos» y su peso se reparte entre los demás. */
-  var BANDAS = [[800, 'A', 'Riesgo muy bajo'], [650, 'B', 'Riesgo bajo'], [500, 'C', 'Riesgo medio'], [350, 'D', 'Riesgo alto'], [0, 'E', 'Riesgo muy alto']];
-  var lim = function (v) { return Math.max(0, Math.min(100, v)); };
+  /* ---------- Scoring tipo buró ----------
+     Tarjeta de puntaje con la estructura que usan los burós (Equifax/Dicom, Sinacofi): cada variable se lleva a un tramo y cada tramo da puntos;
+     la suma (1 a 999) se traduce en una probabilidad de incumplimiento a 12 meses. Es una estimación propia, no el score de esos burós. */
+  var BOL_KEY = 'tobe-boletin';
+  function bolDe(rut) { return (store(BOL_KEY) || {})[rutKey(rut)] || null; }
+  function guardarBol(rut, v) { var t = store(BOL_KEY) || {}; t[rutKey(rut)] = v; store(BOL_KEY, t); }
+  var BASE_SC = 39;
+  var BANDAS = [[800, 'A', 'Riesgo muy bajo', 'p-ok'], [650, 'B', 'Riesgo bajo', 'p-ok'], [500, 'C', 'Riesgo medio', 'p-warn'], [350, 'D', 'Riesgo alto', 'p-err'], [1, 'E', 'Riesgo muy alto', 'p-err']];
+  // Probabilidad de incumplimiento: 500 puntos = chances 20 a 1 (4,8%); cada 50 puntos duplican las chances.
+  var pdDe = function (pts) { var odds = 20 * Math.pow(2, (pts - 500) / 50); return 1 / (1 + odds); };
+  function tramo(v, cortes) { for (var i = 0; i < cortes.length; i++) if (cortes[i][0](v)) return cortes[i]; return cortes[cortes.length - 1]; }
   function scoring(rut, pj) {
-    var of = ofResumen(rut, pj), cmf = of.cmf, ct = ctDe(rut), d = ct && ct.d, f = [];
-    var dir = cmf ? cmf.filas.filter(function (x) { return x.tipo === 'Directa'; }) : [], deuda = of.pasivos;
-    var f22 = d ? d.f22.slice(0, 3) : [], rentaProm = f22.length ? f22.reduce(function (t, x) { return t + rentaF22(x); }, 0) / f22.length : 0;
-    var bienes = d ? parteBienes(d) : 0;
-    // 1. Comportamiento de pago (Informe CMF)
-    if (cmf) {
-      var atr = [0, 0, 0]; dir.forEach(function (x) { var a = x.atr || [x.mora || 0, 0, 0]; atr[0] += a[0]; atr[1] += a[1]; atr[2] += a[2]; });
-      var mora = atr[0] + atr[1] + atr[2], pct = deuda ? mora / deuda * 100 : 0;
-      var v1 = lim(100 - pct * 3 - (atr[2] ? 35 : 0) - (atr[1] ? 15 : 0) - (atr[0] ? 5 : 0));
-      f.push({ id: 'pago', n: 'Comportamiento de pago', w: 35, v: v1, fuente: 'Informe CMF',
-        det: mora ? clp(mora) + ' en mora (' + nf(pct, 1) + '% de la deuda)' + (atr[2] ? ' · ' + clp(atr[2]) + ' con 90 o más días' : atr[1] ? ' · con 60 a 89 días' : ' · solo 30 a 59 días') : 'Al día en todo el sistema financiero' });
-    } else f.push({ id: 'pago', n: 'Comportamiento de pago', w: 35, v: null, fuente: 'Informe CMF', det: 'Falta el Informe de Deudas CMF' });
-    // 2. Endeudamiento: deuda sobre la renta anual (promedio de 3 F22) o, sin carpeta, sobre los activos.
-    if (cmf && rentaProm > 0) {
-      var x2 = deuda / rentaProm, v2 = x2 <= 1 ? 100 : x2 <= 3 ? 100 - (x2 - 1) * 15 : x2 <= 6 ? 70 - (x2 - 3) * 15 : 25 - (x2 - 6) * 5;
-      f.push({ id: 'end', n: 'Endeudamiento', w: 25, v: lim(v2), fuente: 'CMF y carpeta tributaria', det: 'Deuda de ' + nf(x2, 1) + ' veces la renta anual promedio (' + clp(rentaProm) + ')' });
-    } else if (cmf && of.activos > 0) {
-      var x2b = deuda / of.activos;
-      f.push({ id: 'end', n: 'Endeudamiento', w: 25, v: lim(x2b <= 0.3 ? 100 : 100 - (x2b - 0.3) / 1.2 * 100), fuente: 'CMF y activos', det: 'Deuda equivale al ' + nf(x2b * 100) + '% de los activos financieros (sin carpeta tributaria)' });
-    } else f.push({ id: 'end', n: 'Endeudamiento', w: 25, v: null, fuente: 'CMF y carpeta tributaria', det: cmf ? 'Faltan la renta (carpeta tributaria) o los activos' : 'Falta el Informe de Deudas CMF' });
-    // 3. Solvencia: activos financieros más bienes raíces frente a la deuda.
-    if (cmf) {
-      var pat = of.activos + bienes, x3 = deuda ? pat / deuda : 99;
-      f.push({ id: 'sol', n: 'Solvencia patrimonial', w: 15, v: lim(x3 >= 3 ? 100 : x3 >= 1 ? 50 + (x3 - 1) * 25 : x3 * 50), fuente: 'Open Finance, cartolas y SII',
-        det: deuda ? 'Patrimonio de ' + clp(pat) + (bienes ? ' (incluye ' + clp(bienes) + ' en bienes raíces)' : '') + ': cubre ' + nf(x3, 1) + ' veces la deuda' : 'Sin deuda directa' });
-    } else f.push({ id: 'sol', n: 'Solvencia patrimonial', w: 15, v: null, fuente: 'Open Finance, cartolas y SII', det: 'Falta el Informe de Deudas CMF' });
-    // 4. Estabilidad de ingresos (carpeta tributaria).
-    if (d) {
-      var con = f22.filter(function (x) { return rentaF22(x) > 0; }).length, ult = rentaF22(d.f22[0]), rel = rentaProm ? ult / rentaProm : 0;
-      var anos = (function () { var m = String(d.inicio || '').match(/(\d{4})$/); return m ? new Date().getFullYear() - +m[1] : 0; })();
-      f.push({ id: 'ing', n: 'Estabilidad de ingresos', w: 15, v: lim(con * 20 + (rel >= 0.8 ? 25 : rel >= 0.5 ? 12 : 0) + (anos >= 5 ? 15 : anos >= 2 ? 8 : 0)), fuente: 'Carpeta tributaria',
-        det: con + ' de 3 años con renta declarada · último año ' + nf(rel * 100) + '% del promedio' + (anos ? ' · ' + anos + ' años de actividad' : '') });
-    } else f.push({ id: 'ing', n: 'Estabilidad de ingresos', w: 15, v: null, fuente: 'Carpeta tributaria', det: 'Falta la carpeta tributaria' });
-    // 5. Renegociaciones (nota 1 del Informe CMF).
-    if (cmf) {
-      var reneg = dir.filter(function (x) { return (x.notas || []).indexOf(1) >= 0; }).reduce(function (t, x) { return t + x.total; }, 0), x5 = deuda ? reneg / deuda : 0;
-      f.push({ id: 'ren', n: 'Deuda renegociada', w: 10, v: lim(100 - x5 * 100), fuente: 'Informe CMF', det: reneg ? clp(reneg) + ' renegociados (' + nf(x5 * 100) + '% de la deuda)' : 'Sin operaciones renegociadas' });
-    } else f.push({ id: 'ren', n: 'Deuda renegociada', w: 10, v: null, fuente: 'Informe CMF', det: 'Falta el Informe de Deudas CMF' });
-    var con = f.filter(function (x) { return x.v != null; }), pw = con.reduce(function (t, x) { return t + x.w; }, 0);
-    if (!cmf || !pw) return { factores: f, puntaje: null, completitud: pw };
-    var pts = Math.round(con.reduce(function (t, x) { return t + x.v * x.w; }, 0) / pw * 10), b = BANDAS.filter(function (x) { return pts >= x[0]; })[0];
-    return { factores: f, puntaje: pts, banda: b[1], txt: b[2], completitud: pw };
+    var of = ofResumen(rut, pj), cmf = of.cmf, ct = ctDe(rut), d = ct && ct.d, bol = bolDe(rut), vars = [];
+    if (!cmf) return { vars: [], puntaje: null };
+    var dir = cmf.filas.filter(function (x) { return x.tipo === 'Directa'; }), disp = cmf.filas.filter(function (x) { return x.tipo === 'Línea disponible'; });
+    var deuda = of.pasivos, atr = [0, 0, 0];
+    dir.forEach(function (x) { var a = x.atr || [x.mora || 0, 0, 0]; atr[0] += a[0]; atr[1] += a[1]; atr[2] += a[2]; });
+    var mora = atr[0] + atr[1] + atr[2];
+    var add = function (n, valor, max, t, fuente) { vars.push({ n: n, valor: valor, tramo: t[1], pts: t[2], max: max, fuente: fuente }); };
+    // 1. Atraso máximo vigente
+    add('Atraso máximo vigente', atr[2] ? '90 o más días' : atr[1] ? '60 a 89 días' : atr[0] ? '30 a 59 días' : 'Al día', 220,
+      atr[2] ? [0, '90 o más días', 20] : atr[1] ? [0, '60 a 89 días', 90] : atr[0] ? [0, '30 a 59 días', 150] : [0, 'Sin atraso', 220], 'Informe CMF');
+    // 2. Monto en mora sobre la deuda
+    var pm = deuda ? mora / deuda * 100 : 0;
+    add('Deuda en mora', clp(mora) + ' (' + nf(pm, 1) + '%)', 120, tramo(pm, [[function (v) { return v === 0; }, '0%', 120], [function (v) { return v < 1; }, 'Menos de 1%', 100], [function (v) { return v < 5; }, '1% a 5%', 70], [function (v) { return v < 15; }, '5% a 15%', 40], [function () { return true; }, '15% o más', 10]]), 'Informe CMF');
+    // 3. Boletín Comercial (morosidades y protestos)
+    var bt = !bol || !bol.estado ? [0, 'Sin información (puntaje neutro)', 110] : bol.estado === 'sin' ? [0, 'Sin documentos impagos', 160]
+      : bol.n >= 4 ? [0, '4 o más documentos', 20] : bol.n >= 2 ? [0, '2 a 3 documentos', 50] : (bol.monto || 0) < 500000 ? [0, '1 documento menor a $500.000', 90] : [0, '1 documento', 80];
+    add('Morosidades y protestos', !bol || !bol.estado ? 'Sin información' : bol.estado === 'sin' ? 'Sin registros' : bol.n + ' doc. por ' + clp(bol.monto || 0), 160, bt, 'Boletín Comercial');
+    // 4. Carga de deuda: deuda sobre la renta anual promedio (3 F22); sin carpeta, sobre los activos.
+    var f22 = d ? d.f22.slice(0, 3) : [], renta = f22.length ? f22.reduce(function (t, x) { return t + rentaF22(x); }, 0) / f22.length : 0;
+    if (renta > 0) { var x4 = deuda / renta;
+      add('Deuda sobre renta anual', nf(x4, 1) + ' veces', 150, tramo(x4, [[function (v) { return v <= 1; }, 'Hasta 1 vez', 150], [function (v) { return v <= 2; }, '1 a 2 veces', 125], [function (v) { return v <= 4; }, '2 a 4 veces', 95], [function (v) { return v <= 6; }, '4 a 6 veces', 65], [function (v) { return v <= 10; }, '6 a 10 veces', 35], [function () { return true; }, 'Más de 10 veces', 10]]), 'CMF y carpeta tributaria');
+    } else if (of.activos > 0) { var x4b = deuda / of.activos * 100;
+      add('Deuda sobre activos', nf(x4b) + '% (sin renta del SII)', 150, tramo(x4b, [[function (v) { return v <= 30; }, 'Hasta 30%', 130], [function (v) { return v <= 60; }, '30% a 60%', 100], [function (v) { return v <= 100; }, '60% a 100%', 65], [function () { return true; }, 'Más de 100%', 30]]), 'CMF y activos');
+    } else add('Deuda sobre renta anual', 'Sin renta ni activos', 150, [0, 'Sin información (neutro)', 75], 'CMF');
+    // 5. Deuda renegociada
+    var reneg = dir.filter(function (x) { return (x.notas || []).indexOf(1) >= 0; }).reduce(function (t, x) { return t + x.total; }, 0), pr = deuda ? reneg / deuda * 100 : 0;
+    add('Deuda renegociada', nf(pr) + '% de la deuda', 90, tramo(pr, [[function (v) { return v === 0; }, 'Sin renegociaciones', 90], [function (v) { return v < 25; }, 'Menos de 25%', 70], [function (v) { return v < 50; }, '25% a 50%', 50], [function (v) { return v < 80; }, '50% a 80%', 30], [function () { return true; }, '80% o más', 10]]), 'Informe CMF');
+    // 6. Antigüedad crediticia (crédito más antiguo)
+    var anios = dir.map(function (x) { var m = String(x.otorgado || '').match(/(\d{2})-(\d{2})-(\d{4})/); return m ? (Date.now() - new Date(+m[3], +m[2] - 1, +m[1])) / 31557600000 : null; }).filter(function (v) { return v != null; });
+    var ant = anios.length ? Math.max.apply(null, anios) : null;
+    add('Antigüedad crediticia', ant == null ? 'Sin fechas' : nf(ant, 1) + ' años', 90, ant == null ? [0, 'Sin información (neutro)', 55] : tramo(ant, [[function (v) { return v >= 10; }, '10 años o más', 90], [function (v) { return v >= 5; }, '5 a 10 años', 70], [function (v) { return v >= 2; }, '2 a 5 años', 50], [function () { return true; }, 'Menos de 2 años', 25]]), 'Informe CMF');
+    // 7. Número de acreedores
+    var acr = Object.keys(dir.reduce(function (o, x) { o[normInst(x.inst)] = 1; return o; }, {})).length;
+    add('Número de acreedores', acr + (acr === 1 ? ' institución' : ' instituciones'), 70, tramo(acr, [[function (v) { return v <= 2; }, '1 a 2', 70], [function (v) { return v <= 4; }, '3 a 4', 55], [function (v) { return v <= 6; }, '5 a 6', 35], [function () { return true; }, '7 o más', 20]]), 'Informe CMF');
+    // 8. Uso de tarjetas y líneas (deuda rotativa sobre cupo total)
+    var rot = dir.filter(function (x) { return /tarjeta|l[ií]nea/i.test(x.credito || ''); }).reduce(function (t, x) { return t + x.total; }, 0), cupo = rot + disp.reduce(function (t, x) { return t + x.total; }, 0), uso = cupo ? rot / cupo * 100 : null;
+    add('Uso de tarjetas y líneas', uso == null ? 'Sin tarjetas ni líneas' : nf(uso) + '% del cupo', 60, uso == null ? [0, 'Sin productos rotativos', 50] : tramo(uso, [[function (v) { return v <= 30; }, 'Hasta 30%', 60], [function (v) { return v <= 60; }, '30% a 60%', 45], [function (v) { return v <= 90; }, '60% a 90%', 25], [function () { return true; }, 'Más de 90%', 10]]), 'Informe CMF');
+    var pts = Math.max(1, Math.min(999, BASE_SC + vars.reduce(function (t, x) { return t + x.pts; }, 0))), b = BANDAS.filter(function (x) { return pts >= x[0]; })[0];
+    return { vars: vars, puntaje: pts, banda: b[1], txt: b[2], cls: b[3], pd: pdDe(pts), neutras: vars.filter(function (x) { return /neutro/.test(x.tramo); }).length };
   }
   function scoringHtml(a, c) {
-    var sc = scoring(a.rut, c ? esPJ(c) : a.pj);
-    var h = '<div class="box"><h3>Scoring financiero</h3>';
-    if (sc.puntaje == null) return h + '<p class="d-vacio" style="margin-bottom:14px">Para calcular el scoring falta el Informe de Deudas CMF' + (ctDe(a.rut) ? '' : ' (y conviene la carpeta tributaria)') + '.</p><button type="button" class="btn btn-p" data-act-ir="documentos">Subir documentos</button></div>';
-    var cls = { A: 'p-ok', B: 'p-ok', C: 'p-warn', D: 'p-err', E: 'p-err' }[sc.banda];
-    h += '<div class="sc-cab"><div><span class="sc-num">' + sc.puntaje + '</span><span class="sc-de">/ 1000</span></div><div><span class="pill ' + cls + '">Banda ' + sc.banda + ' · ' + sc.txt + '</span>' +
-      '<p class="bsub" style="margin:6px 0 0">Datos disponibles: ' + sc.completitud + '% del modelo' + (sc.completitud < 100 ? ' (los factores sin datos no se consideran)' : '') + '.</p></div></div>';
-    h += '<div class="sc-fs">' + sc.factores.map(function (x) {
-      var sin = x.v == null;
-      return '<div class="sc-f' + (sin ? ' sc-sin' : ' d-hit') + '"' + (sin ? '' : ' tabindex="0" data-tip="' + esc(x.n + ': ' + nf(x.v) + ' de 100 · peso ' + x.w + '% · fuente: ' + x.fuente) + '"') + '>' +
-        '<div class="sc-f1"><span>' + x.n + ' <small>peso ' + x.w + '%</small></span><b>' + (sin ? 'Sin datos' : nf(x.v) + ' / 100') + '</b></div>' +
-        '<span class="d-track">' + (sin ? '' : '<i style="width:' + x.v + '%"></i>') + '</span><p>' + esc(x.det) + '</p></div>';
+    var sc = scoring(a.rut, c ? esPJ(c) : a.pj), h = '<div class="box"><h3>Scoring tipo buró</h3>';
+    if (sc.puntaje == null) return h + '<p class="d-vacio" style="margin-bottom:14px">Para calcular el puntaje falta el Informe de Deudas CMF.</p><button type="button" class="btn btn-p" data-act-ir="documentos">Subir documentos</button></div>';
+    h += '<div class="sc-cab"><div><span class="sc-num">' + sc.puntaje + '</span><span class="sc-de">/ 999</span></div><div><span class="pill ' + sc.cls + '">Banda ' + sc.banda + ' · ' + sc.txt + '</span>' +
+      '<p class="bsub" style="margin:6px 0 0">Probabilidad estimada de incumplimiento a 12 meses: <b>' + nf(sc.pd * 100, 1) + '%</b>' + (sc.neutras ? ' · ' + sc.neutras + (sc.neutras === 1 ? ' variable sin información' : ' variables sin información') + ' (puntaje neutro)' : '') + '.</p></div></div>';
+    h += '<div class="sc-fs">' + sc.vars.map(function (x) {
+      return '<div class="sc-f d-hit" tabindex="0" data-tip="' + esc(x.n + ': ' + x.pts + ' de ' + x.max + ' puntos · tramo ' + x.tramo + ' · fuente: ' + x.fuente) + '">' +
+        '<div class="sc-f1"><span>' + x.n + ' <small>' + esc(x.fuente) + '</small></span><b>' + x.pts + ' / ' + x.max + '</b></div>' +
+        '<span class="d-track"><i style="width:' + (x.pts / x.max * 100) + '%"></i></span><p>' + esc(x.valor) + ' · tramo: ' + esc(x.tramo) + '</p></div>';
     }).join('') + '</div>' +
-      '<p class="bsub" style="margin-top:12px">Pesos: pago 35%, endeudamiento 25%, solvencia 15%, ingresos 15%, renegociaciones 10%. Bandas: A desde 800, B desde 650, C desde 500, D desde 350. Modelo demostrativo, no validado para decisiones de crédito.</p></div>';
+      '<p class="bsub" style="margin-top:12px">Tarjeta de puntaje con la estructura de los burós (base ' + BASE_SC + ' puntos más 8 variables, de 1 a 999). Bandas: A desde 800, B desde 650, C desde 500, D desde 350. Es una estimación propia de TO BE: no es el score de Equifax (Dicom) ni de Sinacofi y no está validada para decisiones de crédito.</p></div>';
     return h;
+  }
+  /* Boletín Comercial: lo registra el ejecutivo a partir del certificado o informe comercial del cliente. */
+  function boletinHtml(c) {
+    var b = bolDe(c.rut) || {};
+    return '<div class="box" id="bolBox"><h3>Boletín Comercial (morosidades y protestos)</h3><p class="bsub">Registre lo que indica el certificado o informe comercial del cliente (Dicom o Boletín Comercial). Si no lo tiene, el scoring usa un puntaje neutro.</p>' +
+      '<div class="gen-params" style="margin-top:12px"><div class="f"><label for="bolEst">Situación</label><select id="bolEst"><option value=""' + (!b.estado ? ' selected' : '') + '>Sin información</option><option value="sin"' + (b.estado === 'sin' ? ' selected' : '') + '>Sin documentos impagos</option><option value="con"' + (b.estado === 'con' ? ' selected' : '') + '>Con documentos impagos</option></select></div>' +
+      '<div class="f"><label for="bolN">Documentos impagos</label><input id="bolN" type="number" min="0" value="' + (b.n || 0) + '"></div>' +
+      '<div class="f"><label for="bolMonto">Monto total ($)</label><input id="bolMonto" inputmode="numeric" value="' + (b.monto ? nf(b.monto) : '') + '"></div>' +
+      '<div class="f"><label for="bolFecha">Fecha del certificado</label><input id="bolFecha" type="date" value="' + esc(b.fecha || '') + '"></div>' +
+      '<button type="button" class="btn btn-p" data-bol="guardar">Guardar</button></div>' + (b.guardado ? '<p class="bsub" style="margin-top:8px">Registrado el ' + new Date(b.guardado).toLocaleDateString('es-CL') + '.</p>' : '') + '</div>';
   }
   function renderDash() {
     var a = activo(), c = a && clientePorRut(a.rut);
@@ -2252,8 +2262,16 @@ table.t tr:last-child td { border-bottom: 0; }
   function fichaDocs(c) {
     var a = activo(); if (!a || rutKey(a.rut) !== rutKey(c.rut)) { fijarActivo(c); a = activo(); }
     return '<p class="bsub" style="margin-top:0">Autorizaciones de Open Finance y documentos que entrega el cliente. Lo que se cargue aquí se usa en Open Finance, Wealth 360, el dashboard y las reglas KYC/AML.</p>' +
-      '<div class="docs">' + autorizHtml(a) + cartHtml(a) + cmfHtml(a) + '<div class="box"><h3>Carpeta tributaria (SII)</h3>' + fichaTrib(c) + '</div></div>';
+      '<div class="docs">' + autorizHtml(a) + cartHtml(a) + cmfHtml(a) + boletinHtml(c) + '<div class="box"><h3>Carpeta tributaria (SII)</h3>' + fichaTrib(c) + '</div></div>';
   }
+  $('cliMant').addEventListener('click', function (e) {
+    if (!e.target.closest('[data-bol="guardar"]')) return;
+    var c = clientePorRut(cliSel); if (!c) return;
+    var est = $('bolEst').value, n = Math.max(0, parseInt($('bolN').value, 10) || 0), monto = +String($('bolMonto').value).replace(/[^d]/g, '') || 0;
+    if (est === 'con' && !n) { toast('Indique cuántos documentos impagos tiene'); return; }
+    guardarBol(c.rut, { estado: est, n: est === 'con' ? n : 0, monto: est === 'con' ? monto : 0, fecha: $('bolFecha').value, guardado: new Date().toISOString() });
+    toast('Boletín Comercial registrado'); renderFicha();
+  });
   function refrescarDocs() { renderOf(); if (cliPest === 'documentos' && cliSel) renderFicha(); }
   $('cliMant').addEventListener('submit', function (e) {
     if (e.target.id !== 'ofForm') return; e.preventDefault();
