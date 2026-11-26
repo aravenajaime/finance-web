@@ -172,6 +172,14 @@ header.top { grid-column: 1 / -1; display: flex; align-items: center; justify-co
 #mBen input.fld { width: 100%; background: var(--field); border: 1.5px solid var(--line); border-radius: 10px; padding: 8px 10px; color: var(--fg); font: inherit; font-size: 14px; }
 #mBen input.num { text-align: right; max-width: 90px; }
 .pie { max-width: 1180px; margin: 8px auto 0; padding: 22px max(16px, env(safe-area-inset-right, 0px)) calc(28px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); border-top: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; gap: 12px 20px; flex-wrap: wrap; font-size: 13px; color: var(--faint); }
+.of-inst { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; margin: 10px 0 4px; }
+.of-inst label, .of-alc label { display: flex; gap: 10px; align-items: flex-start; border: 1.5px solid var(--line); border-radius: 12px; padding: 12px 14px; cursor: pointer; font-size: 14px; }
+.of-inst label:has(input:checked), .of-alc label:has(input:checked) { border-color: var(--blue); background: var(--soft); }
+.of-inst input, .of-alc input { width: 18px; height: 18px; accent-color: var(--blue); flex: none; margin-top: 1px; }
+.of-inst small, .of-alc small { display: block; color: var(--faint); font-size: 12px; }
+.of-inst label.off { opacity: .5; cursor: not-allowed; }
+.of-alc { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; margin: 10px 0 4px; }
+.d-track i.pas { background: var(--ink); }
 .of-info summary { cursor: pointer; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
 .of-info summary .bsub { margin: 0; }
 .of-frame { width: 100%; height: max(680px, calc(100vh - 230px)); border: 1px solid var(--line); border-radius: 16px; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.05); }
@@ -639,17 +647,11 @@ table.t tr:last-child td { border-bottom: 0; }
   <div class="box"><h3>Resultado por cliente</h3><p class="bsub">Clientes de la cartera y los que entraron por el onboarding.</p><div class="tw"><table class="t" id="kycEval"></table></div></div>
 </section>
 
-<!-- Open Finance: la línea integrada en el portal (la demo va en un iframe; no se abre otra URL) -->
+<!-- Open Finance: activos y pasivos del cliente, con su consentimiento por institución.
+     Los movimientos y la conciliación quedan en la demo Open Finance, aparte. -->
 <section class="view mod" id="v-ofapp" data-title="Open Finance">
-  <div class="mod-head"><div><p class="eyebrow">Línea Open Finance</p><h2>Integración financiera con consentimiento</h2><p class="sub" id="ofAppSub">Autorizaciones, conexiones con bancos, movimientos, conciliación y auditoría, dentro del portal.</p></div><span class="tag-demo">Integrado</span></div>
-  <div class="box of-link" id="ofCli"></div>
-  <iframe id="ofFrame" class="of-frame" title="Open Finance · TO BE Finance" referrerpolicy="strict-origin-when-cross-origin"></iframe>
-  <details class="box of-info">
-    <summary><b>Qué hace la línea Open Finance</b> <span class="bsub">consentimiento, APIs, motor de datos y servicios de información</span></summary>
-    <div class="kpis" id="ofKpis" style="margin-top:16px"></div>
-    <div class="gen-pick" id="ofCaps" style="margin-top:16px"></div>
-    <h3 style="margin-top:18px">Servicios de información</h3><p class="bsub">Lo que la línea Open Finance entrega a las otras líneas y a los clientes.</p><div class="tw"><table class="t" id="ofSvc"></table></div>
-  </details>
+  <div class="mod-head"><div><p class="eyebrow">Línea Open Finance</p><h2 id="ofTitulo">Activos y pasivos del cliente</h2><p class="sub">Con el consentimiento del cliente, TO BE consulta a cada institución sus activos (cuentas, depósitos e inversiones) y sus pasivos (créditos, tarjetas y líneas). Los movimientos y la conciliación están en la demo Open Finance.</p></div><a class="btn btn-g" id="ofDemo" href="#" target="_blank" rel="noopener">Demo Open Finance (movimientos) ↗</a></div>
+  <div id="ofCuerpo"></div>
 </section>
 
 <!-- Wealth 360 -->
@@ -1534,7 +1536,7 @@ table.t tr:last-child td { border-bottom: 0; }
     var tot = pos.reduce(function (t, q) { return t + q.clp; }, 0);
     var sum = function (fn) { return pos.filter(fn).reduce(function (t, q) { return t + q.clp; }, 0); };
     var rent = tot ? pos.reduce(function (t, q) { return t + q.clp * q.rent; }, 0) / tot : 0;
-    var rec = ofRecs()[digitos(a.rut)];
+    var ofr = ofResumen(a.rut, c ? esPJ(c) : a.pj);
     var al = c ? ALERTS.filter(function (x) { return x.c === c.n; }) : [];
     var activas = al.filter(function (x) { return x.s !== 'Cerrada'; }).length;
     var meses = r ? (r.lvl === 'Alto' ? 12 : r.lvl === 'Medio' ? 24 : 36) : 0, prox = new Date(); prox.setMonth(prox.getMonth() + meses);
@@ -1581,10 +1583,10 @@ table.t tr:last-child td { border-bottom: 0; }
       '</div>';
 
     // Open Finance e historial
-    var ofHtml = rec ? '<p class="bsub">Compartido el ' + new Date(rec.recibido).toLocaleString('es-CL', { dateStyle: 'short', timeStyle: 'short' }) + '</p><div class="tw"><table class="t" style="min-width:0"><tr><th>Institución</th><th>Cuenta</th><th class="n">Saldo</th><th>Autorización</th></tr>' +
-        rec.posicion.cuentas.map(function (x) { return '<tr><td>' + esc(x.institucion) + '</td><td>' + esc(x.tipo) + '</td><td class="n">' + (x.moneda === 'USD' ? 'US$' + nf(x.saldo) : clp(x.saldo)) + '</td><td>' + esc(x.consentimiento) + (x.vigenteHasta ? '<br><small style="color:var(--faint)">hasta ' + fechaCl(x.vigenteHasta) + '</small>' : '') + '</td></tr>'; }).join('') + '</table></div>' +
-        ((rec.posicion.excluidas || []).length ? '<p class="bsub" style="margin-top:10px">No compartidas: ' + esc(rec.posicion.excluidas.map(function (x) { return x.institucion + ' (' + x.motivo + ')'; }).join('; ')) + '</p>' : '')
-      : '<p class="d-vacio" style="margin-bottom:14px">Sin cuentas compartidas por Open Finance.</p><button type="button" class="btn btn-p" data-of="conectar" data-rut="' + esc(a.rut) + '" data-nombre="' + esc(nombre) + '">Conectar con Open Finance</button>';
+    var ofHtml = ofr.cons.length ? '<p class="bsub">' + ofr.cons.length + (ofr.cons.length === 1 ? ' institución autorizada' : ' instituciones autorizadas') + ' · ' + esc(ofr.cons.map(function (x) { return instNombre(x.inst) + ' hasta ' + fechaCl(x.vence); }).join('; ')) + '</p>' +
+        '<div class="kpis" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div class="kpi"><span class="k">Activos</span><span class="v">$' + nf(mm(ofr.activos), 1) + ' MM</span></div><div class="kpi"><span class="k">Pasivos</span><span class="v">$' + nf(mm(ofr.pasivos), 1) + ' MM</span></div><div class="kpi"><span class="k">Patrimonio neto</span><span class="v">$' + nf(mm(ofr.neto), 1) + ' MM</span></div></div>' +
+        '<div class="acts" style="margin-top:14px"><button type="button" class="btn btn-g" data-act-ir="ofapp">Ver activos y pasivos</button></div>'
+      : '<p class="d-vacio" style="margin-bottom:14px">Sin autorización de Open Finance.</p><button type="button" class="btn btn-p" data-act-ir="ofapp">Autorizar en Open Finance</button>';
     var hist = c && c.historial ? c.historial.slice(0, 3) : [];
     html += '<div class="d-grid">' +
       '<div class="box"><h3>Open Finance</h3>' + ofHtml + '</div>' +
@@ -1627,32 +1629,127 @@ table.t tr:last-child td { border-bottom: 0; }
     }).join('');
   }
 
-  /* ---------- Open Finance ---------- */
-  function renderOf() {
-    $('ofCli').innerHTML = htmlOf(activo(), false);
-    kpis('ofKpis', [
-      { k: 'Instituciones conectadas', v: 2, s: 'Más 2 sin API habilitada' },
-      { k: 'Consentimientos vigentes', v: 2, s: 'Vigencias de 90 y 30 días' },
-      { k: 'Movimientos normalizados', v: 18, s: '1 duplicado y 1 rechazo descartados' },
-      { k: 'Posición consolidada', v: '$44,1 MM', s: 'Más US$29.685 · escenario de la demo' }
-    ]);
-    var caps = [
-      ['Consentimiento', 'Institución, datos, finalidad y vigencia. Se autoriza en el sitio del banco, sin entregar claves, y se puede revocar.', 'M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3zM8.5 12l2.5 2.5 4.5-5'],
-      ['Integración por APIs', 'Un adaptador por institución, con reintentos ante fallas y registro de cada sincronización.', 'M8 7l-5 5 5 5M16 7l5 5-5 5M13 5l-2 14'],
-      ['Motor de datos', 'Valida, normaliza a un formato común, descarta duplicados y guarda el origen de cada registro.', 'M4 6h16M4 12h10M4 18h6'],
-      ['Servicios de información', 'Posición, movimientos, conciliación y alertas, listos para las otras líneas y para el cliente.', 'M6 3h8l4 4v14H6zM9 12h6M9 16h6']
-    ];
-    $('ofCaps').innerHTML = caps.map(function (c) { return '<div class="gen-card" style="cursor:default">' + svgI(c[2]) + '<b>' + c[0] + '</b><span>' + c[1] + '</span></div>'; }).join('');
-    var svc = [
-      ['Posición consolidada', 'Saldos por cuenta y moneda, con fecha del saldo y estado del dato', 'Wealth 360', 'En cada sincronización'],
-      ['Movimientos normalizados', 'Movimientos con institución, autorización y sincronización de origen', 'Wealth 360 · Clientes empresa', 'En cada sincronización'],
-      ['Verificación de cuenta y titularidad', 'Confirma que la cuenta para abonos y retiros pertenece al cliente', 'Onboarding', 'Al registrar la cuenta'],
-      ['Flujos e ingresos', 'Entradas y salidas del período para respaldar el origen de fondos', 'Onboarding (KYC/AML)', 'Mensual'],
-      ['Conciliación asistida', 'Propuestas entre movimientos y documentos, con evidencia descargable', 'Clientes empresa', 'Diaria'],
-      ['Alertas de consentimiento', 'Autorizaciones por vencer o vencidas y fallas de sincronización', 'Clientes y ejecutivos', 'Diaria']
-    ];
-    $('ofSvc').innerHTML = '<tr><th>Servicio</th><th>Qué entrega</th><th>Lo usa</th><th>Frecuencia</th></tr>' + svc.map(function (s) { return '<tr><td><b>' + s[0] + '</b></td><td>' + s[1] + '</td><td>' + s[2] + '</td><td>' + s[3] + '</td></tr>'; }).join('');
+  /* ---------- Open Finance: activos y pasivos con consentimiento por institución ----------
+     Cada autorización dice institución, qué datos (activos, pasivos), finalidad y vigencia; se puede revocar.
+     Los saldos son ficticios y estables para cada RUT (la demo no se conecta a bancos reales). */
+  var OF_INST = [
+    { id: 'cordillera', n: 'Banco Cordillera' }, { id: 'austral', n: 'Banco Austral' },
+    { id: 'litoral', n: 'Banco Litoral' }, { id: 'valle', n: 'Cooperativa Valle Central' }
+  ];
+  var OF_FINALIDAD = 'Consolidar activos y pasivos para la asesoría patrimonial (Wealth 360)';
+  var OFC_KEY = 'tobe-of-consentimientos';
+  var instNombre = function (id) { return (OF_INST.filter(function (i) { return i.id === id; })[0] || {}).n || id; };
+  function ofConsTodos() { return store(OFC_KEY) || {}; }
+  function ofCons(rut) { return (ofConsTodos()[digitos(rut)] || []); }
+  function hoyIso() { return fechaIso2(new Date()); }
+  function fechaIso2(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  function estadoCons(c) { if (c.estado === 'revocado') return 'revocado'; if (c.vence < hoyIso()) return 'vencido'; var d = (Date.parse(c.vence) - Date.parse(hoyIso())) / 864e5; return d <= 15 ? 'por vencer' : 'activo'; }
+  var vigente = function (c) { var e = estadoCons(c); return e === 'activo' || e === 'por vencer'; };
+  // Generador estable por RUT e institución (mulberry32 sobre un hash del texto).
+  function semilla(t) { var h = 2166136261; for (var i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+  function azar(t) { var a = semilla(t); return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var x = Math.imul(a ^ a >>> 15, 1 | a); x = x + Math.imul(x ^ x >>> 7, 61 | x) ^ x; return ((x ^ x >>> 14) >>> 0) / 4294967296; }; }
+  var redondear = function (v, paso) { return Math.round(v / paso) * paso; };
+  var LOS_AROMOS = { cordillera: { a: [['Cuenta corriente', 'CLP', 35231125, 0], ['Cuenta en dólares', 'USD', 29685, 0]], p: [['Línea de crédito empresa', 4500000, 0, 14.4, 'Renovable']] },
+    austral: { a: [['Cuenta corriente', 'CLP', 8910000, 0]], p: [['Crédito comercial', 18000000, 1120000, 11.2, '17 meses']] } };
+  /* Activos: [producto, moneda, saldo, rentabilidad 12m %]. Pasivos: [producto, saldo adeudado, cuota mensual, tasa anual %, plazo restante]. */
+  function datosInst(rut, inst, pj) {
+    if (digitos(rut) === '765432103' && LOS_AROMOS[inst]) return LOS_AROMOS[inst];
+    var r = azar(digitos(rut) + '|' + inst), a = [], pa = [], k = pj ? 5 : 1;
+    a.push(['Cuenta corriente', 'CLP', redondear((0.6 + r() * 7) * 1e6 * k, 1000), 0]);
+    if (r() < 0.55) a.push(['Depósito a plazo 90 días', 'CLP', redondear((3 + r() * 25) * 1e6 * k, 100000), 5.3]);
+    if (r() < 0.45) a.push([pj ? 'Fondo money market' : 'Fondo mutuo balanceado', 'CLP', redondear((2 + r() * 20) * 1e6 * k, 100000), pj ? 5.5 : 7.4]);
+    if (r() < 0.3) a.push(['Cuenta en dólares', 'USD', redondear((1500 + r() * 18000) * (pj ? 3 : 1), 5), 0]);
+    if (pj) {
+      if (r() < 0.6) pa.push(['Línea de crédito empresa', redondear((2 + r() * 10) * 1e6, 10000), 0, 14.4, 'Renovable']);
+      if (r() < 0.5) { var cc = redondear((10 + r() * 60) * 1e6, 100000); pa.push(['Crédito comercial', cc, redondear(cc / 30, 1000), 11.2, (12 + Math.floor(r() * 36)) + ' meses']); }
+      if (r() < 0.3) { var le = redondear((8 + r() * 30) * 1e6, 100000); pa.push(['Leasing', le, redondear(le / 40, 1000), 9.8, (18 + Math.floor(r() * 30)) + ' meses']); }
+    } else {
+      if (r() < 0.7) { var tc = redondear((0.2 + r() * 2.5) * 1e6, 1000); pa.push(['Tarjeta de crédito', tc, redondear(tc * 0.12, 1000), 28.5, 'Revolvente']); }
+      if (r() < 0.35) pa.push(['Línea de crédito', redondear((0.1 + r() * 1.8) * 1e6, 1000), 0, 24.0, 'Renovable']);
+      if (r() < 0.4) { var co = redondear((2 + r() * 14) * 1e6, 10000); pa.push(['Crédito de consumo', co, redondear(co / 28, 1000), 17.9, (6 + Math.floor(r() * 42)) + ' meses']); }
+      if (r() < 0.2) { var hi = redondear((35 + r() * 120) * 1e6, 100000); pa.push(['Crédito hipotecario', hi, redondear(hi / 220, 1000), 4.6, (8 + Math.floor(r() * 17)) + ' años']); }
+    }
+    return { a: a, p: pa };
   }
+  /* Lo que el cliente autorizó: activos y pasivos de las instituciones con autorización vigente y dentro del alcance. */
+  function ofResumen(rut, pj) {
+    var cons = ofCons(rut).filter(vigente), act = [], pas = [];
+    cons.forEach(function (c) {
+      var d = datosInst(rut, c.inst, pj), n = instNombre(c.inst);
+      if (c.alcance.activos) d.a.forEach(function (x) { act.push({ inst: n, prod: x[0], mon: x[1], saldo: x[2], clp: x[1] === 'USD' ? x[2] * USD : x[2], rent: x[3], con: c.id }); });
+      if (c.alcance.pasivos) d.p.forEach(function (x) { pas.push({ inst: n, prod: x[0], saldo: x[1], cuota: x[2], tasa: x[3], plazo: x[4], con: c.id }); });
+    });
+    var ta = act.reduce(function (t, x) { return t + x.clp; }, 0), tp = pas.reduce(function (t, x) { return t + x.saldo; }, 0);
+    return { cons: cons, act: act, pas: pas, activos: ta, pasivos: tp, neto: ta - tp, cuotas: pas.reduce(function (t, x) { return t + x.cuota; }, 0) };
+  }
+  function pjDe(rut) { var c = clientePorRut(rut), a = activo(); return c ? esPJ(c) : !!(a && digitos(a.rut) === digitos(rut) && a.pj); }
+  function guardarCons(rut, lista) { var t = ofConsTodos(); t[digitos(rut)] = lista; store(OFC_KEY, t); }
+  function renderOf() {
+    $('ofDemo').href = OF_ORIGIN + '/';
+    var a = activo();
+    if (!a) { $('ofTitulo').textContent = 'Activos y pasivos del cliente'; $('ofCuerpo').innerHTML = '<div class="box cli-card"><div><h3>Sin cliente en curso</h3><p>Busque un RUT para autorizar el acceso a sus instituciones y ver sus activos y pasivos.</p></div><button type="button" class="btn btn-p" data-act-ir="buscar">Buscar cliente</button></div>'; return; }
+    $('ofTitulo').textContent = 'Activos y pasivos · ' + a.n;
+    var pj = pjDe(a.rut), r = ofResumen(a.rut, pj), todos = ofCons(a.rut);
+    var conAut = {}; todos.filter(vigente).forEach(function (c) { conAut[c.inst] = c; });
+    var libres = OF_INST.filter(function (i) { return !conAut[i.id]; });
+    var est = { 'activo': 'p-ok', 'por vencer': 'p-warn', 'vencido': 'p-err', 'revocado': 'p-mute' };
+    var html = '';
+    if (r.cons.length) {
+      html += '<div class="kpis">' +
+        '<div class="kpi d-hero"><span class="k">Patrimonio neto</span><span class="v">$' + nf(mm(r.neto), 1) + ' MM</span><span class="s">' + clp(r.neto) + '</span></div>' +
+        '<div class="kpi"><span class="k">Activos</span><span class="v">$' + nf(mm(r.activos), 1) + ' MM</span><span class="s">' + r.act.length + ' productos</span></div>' +
+        '<div class="kpi"><span class="k">Pasivos</span><span class="v">$' + nf(mm(r.pasivos), 1) + ' MM</span><span class="s">' + r.pas.length + ' productos · cuotas ' + clp(r.cuotas) + ' al mes</span></div>' +
+        '<div class="kpi ' + (r.activos && r.pasivos / r.activos > 0.6 ? 'warn-k' : '') + '"><span class="k">Endeudamiento</span><span class="v">' + (r.activos ? nf(r.pasivos / r.activos * 100) + '%' : '—') + '</span><span class="s">Pasivos sobre activos</span></div></div>';
+      var porInst = function (lista, campo) { var o = {}; lista.forEach(function (x) { o[x.inst] = (o[x.inst] || 0) + x[campo]; }); return Object.keys(o).map(function (k) { return [k, o[k]]; }).sort(function (x, y) { return y[1] - x[1]; }); };
+      var ia = porInst(r.act, 'clp'), ip = porInst(r.pas, 'saldo'), max = Math.max(ia.length ? ia[0][1] : 0, ip.length ? ip[0][1] : 0);
+      var barras = function (rows, tot, pas) { return rows.length ? '<div class="d-rows">' + rows.map(function (x) { return '<div class="d-row d-hit" tabindex="0" data-tip="' + esc(x[0] + ': ' + clp(x[1]) + ' (' + nf(x[1] / tot * 100, 1) + '% de los ' + (pas ? 'pasivos' : 'activos') + ')') + '"><span class="lab">' + esc(x[0]) + '</span><span class="d-track"><i class="' + (pas ? 'pas' : '') + '" style="width:' + (x[1] / max * 100) + '%"></i></span><span class="fig">$' + nf(mm(x[1]), 1) + ' MM</span></div>'; }).join('') + '</div>' : '<p class="d-vacio">' + (pas ? 'Sin pasivos informados.' : 'Sin activos informados.') + '</p>'; };
+      html += '<div class="d-grid"><div class="box"><h3>Activos por institución</h3><p class="bsub">Millones de pesos; la misma escala que los pasivos.</p>' + barras(ia, r.activos, false) + '</div>' +
+        '<div class="box"><h3>Pasivos por institución</h3><p class="bsub">Saldo adeudado en millones de pesos.</p>' + barras(ip, r.pasivos, true) + '</div></div>';
+      html += '<div class="box"><h3>Activos</h3><p class="bsub">Cuentas, depósitos e inversiones informados por cada institución.</p><div class="tw"><table class="t"><tr><th>Institución</th><th>Producto</th><th class="n">Saldo</th><th class="n">En pesos</th><th class="n">Rent. 12m</th><th>Autorización</th></tr>' +
+        (r.act.length ? r.act.map(function (x) { return '<tr><td>' + esc(x.inst) + '</td><td>' + esc(x.prod) + '</td><td class="n">' + (x.mon === 'USD' ? 'US$' + nf(x.saldo) : clp(x.saldo)) + '</td><td class="n">' + clp(x.clp) + '</td><td class="n">' + nf(x.rent, 1) + '%</td><td>' + x.con + '</td></tr>'; }).join('') : '<tr><td colspan="6" class="empty">No se autorizó consultar activos.</td></tr>') + '</table></div></div>';
+      html += '<div class="box"><h3>Pasivos</h3><p class="bsub">Créditos, tarjetas y líneas informados por cada institución.</p><div class="tw"><table class="t"><tr><th>Institución</th><th>Producto</th><th class="n">Saldo adeudado</th><th class="n">Cuota mensual</th><th class="n">Tasa anual</th><th>Plazo restante</th><th>Autorización</th></tr>' +
+        (r.pas.length ? r.pas.map(function (x) { return '<tr><td>' + esc(x.inst) + '</td><td>' + esc(x.prod) + '</td><td class="n">' + clp(x.saldo) + '</td><td class="n">' + (x.cuota ? clp(x.cuota) : '—') + '</td><td class="n">' + nf(x.tasa, 1) + '%</td><td>' + esc(x.plazo) + '</td><td>' + x.con + '</td></tr>'; }).join('') : '<tr><td colspan="7" class="empty">Sin pasivos o no se autorizó consultarlos.</td></tr>') + '</table></div></div>';
+    }
+    // Autorizaciones del cliente
+    html += '<div class="box"><h3>Autorizaciones de ' + esc(a.n) + '</h3><p class="bsub">Finalidad: ' + OF_FINALIDAD + '. El cliente autoriza en cada institución, sin entregar sus claves, y puede revocar cuando quiera.</p>' +
+      (todos.length ? '<div class="tw"><table class="t"><tr><th>Autorización</th><th>Institución</th><th>Datos</th><th>Vigente hasta</th><th>Estado</th><th></th></tr>' + todos.slice().reverse().map(function (c) {
+        var e = estadoCons(c);
+        return '<tr><td>' + c.id + '</td><td>' + esc(instNombre(c.inst)) + '</td><td>' + [c.alcance.activos ? 'Activos' : '', c.alcance.pasivos ? 'Pasivos' : ''].filter(Boolean).join(' y ') + '</td><td>' + fechaCl(c.vence) + '</td><td><span class="pill ' + est[e] + '">' + e.charAt(0).toUpperCase() + e.slice(1) + '</span></td><td>' + (vigente(c) ? '<button type="button" class="mini dang" data-revocar="' + c.id + '">Revocar</button>' : '') + '</td></tr>';
+      }).join('') + '</table></div>' : '<p class="d-vacio">Aún no hay autorizaciones.</p>') +
+      (libres.length ? '<form id="ofForm" style="margin-top:20px"><h3>Nueva autorización</h3>' +
+        '<p class="bsub" style="margin:4px 0 0">Instituciones</p><div class="of-inst">' + libres.map(function (i) { return '<label><input type="checkbox" name="inst" value="' + i.id + '" checked><span>' + esc(i.n) + '<small>Entorno de pruebas</small></span></label>'; }).join('') + '</div>' +
+        '<p class="bsub" style="margin:12px 0 0">Qué datos</p><div class="of-alc"><label><input type="checkbox" name="activos" checked><span>Activos<small>Cuentas, depósitos e inversiones, con saldo y moneda</small></span></label><label><input type="checkbox" name="pasivos" checked><span>Pasivos<small>Créditos, tarjetas y líneas: saldo adeudado, cuota, tasa y plazo</small></span></label></div>' +
+        '<div class="gen-params" style="margin-top:12px"><div class="f"><label for="ofVig">Vigencia</label><select id="ofVig"><option value="30">30 días</option><option value="90" selected>90 días</option><option value="180">180 días</option><option value="365">365 días</option></select></div>' +
+        '<button type="submit" class="btn btn-p">Autorizar en las instituciones</button></div>' +
+        '<p class="bsub" style="margin-top:10px">Movimientos no se consultan aquí: están en la demo Open Finance.</p></form>' : '') + '</div>';
+    $('ofCuerpo').innerHTML = html;
+  }
+  $('ofCuerpo').addEventListener('submit', function (e) {
+    if (e.target.id !== 'ofForm') return; e.preventDefault();
+    var a = activo(); if (!a) return;
+    var f = e.target, inst = [].slice.call(f.querySelectorAll('input[name=inst]:checked')).map(function (x) { return x.value; });
+    var alc = { activos: f.querySelector('input[name=activos]').checked, pasivos: f.querySelector('input[name=pasivos]').checked };
+    if (!inst.length) { toast('Elija al menos una institución'); return; }
+    if (!alc.activos && !alc.pasivos) { toast('Elija activos, pasivos o ambos'); return; }
+    var c = clientePorRut(a.rut);
+    if (c && esPJ(c) && !c.facultades) { toast('La empresa no tiene verificadas las facultades del representante: márquelas en Mantener'); return; }
+    var dias = +$('ofVig').value, lista = ofCons(a.rut).slice(), todos = ofConsTodos(), n = Object.keys(todos).reduce(function (t, k) { return t + todos[k].length; }, 0);
+    var vence = new Date(); vence.setDate(vence.getDate() + dias - 1);
+    inst.forEach(function (i) { n++; lista.push({ id: 'CON-' + String(n).padStart(4, '0'), inst: i, alcance: alc, vigencia: dias, otorgado: new Date().toISOString(), vence: fechaIso2(vence), estado: 'activo', finalidad: OF_FINALIDAD }); });
+    guardarCons(a.rut, lista);
+    toast(inst.length + (inst.length === 1 ? ' institución autorizada' : ' instituciones autorizadas') + ' para ' + a.n);
+    renderOf(); renderActivo();
+  });
+  $('ofCuerpo').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-revocar]'); if (!b) return;
+    var a = activo(); if (!a) return;
+    var lista = ofCons(a.rut).map(function (c) { return c.id === b.dataset.revocar ? Object.assign({}, c, { estado: 'revocado', revocado: new Date().toISOString() }) : c; });
+    guardarCons(a.rut, lista); toast('Autorización ' + b.dataset.revocar + ' revocada: ya no se consultan sus datos'); renderOf(); renderActivo();
+  });
+  $('ofCuerpo').addEventListener('mousemove', function (e) { tip(e); });
+  $('ofCuerpo').addEventListener('mouseleave', function () { $('dTip').hidden = true; });
+  $('ofCuerpo').addEventListener('focusin', function (e) { tip(e); });
+  $('ofCuerpo').addEventListener('focusout', function () { $('dTip').hidden = true; });
 
   /* ---------- Wealth 360 ---------- */
   var USD = 950;
@@ -1688,32 +1785,22 @@ table.t tr:last-child td { border-bottom: 0; }
   var clp = function (v) { return '$' + nf(Math.round(v)); };
   var mm = function (v) { return Math.round(v / 100000) / 10; };
 
-  /* Conexión con la línea Open Finance: se abre su demo en otra ventana, el titular autoriza compartir y la posición
-     llega por postMessage (solo se acepta desde el origen de Open Finance). Queda guardada en este navegador. */
+  /* Open Finance en Wealth 360: los activos que el cliente autorizó a consultar reemplazan los saldos «Open Finance» de ejemplo. */
   var LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
   var OF_ORIGIN = LOCAL ? 'http://localhost:5190' : 'https://open-finance.aravenajaime69.workers.dev';
-  var OF_KEY = 'tobe-of-posicion';
   var digitos = function (r) { return String(r || '').replace(/[^0-9kK]/g, '').toUpperCase(); };
   var fechaCl = function (f) { return f ? String(f).slice(0, 10).split('-').reverse().join('-') : ''; };
-  function ofRecs() {
-    var r = store(OF_KEY) || {};
-    if (r.posicion && r.posicion.titular) { var o = {}; o[digitos(r.posicion.titular.rut)] = r; return o; } // formato anterior: una sola posición
-    return r;
-  }
+  var CLASE_OF = function (prod) { return /Fondo mutuo/.test(prod) ? 'RFL' : 'RFC'; };
   function wClientes() {
-    var lista = W360.map(function (c) { return Object.assign({}, c, { pos: c.pos.slice() }); });
+    var lista = W360.map(function (c) { return Object.assign({}, c, { pos: c.pos.filter(function (x) { return x[2] !== 'Open Finance'; }) }); });
     var perfilDe = function (k) { var onb = clients().filter(function (c) { return digitos(c.rut) === k; })[0]; return onb && OBJ[onb.perfil] ? onb.perfil : null; };
-    var recs = ofRecs();
-    Object.keys(recs).forEach(function (k) {
-      var p = recs[k].posicion; if (!p || !p.titular) return;
-      var ofPos = (p.cuentas || []).map(function (x) { return [x.tipo, x.institucion, 'Open Finance', 'RFC', x.moneda, x.saldo, 0, x.fechaSaldo, x.consentimiento]; });
-      var i = lista.findIndex(function (c) { return digitos(c.rut) === k; });
-      if (i >= 0) { lista[i].pos = lista[i].pos.filter(function (x) { return x[2] !== 'Open Finance'; }).concat(ofPos); lista[i].live = true; }
-      else lista.push({ n: p.titular.nombre, rut: p.titular.rut, perfil: perfilDe(k), pj: p.titular.tipo === 'persona jurídica', pos: ofPos, live: true });
-    });
-    // El cliente en curso siempre aparece, aunque todavía no tenga posiciones.
     var a = activo();
     if (a && !lista.some(function (c) { return digitos(c.rut) === digitos(a.rut); })) lista.push({ n: a.n, rut: a.rut, perfil: perfilDe(digitos(a.rut)), pj: !!a.pj, pos: [] });
+    lista.forEach(function (c) {
+      var r = ofResumen(c.rut, c.pj); if (!r.cons.length) return;
+      c.live = true; c.pasivos = r.pasivos;
+      r.act.forEach(function (x) { c.pos.push([x.prod, x.inst, 'Open Finance', CLASE_OF(x.prod), x.mon, x.saldo, x.rent, '', x.con]); });
+    });
     return lista;
   }
 
@@ -1730,8 +1817,8 @@ table.t tr:last-child td { border-bottom: 0; }
   function renderActivo() {
     var a = activo();
     if (!a) { $('cliActivo').innerHTML = '<div class="vacio">Sin cliente en curso. Busque un RUT en <button type="button" class="mini" data-act="buscar">Clientes › Buscar cliente</button> para seguirlo en Open Finance y Wealth 360.</div>'; return; }
-    var c = clientePorRut(a.rut), r = c ? score(c) : null, rec = ofRecs()[digitos(a.rut)];
-    $('cliActivo').innerHTML = '<div><span>Cliente en curso: <b>' + esc(a.n) + '</b> · RUT ' + esc(a.rut) + (r ? ' · riesgo ' + r.lvl.toLowerCase() : '') + (rec ? ' · <span class="pill p-info">Open Finance conectado</span>' : '') + '</span>' +
+    var c = clientePorRut(a.rut), r = c ? score(c) : null, rec = ofCons(a.rut).some(vigente);
+    $('cliActivo').innerHTML = '<div><span>Cliente en curso: <b>' + esc(a.n) + '</b> · RUT ' + esc(a.rut) + (r ? ' · riesgo ' + r.lvl.toLowerCase() : '') + (rec ? ' · <span class="pill p-info">Open Finance autorizado</span>' : '') + '</span>' +
       '<span class="acts"><button type="button" class="mini" data-act="dash">Dashboard</button><button type="button" class="mini" data-act="ficha">Ficha</button><button type="button" class="mini" data-act="of">Open Finance</button><button type="button" class="mini" data-act="w360">Wealth 360</button><button type="button" class="mini dang" data-act="quitar">Quitar</button></span></div>';
   }
   $('cliActivo').addEventListener('click', function (e) {
@@ -1742,48 +1829,19 @@ table.t tr:last-child td { border-bottom: 0; }
     if (q === 'ficha') { show('v-cli'); var c = clientePorRut(a.rut); if (c) abrirCliente(c, 'datos'); return; }
     show(q === 'of' ? 'v-ofapp' : q === 'dash' ? 'v-dash' : 'v-w360');
   });
-  function htmlOf(c, conW360) {
-    var rec = c && ofRecs()[digitos(c.rut)];
-    if (!c) return '<p><b>Sin cliente en curso.</b> Busque un RUT en Clientes para conectar sus cuentas con Open Finance.</p><button type="button" class="btn btn-p" data-act-ir="buscar">Buscar cliente</button>';
-    if (!rec) return '<p><b>' + esc(c.n) + ': Open Finance sin conectar.</b> ' + (conW360 ? 'Los saldos marcados «Open Finance» son de ejemplo. ' : '') + 'Conecte para traer sus cuentas, con la autorización del cliente.</p><button type="button" class="btn btn-p" data-of="conectar" data-rut="' + esc(c.rut) + '" data-nombre="' + esc(c.n) + '">Conectar con Open Finance</button>';
-    var p = rec.posicion, ex = (p.excluidas || []).length;
-    var cons = []; (p.cuentas || []).forEach(function (x) { if (cons.indexOf(x.consentimiento) < 0) cons.push(x.consentimiento); });
-    return '<p><b>Conectado con Open Finance.</b> ' + esc(p.titular.nombre) + ' compartió ' + p.cuentas.length + ' cuenta' + (p.cuentas.length === 1 ? '' : 's') + ' el ' + new Date(rec.recibido).toLocaleString('es-CL', { dateStyle: 'short', timeStyle: 'short' }) +
-      ' (autorizaciones ' + esc(cons.join(', ')) + ')' + (ex ? ' · ' + ex + ' no compartida' + (ex === 1 ? '' : 's') + ': ' + esc(p.excluidas.map(function (x) { return x.institucion + ', ' + x.motivo; }).join('; ')) : '') + '.</p>' +
-      '<span class="acts"><button type="button" class="btn btn-p" data-of="conectar" data-rut="' + esc(c.rut) + '" data-nombre="' + esc(c.n) + '">Actualizar desde Open Finance</button>' + (conW360 ? '' : '<button type="button" class="btn btn-g" data-act-ir="w360">Ver en Wealth 360</button>') + '<button type="button" class="btn btn-g" data-of="desconectar" data-rut="' + esc(c.rut) + '">Desconectar</button></span>';
+  function htmlOf(c) {
+    if (!c) return '<p><b>Sin cliente en curso.</b> Busque un RUT en Clientes para autorizar Open Finance.</p><button type="button" class="btn btn-p" data-act-ir="buscar">Buscar cliente</button>';
+    var r = ofResumen(c.rut, c.pj);
+    if (!r.cons.length) return '<p><b>' + esc(c.n) + ': sin autorización de Open Finance.</b> Sus cuentas en otras instituciones no se incluyen hasta que el cliente autorice consultarlas.</p><button type="button" class="btn btn-p" data-act-ir="ofapp">Autorizar en Open Finance</button>';
+    var bruto = (c.pos || []).reduce(function (t, q) { return t + (q[4] === 'USD' ? q[5] * USD : q[5]); }, 0);
+    return '<p><b>Open Finance:</b> ' + r.cons.length + (r.cons.length === 1 ? ' institución autorizada' : ' instituciones autorizadas') + ' aportan activos por $' + nf(mm(r.activos), 1) + ' MM e informan pasivos por $' + nf(mm(r.pasivos), 1) + ' MM. <b>Patrimonio neto total: $' + nf(mm(bruto - r.pasivos), 1) + ' MM</b> (patrimonio total menos pasivos).</p><button type="button" class="btn btn-g" data-act-ir="ofapp">Ver activos y pasivos</button>';
   }
-  function renderOfLink(c) { $('wOf').innerHTML = htmlOf(c, true); }
+  function renderOfLink(c) { $('wOf').innerHTML = htmlOf(c); }
   document.addEventListener('click', function (e) {
     var ir = e.target.closest('[data-act-ir]'); if (ir) { var dest = ir.dataset.actIr; if (dest === 'ficha') { var af = activo(), cf = af && clientePorRut(af.rut); show('v-cli'); if (cf) abrirCliente(cf, 'datos'); return; } show(dest === 'w360' ? 'v-w360' : dest === 'ofapp' ? 'v-ofapp' : dest === 'dash' ? 'v-dash' : 'v-cli'); return; }
-    var b = e.target.closest('[data-of]'); if (!b) return;
-    if (b.dataset.of === 'desconectar') { var recs = ofRecs(); delete recs[digitos(b.dataset.rut)]; store(OF_KEY, recs); toast('Open Finance desconectado para este cliente'); renderActivo(); var v = document.querySelector('.view.on'); if (v && RENDER[v.id]) RENDER[v.id](); return; }
-    var cc = clientePorRut(b.dataset.rut), q = new URLSearchParams({ embebido: '1', compartir: 'wealth360', para: location.origin, rut: b.dataset.rut || '', nombre: b.dataset.nombre || '', tipo: cc && esPJ(cc) ? 'empresa' : 'persona' });
-    if (cc && esPJ(cc)) { q.set('rep', cc.rep || ''); q.set('repRut', cc.repRut || ''); q.set('fac', cc.facultades ? '1' : '0'); }
-    abrirOfApp('?' + q.toString() + '#/compartir');
-  });
-  window.addEventListener('message', function (e) {
-    if (e.origin !== OF_ORIGIN || !e.data || typeof e.data !== 'object') return;
-    if (e.data.tipo === 'tobe-posicion-cancelada') { toast('El cliente no autorizó compartir sus datos'); return; }
-    var p = e.data.posicion;
-    if (e.data.tipo !== 'tobe-posicion' || !p || !p.titular || !Array.isArray(p.cuentas)) return;
-    p.cuentas = p.cuentas.filter(function (x) { return x && typeof x.saldo === 'number' && /^(CLP|USD)$/.test(x.moneda); });
-    var recs = ofRecs(); recs[digitos(p.titular.rut)] = { recibido: new Date().toISOString(), posicion: p }; store(OF_KEY, recs);
-    fijarActivo({ rut: p.titular.rut, n: p.titular.nombre, pj: p.titular.tipo === 'persona jurídica' }); renderActivo();
-    toast('Posición recibida desde Open Finance: ' + p.cuentas.length + ' cuentas');
-    if ($('v-w360').classList.contains('on')) renderW360(); else show('v-w360');
   });
 
-  /* Open Finance integrado: la demo de la línea en un iframe. «Conectar» la abre en la pantalla de consentimiento del cliente. */
-  function abrirOfApp(ruta) {
-    $('ofFrame').src = OF_ORIGIN + '/' + ruta;
-    show('v-ofapp');
-  }
-  function renderOfApp() {
-    renderOf();
-    if (!$('ofFrame').getAttribute('src')) $('ofFrame').src = OF_ORIGIN + '/?embebido=1#/inicio';
-    var a = activo();
-    $('ofAppSub').textContent = 'Autorizaciones, conexiones con bancos, movimientos, conciliación y auditoría, dentro del portal.' + (a ? ' Para compartir las cuentas de ' + a.n + ' con Wealth 360, use «Conectar con Open Finance».' : '');
-  }
+  function renderOfApp() { renderOf(); }
 
   function renderW360() {
     var W = wClientes(), a = activo();
@@ -1818,7 +1876,7 @@ table.t tr:last-child td { border-bottom: 0; }
     }).join('');
     var op = { 'Custodia TO BE': 'p-ok', 'Open Finance': 'p-info', 'Declarado': 'p-mute' };
     $('wPos').innerHTML = '<tr><th>Instrumento</th><th>Institución</th><th>Origen</th><th>Clase</th><th class="n">Monto</th><th class="n">En pesos</th><th class="n">Rent. 12m</th><th>Dato al</th></tr>' + pos.map(function (p) {
-      return '<tr><td>' + esc(p.ins) + '</td><td>' + esc(p.inst) + '</td><td><span class="pill ' + op[p.org] + '">' + p.org + '</span></td><td>' + CLASES[p.cl].replace(' y liquidez', '') + '</td><td class="n">' + (p.mon === 'USD' ? 'US$' + nf(p.monto) : clp(p.monto)) + '</td><td class="n">' + clp(p.clp) + '</td><td class="n">' + nf(p.rent, 1) + '%</td><td>' + (p.fecha ? fechaCl(p.fecha) + (p.con ? '<br><small style="color:var(--faint)">' + esc(p.con) + '</small>' : '') : p.org === 'Declarado' ? dPlus(-30) : p.org === 'Open Finance' ? dPlus(-1) : dPlus(0)) + '</td></tr>';
+      return '<tr><td>' + esc(p.ins) + '</td><td>' + esc(p.inst) + '</td><td><span class="pill ' + op[p.org] + '">' + p.org + '</span></td><td>' + CLASES[p.cl].replace(' y liquidez', '') + '</td><td class="n">' + (p.mon === 'USD' ? 'US$' + nf(p.monto) : clp(p.monto)) + '</td><td class="n">' + clp(p.clp) + '</td><td class="n">' + nf(p.rent, 1) + '%</td><td>' + (p.con ? dPlus(0) + '<br><small style="color:var(--faint)">' + esc(p.con) + '</small>' : p.fecha ? fechaCl(p.fecha) : p.org === 'Declarado' ? dPlus(-30) : p.org === 'Open Finance' ? dPlus(-1) : dPlus(0)) + '</td></tr>';
     }).join('');
   }
   $('wCli').addEventListener('click', function (e) { var b = e.target.closest('button[data-w]'); if (!b) return; wSel = +b.dataset.w; var c = wClientes()[wSel]; store(ACT_KEY, { rut: c.rut, n: c.n, pj: !!c.pj }); renderActivo(); renderW360(); });
