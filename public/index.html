@@ -1735,8 +1735,10 @@ table.t tr:last-child td { border-bottom: 0; }
   });
   document.addEventListener('click', function (e) { if (!e.target.closest('#modnav')) closeMenus(); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeMenus(); });
-  var start = 'v-onb'; try { var sv = localStorage.getItem('tobe-demo-view'); if (sv && $(sv)) start = sv; } catch (e) {}
-  show(start);
+  /* Al cargar el portal se parte buscando al cliente: no queda un cliente en curso de la vez anterior. */
+  store(ACT_KEY, null);
+  show('v-cli');
+  $('cliQ').focus({ preventScroll: true });
 })();
 </script>
 </body>
