@@ -1630,7 +1630,7 @@ table.t tr:last-child td { border-bottom: 0; }
       '</div>';
 
     // Open Finance e historial
-    var ofHtml = (ofr.cons.length || ofr.cmf) ? '<p class="bsub">' + ofr.cons.length + (ofr.cons.length === 1 ? ' institución autorizada' : ' instituciones autorizadas') + ' · ' + esc(ofr.cons.map(function (x) { return instNombre(x.inst) + ' hasta ' + fechaCl(x.vence); }).join('; ')) + '</p>' +
+    var ofHtml = (ofr.cons.length || ofr.cmf || ofr.cart) ? '<p class="bsub">' + ofr.cons.length + (ofr.cons.length === 1 ? ' institución autorizada' : ' instituciones autorizadas') + ' · ' + esc(ofr.cons.map(function (x) { return instNombre(x.inst) + ' hasta ' + fechaCl(x.vence); }).join('; ')) + '</p>' +
         '<div class="kpis" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div class="kpi"><span class="k">Activos</span><span class="v">$' + nf(mm(ofr.activos), 1) + ' MM</span></div><div class="kpi"><span class="k">Pasivos</span><span class="v">$' + nf(mm(ofr.pasivos), 1) + ' MM</span></div><div class="kpi"><span class="k">Patrimonio neto</span><span class="v">$' + nf(mm(ofr.neto), 1) + ' MM</span></div></div>' +
         '<div class="acts" style="margin-top:14px"><button type="button" class="btn btn-g" data-act-ir="ofapp">Ver activos y pasivos</button></div>'
       : '<p class="d-vacio" style="margin-bottom:14px">Sin autorización de Open Finance.</p><button type="button" class="btn btn-p" data-act-ir="ofapp">Autorizar en Open Finance</button>';
@@ -1815,6 +1815,81 @@ table.t tr:last-child td { border-bottom: 0; }
     }
     return h + '<p class="bsub" id="cmfEstado" style="margin-top:10px"></p></div>';
   }
+
+  /* ---------- Cartolas de cuentas e inversiones ----------
+     El cliente descarga sus cartolas en PDF desde su banco y se las entrega a TO BE. Se leen en este navegador y se revisan antes de cargarlas.
+     Los saldos se suman a los activos; si una institución viene en una cartola y en Open Finance, prevalece la cartola. */
+  var CART_KEY = 'tobe-cartolas', cartPend = null;
+  function cartDe(rut) { return (store(CART_KEY) || {})[digitos(rut)] || []; }
+  function guardarCart(rut, lista) { var t = store(CART_KEY) || {}; if (lista.length) t[digitos(rut)] = lista; else delete t[digitos(rut)]; store(CART_KEY, t); }
+  var PROD_RE = /(cuenta corriente|cuenta vista|cuenta rut|cuenta de ahorro|cuenta en d[oó]lares|dep[oó]sito a plazo|fondo mutuo|fondos? de inversi[oó]n|acciones|\bapv\b|bonos?\b)/i;
+  var MONTO_RE = /(US\$|\$)\s?\d{1,3}(?:\.\d{3})*(?:,\d+)?/g;
+  function leerMonto(m) { var usd = /^US/.test(m), p = m.replace(/US\$|\$|\s/g, '').split(','); return { mon: usd ? 'USD' : 'CLP', v: +p[0].replace(/\./g, '') + (p[1] ? +('0.' + p[1]) : 0) }; }
+  var numTxt = function (t) { return +String(t).replace(/\./g, '').replace(',', '.').replace(/[^\d.]/g, '') || 0; };
+  function nombreInst(l) {
+    var n = String(l || '').replace(/ejemplo.*$/i, '').split('·')[0].trim();
+    if (n && n === n.toUpperCase()) n = n.toLowerCase().replace(/(^|\s)(\S)/g, function (m, a, b) { return a + b.toUpperCase(); }).replace(/\s(De|Del|La|Las|Los|Y)\b/g, function (m) { return m.toLowerCase(); });
+    return n;
+  }
+  function analizarCartola(lineas, archivo) {
+    var txt = lineas.join('\n'), rutM = txt.match(/(\d{1,2}\.?\d{3}\.?\d{3}-[\dkK])/), inst = nombreInst(lineas[0]);
+    var fechaM = txt.match(/fecha de corte\s*:?\s*(\d{1,2}[\/-]\d{1,2}[\/-]\d{4})/i) || txt.match(/al\s+(\d{1,2}[\/-]\d{1,2}[\/-]\d{4})/i);
+    var titulo = (txt.match(/cartola de (cuenta[a-záéíóúñ ]*)/i) || [])[1], filas = [];
+    lineas.forEach(function (l) {
+      if (/^\s*\d{1,2}[\/-]\d{1,2}\b/.test(l) || /^\s*(sub)?total/i.test(l) || /cartola de/i.test(l)) return; // movimientos, totales y títulos
+      var pm = l.match(PROD_RE), ms = l.match(MONTO_RE); if (!pm || !ms) return;
+      var m = leerMonto(ms[ms.length - 1]), r = l.match(/(\d+,\d+)\s*%/);
+      var nm = l.slice(0, l.search(MONTO_RE)).replace(/N°.*$/, '').replace(/,.*$/, '').replace(/(\s[\d.,]+)+$/, '').trim();
+      filas.push({ inc: true, inst: inst, prod: nm || pm[1], mon: m.mon, saldo: m.v, rent: r ? +r[1].replace(',', '.') : 0 });
+    });
+    // Cartola de una cuenta: el saldo es el «saldo final» (en la misma línea o en la línea siguiente).
+    if (!filas.length && titulo) for (var i = 0; i < lineas.length; i++) {
+      if (!/saldo final/i.test(lineas[i])) continue;
+      var tras = lineas[i].slice(lineas[i].search(/saldo final/i)).match(MONTO_RE), sig = (lineas[i + 1] || '').match(MONTO_RE), mt = tras ? tras[0] : sig ? sig[sig.length - 1] : null;
+      if (!mt) continue;
+      var v = leerMonto(mt); titulo = titulo.trim();
+      filas.push({ inc: true, inst: inst, prod: titulo.charAt(0).toUpperCase() + titulo.slice(1), mon: v.mon, saldo: v.v, rent: 0 }); break;
+    }
+    var fecha = fechaM ? fechaM[1].replace(/\//g, '-') : '';
+    filas.forEach(function (x) { x.fecha = fecha; x.archivo = archivo; });
+    return { archivo: archivo, rut: rutM ? rutM[1] : '', fecha: fecha, inst: inst, filas: filas };
+  }
+  function cartHtml(a) {
+    if (cartPend && cartPend.de !== digitos(a.rut)) cartPend = null;
+    var g = cartDe(a.rut), h = '<div class="box" id="cartBox"><h3>Cartolas de cuentas e inversiones</h3>';
+    var subir = '<label class="btn ' + (g.length ? 'btn-g' : 'btn-p') + '" style="cursor:pointer">' + (g.length ? 'Subir más cartolas' : 'Subir cartolas (PDF)') + '<input type="file" id="cartFile" accept="application/pdf,.pdf" multiple hidden></label>';
+    if (cartPend) {
+      h += '<p class="bsub">Revise lo leído en ' + cartPend.archivos.length + (cartPend.archivos.length === 1 ? ' cartola' : ' cartolas') + ' y corrija lo que haga falta antes de cargarlo.</p>' +
+        cartPend.archivos.map(function (f) {
+          var otro = f.rut && digitos(f.rut) !== digitos(a.rut);
+          return otro ? '<div class="alert">' + esc(f.archivo) + ' es del RUT ' + esc(f.rut) + ', no de ' + esc(a.rut) + ': no se carga.</div>' :
+            !f.rut ? '<div class="alert">' + esc(f.archivo) + ': no se encontró el RUT; confirme que la cartola es de ' + esc(a.n) + '.</div>' :
+            !f.n ? '<div class="alert">' + esc(f.archivo) + ': no se reconocieron saldos; agréguelos a mano.</div>' : '';
+        }).join('') +
+        '<div class="tw"><table class="t cmf-t"><tr><th>Usar</th><th>Institución</th><th>Producto</th><th>Moneda</th><th class="n">Saldo</th><th class="n">Rent. 12m %</th><th></th></tr>' + cartPend.filas.map(function (x, i) {
+          return '<tr><td><input type="checkbox" data-ct="' + i + '" data-k="inc"' + (x.inc ? ' checked' : '') + ' aria-label="Usar fila"></td>' +
+            '<td><input class="fld" data-ct="' + i + '" data-k="inst" value="' + esc(x.inst) + '"></td><td><input class="fld" data-ct="' + i + '" data-k="prod" value="' + esc(x.prod) + '"></td>' +
+            '<td><select class="fld" data-ct="' + i + '" data-k="mon" style="min-width:80px"><option' + (x.mon === 'CLP' ? ' selected' : '') + '>CLP</option><option' + (x.mon === 'USD' ? ' selected' : '') + '>USD</option></select></td>' +
+            '<td class="n"><input class="fld num" data-ct="' + i + '" data-k="saldo" value="' + nf(x.saldo, x.mon === 'USD' ? 2 : 0) + '" inputmode="decimal"></td>' +
+            '<td class="n"><input class="fld num" data-ct="' + i + '" data-k="rent" value="' + nf(x.rent || 0, 1) + '" inputmode="decimal" style="min-width:70px"></td>' +
+            '<td><button type="button" class="mini dang" data-cart="quitar-fila" data-i="' + i + '">Quitar</button></td></tr>';
+        }).join('') + '</table></div><button type="button" class="mini" data-cart="agregar">+ Agregar fila</button>' +
+        '<label class="lbl" style="display:flex;gap:10px;margin-top:16px;align-items:flex-start"><input type="checkbox" id="cartOk" style="margin-top:3px"> <span>' + esc(a.n) + ' me entregó estas cartolas y autoriza usarlas para consolidar su patrimonio.</span></label>' +
+        '<div class="acts" style="margin-top:14px;gap:12px"><button type="button" class="btn btn-p" data-cart="guardar">Cargar al cliente</button><button type="button" class="btn btn-g" data-cart="descartar">Descartar</button></div>';
+    } else if (g.length) {
+      h += '<p class="bsub">Los saldos de las cartolas se suman a los activos del cliente. Si una institución también está autorizada en Open Finance, se usa la cartola.</p>' +
+        '<div class="tw"><table class="t"><tr><th>Institución</th><th>Producto</th><th class="n">Saldo</th><th class="n">En pesos</th><th>Fecha</th><th>Archivo</th><th></th></tr>' + g.map(function (c) {
+          return c.filas.map(function (x, j) {
+            return '<tr><td>' + esc(c.inst) + '</td><td>' + esc(x.prod) + '</td><td class="n">' + (x.mon === 'USD' ? 'US$' + nf(x.saldo, 2) : clp(x.saldo)) + '</td><td class="n">' + clp(x.mon === 'USD' ? x.saldo * USD : x.saldo) + '</td><td>' + esc(x.fecha || c.fecha || '—') + '</td><td>' + esc(x.archivo || '') + '</td>' +
+              '<td>' + (j === 0 ? '<button type="button" class="mini dang" data-cart="quitar" data-inst="' + esc(c.inst) + '">Quitar ' + esc(c.inst) + '</button>' : '') + '</td></tr>';
+          }).join('');
+        }).join('') + '</table></div><div class="acts" style="margin-top:14px;gap:12px">' + subir + '</div>';
+    } else {
+      h += '<p class="bsub">Para instituciones sin Open Finance, o para respaldar los saldos, el cliente entrega las cartolas de sus cuentas e inversiones en PDF. Se leen en este navegador y no se envían a ningún servidor; puede subir varias a la vez.</p>' +
+        '<div class="acts" style="margin-top:12px;gap:12px">' + subir + '</div>';
+    }
+    return h + '<p class="bsub" id="cartEstado" style="margin-top:10px"></p></div>';
+  }
   /* Lo que el cliente autorizó: activos y pasivos de las instituciones con autorización vigente y dentro del alcance. */
   function ofResumen(rut, pj) {
     var cons = ofCons(rut).filter(vigente), act = [], pas = [];
@@ -1823,6 +1898,12 @@ table.t tr:last-child td { border-bottom: 0; }
       if (c.alcance.activos) d.a.forEach(function (x) { act.push({ inst: n, prod: x[0], mon: x[1], saldo: x[2], clp: x[1] === 'USD' ? x[2] * USD : x[2], rent: x[3], con: c.id }); });
       if (c.alcance.pasivos) d.p.forEach(function (x) { pas.push({ inst: n, prod: x[0], saldo: x[1], cuota: x[2], tasa: x[3], plazo: x[4], con: c.id }); });
     });
+    var cart = cartDe(rut);
+    if (cart.length) {
+      var enCart = {}; cart.forEach(function (c) { enCart[normInst(c.inst)] = 1; });
+      act = act.filter(function (x) { return !enCart[normInst(x.inst)]; });
+      cart.forEach(function (c) { c.filas.forEach(function (x) { act.push({ inst: c.inst, prod: x.prod, mon: x.mon, saldo: x.saldo, clp: x.mon === 'USD' ? x.saldo * USD : x.saldo, rent: x.rent, con: 'Cartola' + (x.fecha ? ' ' + x.fecha : ''), cart: true }); }); });
+    }
     var cmf = cmfDe(rut);
     if (cmf) {
       var dir = cmf.filas.filter(function (x) { return x.tipo === 'Directa'; }), enCmf = {};
@@ -1831,7 +1912,7 @@ table.t tr:last-child td { border-bottom: 0; }
       dir.forEach(function (x) { pas.push({ inst: x.inst, prod: 'Deuda directa · Informe CMF', saldo: x.total, cuota: 0, tasa: null, plazo: x.mora ? 'Morosa ' + clp(x.mora) : '—', con: 'CMF' + (cmf.fecha ? ' ' + cmf.fecha : '') }); });
     }
     var ta = act.reduce(function (t, x) { return t + x.clp; }, 0), tp = pas.reduce(function (t, x) { return t + x.saldo; }, 0);
-    return { cmf: cmf, cons: cons, act: act, pas: pas, activos: ta, pasivos: tp, neto: ta - tp, cuotas: pas.reduce(function (t, x) { return t + x.cuota; }, 0) };
+    return { cart: cart.length ? cart : null, cmf: cmf, cons: cons, act: act, pas: pas, activos: ta, pasivos: tp, neto: ta - tp, cuotas: pas.reduce(function (t, x) { return t + x.cuota; }, 0) };
   }
   function pjDe(rut) { var c = clientePorRut(rut), a = activo(); return c ? esPJ(c) : !!(a && digitos(a.rut) === digitos(rut) && a.pj); }
   function guardarCons(rut, lista) { var t = ofConsTodos(); t[digitos(rut)] = lista; store(OFC_KEY, t); }
@@ -1844,7 +1925,7 @@ table.t tr:last-child td { border-bottom: 0; }
     var libres = OF_INST.filter(function (i) { return !conAut[i.id]; });
     var est = { 'activo': 'p-ok', 'por vencer': 'p-warn', 'vencido': 'p-err', 'revocado': 'p-mute' };
     var html = '';
-    if (r.cons.length || r.cmf) {
+    if (r.cons.length || r.cmf || r.cart) {
       html += '<div class="kpis">' +
         '<div class="kpi d-hero"><span class="k">Patrimonio neto</span><span class="v">$' + nf(mm(r.neto), 1) + ' MM</span><span class="s">' + clp(r.neto) + '</span></div>' +
         '<div class="kpi"><span class="k">Activos</span><span class="v">$' + nf(mm(r.activos), 1) + ' MM</span><span class="s">' + r.act.length + ' productos</span></div>' +
@@ -1860,7 +1941,7 @@ table.t tr:last-child td { border-bottom: 0; }
       html += '<div class="box"><h3>Pasivos</h3><p class="bsub">Créditos, tarjetas y líneas informados por cada institución.</p><div class="tw"><table class="t"><tr><th>Institución</th><th>Producto</th><th class="n">Saldo adeudado</th><th class="n">Cuota mensual</th><th class="n">Tasa anual</th><th>Plazo restante</th><th>Autorización</th></tr>' +
         (r.pas.length ? r.pas.map(function (x) { return '<tr><td>' + esc(x.inst) + '</td><td>' + esc(x.prod) + '</td><td class="n">' + clp(x.saldo) + '</td><td class="n">' + (x.cuota ? clp(x.cuota) : '—') + '</td><td class="n">' + (x.tasa == null ? '—' : nf(x.tasa, 1) + '%') + '</td><td>' + esc(x.plazo) + '</td><td>' + x.con + '</td></tr>'; }).join('') : '<tr><td colspan="7" class="empty">Sin pasivos o no se autorizó consultarlos.</td></tr>') + '</table></div></div>';
     }
-    html += cmfHtml(a);
+    html += cartHtml(a) + cmfHtml(a);
     // Autorizaciones del cliente
     html += '<div class="box"><h3>Autorizaciones de ' + esc(a.n) + '</h3><p class="bsub">Finalidad: ' + OF_FINALIDAD + '. El cliente autoriza en cada institución, sin entregar sus claves, y puede revocar cuando quiera.</p>' +
       (todos.length ? '<div class="tw"><table class="t"><tr><th>Autorización</th><th>Institución</th><th>Datos</th><th>Vigente hasta</th><th>Estado</th><th></th></tr>' + todos.slice().reverse().map(function (c) {
@@ -1927,6 +2008,47 @@ table.t tr:last-child td { border-bottom: 0; }
       cmfPend = null; toast('Informe de Deudas CMF cargado para ' + a.n); renderOf(); renderActivo();
     }
   });
+  $('ofCuerpo').addEventListener('change', async function (e) {
+    if (e.target.id !== 'cartFile' || !e.target.files.length) return;
+    var a = activo(); if (!a) return;
+    var files = [].slice.call(e.target.files), pend = { de: digitos(a.rut), archivos: [], filas: [] };
+    $('cartEstado').textContent = 'Leyendo ' + files.length + (files.length === 1 ? ' cartola…' : ' cartolas…');
+    for (var i = 0; i < files.length; i++) {
+      var f = files[i];
+      if (!/\.pdf$/i.test(f.name) && f.type !== 'application/pdf') { pend.archivos.push({ archivo: f.name, rut: '', n: 0 }); continue; }
+      try {
+        var r = analizarCartola(await leerPdfTexto(f), f.name), otro = r.rut && digitos(r.rut) !== digitos(a.rut);
+        pend.archivos.push({ archivo: f.name, rut: r.rut, n: r.filas.length });
+        if (!otro) pend.filas = pend.filas.concat(r.filas);
+      } catch (err) { pend.archivos.push({ archivo: f.name + ' (no se pudo leer: ' + (err && err.message || err) + ')', rut: '', n: 0 }); }
+    }
+    cartPend = pend; renderOf(); $('cartBox').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+  $('ofCuerpo').addEventListener('input', function (e) {
+    var t = e.target; if (t.dataset.ct === undefined || !cartPend) return;
+    var x = cartPend.filas[+t.dataset.ct], k = t.dataset.k;
+    x[k] = k === 'inc' ? t.checked : (k === 'saldo' || k === 'rent') ? numTxt(t.value) : t.value;
+  });
+  $('ofCuerpo').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-cart]'); if (!b) return;
+    var a = activo(); if (!a) return;
+    var acc = b.dataset.cart;
+    if (acc === 'agregar') { cartPend.filas.push({ inc: true, inst: '', prod: '', mon: 'CLP', saldo: 0, rent: 0, fecha: '', archivo: 'Ingresado a mano' }); renderOf(); return; }
+    if (acc === 'quitar-fila') { cartPend.filas.splice(+b.dataset.i, 1); renderOf(); return; }
+    if (acc === 'descartar') { cartPend = null; renderOf(); return; }
+    if (acc === 'quitar') { guardarCart(a.rut, cartDe(a.rut).filter(function (c) { return c.inst !== b.dataset.inst; })); toast('Cartolas de ' + b.dataset.inst + ' quitadas'); renderOf(); renderActivo(); return; }
+    if (acc === 'guardar') {
+      if (!$('cartOk').checked) { toast('Confirme que el cliente entregó las cartolas y autoriza usarlas'); return; }
+      var filas = cartPend.filas.filter(function (x) { return x.inc && String(x.inst).trim() && String(x.prod).trim() && x.saldo > 0; });
+      if (!filas.length) { toast('No hay saldos para cargar'); return; }
+      var porInst = {};
+      filas.forEach(function (x) { var k = String(x.inst).trim(); (porInst[k] = porInst[k] || []).push({ prod: String(x.prod).trim(), mon: x.mon, saldo: x.saldo, rent: x.rent || 0, fecha: x.fecha || '', archivo: x.archivo || '' }); });
+      var nuevas = Object.keys(porInst), lista = cartDe(a.rut).filter(function (c) { return nuevas.indexOf(c.inst) < 0; });
+      nuevas.forEach(function (k) { lista.push({ inst: k, cargado: new Date().toISOString(), fecha: porInst[k][0].fecha, filas: porInst[k] }); });
+      guardarCart(a.rut, lista); cartPend = null;
+      toast(filas.length + (filas.length === 1 ? ' saldo cargado' : ' saldos cargados') + ' para ' + a.n); renderOf(); renderActivo();
+    }
+  });
   $('ofCuerpo').addEventListener('mousemove', function (e) { tip(e); });
   $('ofCuerpo').addEventListener('mouseleave', function () { $('dTip').hidden = true; });
   $('ofCuerpo').addEventListener('focusin', function (e) { tip(e); });
@@ -1969,16 +2091,16 @@ table.t tr:last-child td { border-bottom: 0; }
   /* Open Finance en Wealth 360: los activos que el cliente autorizó a consultar reemplazan los saldos «Open Finance» de ejemplo. */
   var digitos = function (r) { return String(r || '').replace(/[^0-9kK]/g, '').toUpperCase(); };
   var fechaCl = function (f) { return f ? String(f).slice(0, 10).split('-').reverse().join('-') : ''; };
-  var CLASE_OF = function (prod) { return /Fondo mutuo/.test(prod) ? 'RFL' : 'RFC'; };
+  var CLASE_OF = function (prod) { return /acci|etf|renta variable/i.test(prod) ? 'RV' : /fondo mutuo|fondo de inversi|bono|apv/i.test(prod) ? 'RFL' : 'RFC'; };
   function wClientes() {
     var lista = W360.map(function (c) { return Object.assign({}, c, { pos: c.pos.filter(function (x) { return x[2] !== 'Open Finance'; }) }); });
     var perfilDe = function (k) { var onb = clients().filter(function (c) { return digitos(c.rut) === k; })[0]; return onb && OBJ[onb.perfil] ? onb.perfil : null; };
     var a = activo();
     if (a && !lista.some(function (c) { return digitos(c.rut) === digitos(a.rut); })) lista.push({ n: a.n, rut: a.rut, perfil: perfilDe(digitos(a.rut)), pj: !!a.pj, pos: [] });
     lista.forEach(function (c) {
-      var r = ofResumen(c.rut, c.pj); if (!r.cons.length) return;
+      var r = ofResumen(c.rut, c.pj); if (!r.cons.length && !r.cmf && !r.cart) return;
       c.live = true; c.pasivos = r.pasivos;
-      r.act.forEach(function (x) { c.pos.push([x.prod, x.inst, 'Open Finance', CLASE_OF(x.prod), x.mon, x.saldo, x.rent, '', x.con]); });
+      r.act.forEach(function (x) { c.pos.push([x.prod, x.inst, x.cart ? 'Declarado' : 'Open Finance', CLASE_OF(x.prod), x.mon, x.saldo, x.rent, '', x.con]); });
     });
     return lista;
   }
@@ -2011,7 +2133,7 @@ table.t tr:last-child td { border-bottom: 0; }
   function htmlOf(c) {
     if (!c) return '<p><b>Sin cliente en curso.</b> Busque un RUT en Clientes para autorizar Open Finance.</p><button type="button" class="btn btn-p" data-act-ir="buscar">Buscar cliente</button>';
     var r = ofResumen(c.rut, c.pj);
-    if (!r.cons.length && !r.cmf) return '<p><b>' + esc(c.n) + ': sin autorización de Open Finance.</b> Sus cuentas en otras instituciones no se incluyen hasta que el cliente autorice consultarlas.</p><button type="button" class="btn btn-p" data-act-ir="ofapp">Autorizar en Open Finance</button>';
+    if (!r.cons.length && !r.cmf && !r.cart) return '<p><b>' + esc(c.n) + ': sin autorización de Open Finance.</b> Sus cuentas en otras instituciones no se incluyen hasta que el cliente autorice consultarlas.</p><button type="button" class="btn btn-p" data-act-ir="ofapp">Autorizar en Open Finance</button>';
     var bruto = (c.pos || []).reduce(function (t, q) { return t + (q[4] === 'USD' ? q[5] * USD : q[5]); }, 0);
     return '<p><b>Open Finance:</b> ' + r.cons.length + (r.cons.length === 1 ? ' institución autorizada' : ' instituciones autorizadas') + ' aportan activos por $' + nf(mm(r.activos), 1) + ' MM e informan pasivos por $' + nf(mm(r.pasivos), 1) + ' MM' + (r.cmf ? ' (incluye el Informe de Deudas CMF' + (r.cmf.fecha ? ' al ' + r.cmf.fecha : '') + ')' : '') + '. <b>Patrimonio neto total: $' + nf(mm(bruto - r.pasivos), 1) + ' MM</b> (patrimonio total menos pasivos).</p><button type="button" class="btn btn-g" data-act-ir="ofapp">Ver activos y pasivos</button>';
   }
