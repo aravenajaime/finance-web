@@ -172,6 +172,7 @@ header.top { grid-column: 1 / -1; display: flex; align-items: center; justify-co
 #mBen input.fld { width: 100%; background: var(--field); border: 1.5px solid var(--line); border-radius: 10px; padding: 8px 10px; color: var(--fg); font: inherit; font-size: 14px; }
 #mBen input.num { text-align: right; max-width: 90px; }
 .pie { max-width: 1180px; margin: 8px auto 0; padding: 22px max(16px, env(safe-area-inset-right, 0px)) calc(28px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); border-top: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; gap: 12px 20px; flex-wrap: wrap; font-size: 13px; color: var(--faint); }
+.of-frame { width: 100%; height: max(680px, calc(100vh - 230px)); border: 1px solid var(--line); border-radius: 16px; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.05); }
 .cli-activo { max-width: 1180px; margin: 12px auto 0; padding: 0 max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px)); }
 .cli-activo > div { display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap; border: 1px solid var(--line); border-left: 4px solid var(--blue); border-radius: 12px; padding: 10px 14px; background: var(--bg-2); font-size: 14px; }
 .cli-activo .vacio { border-left-color: var(--line); color: var(--muted); }
@@ -608,11 +609,17 @@ table.t tr:last-child td { border-bottom: 0; }
 
 <!-- Open Finance -->
 <section class="view mod" id="v-of" data-title="Open Finance">
-  <div class="mod-head"><div><p class="eyebrow">Línea Open Finance</p><h2>Integración financiera con consentimiento</h2><p class="sub">El cliente autoriza qué datos compartir, con qué finalidad y por cuánto tiempo. TO BE se conecta por APIs con las instituciones, normaliza la información y la entrega como servicios de información financiera.</p></div><a class="btn btn-p" href="https://open-finance.aravenajaime69.workers.dev" target="_blank" rel="noopener">Abrir demo Open Finance ↗</a></div>
+  <div class="mod-head"><div><p class="eyebrow">Línea Open Finance</p><h2>Integración financiera con consentimiento</h2><p class="sub">El cliente autoriza qué datos compartir, con qué finalidad y por cuánto tiempo. TO BE se conecta por APIs con las instituciones, normaliza la información y la entrega como servicios de información financiera.</p></div><button type="button" class="btn btn-p" data-act-ir="ofapp">Consentimientos y cuentas →</button></div>
   <div class="box of-link" id="ofCli"></div>
   <div class="kpis" id="ofKpis"></div>
   <div class="gen-pick" id="ofCaps"></div>
   <div class="box"><h3>Servicios de información</h3><p class="bsub">Lo que la línea Open Finance entrega a las otras líneas y a los clientes.</p><div class="tw"><table class="t" id="ofSvc"></table></div></div>
+</section>
+
+<!-- Open Finance integrado: la demo de la línea dentro del portal -->
+<section class="view mod" id="v-ofapp" data-title="Consentimientos y cuentas">
+  <div class="mod-head"><div><p class="eyebrow">Línea Open Finance</p><h2>Consentimientos y cuentas</h2><p class="sub" id="ofAppSub">Autorizaciones, conexiones con bancos, movimientos, conciliación y auditoría, dentro del portal.</p></div><a class="btn btn-g" id="ofAppNueva" href="#" target="_blank" rel="noopener">Abrir en pestaña nueva ↗</a></div>
+  <iframe id="ofFrame" class="of-frame" title="Open Finance · TO BE Finance" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>
 </section>
 
 <!-- Wealth 360 -->
@@ -1620,11 +1627,10 @@ table.t tr:last-child td { border-bottom: 0; }
   }
   function renderOfLink(c) { $('wOf').innerHTML = htmlOf(c, true); }
   document.addEventListener('click', function (e) {
-    var ir = e.target.closest('[data-act-ir]'); if (ir) { show(ir.dataset.actIr === 'w360' ? 'v-w360' : 'v-cli'); return; }
+    var ir = e.target.closest('[data-act-ir]'); if (ir) { show(ir.dataset.actIr === 'w360' ? 'v-w360' : ir.dataset.actIr === 'ofapp' ? 'v-ofapp' : 'v-cli'); return; }
     var b = e.target.closest('[data-of]'); if (!b) return;
     if (b.dataset.of === 'desconectar') { var recs = ofRecs(); delete recs[digitos(b.dataset.rut)]; store(OF_KEY, recs); toast('Open Finance desconectado para este cliente'); renderActivo(); var v = document.querySelector('.view.on'); if (v && RENDER[v.id]) RENDER[v.id](); return; }
-    var w = window.open(OF_ORIGIN + '/?compartir=wealth360&para=' + encodeURIComponent(location.origin) + '&rut=' + encodeURIComponent(b.dataset.rut || '') + '&nombre=' + encodeURIComponent(b.dataset.nombre || ''), 'tobe-open-finance', 'width=1000,height=780');
-    if (!w) toast('El navegador bloqueó la ventana de Open Finance: permita ventanas emergentes para este sitio.');
+    abrirOfApp('?embebido=1&compartir=wealth360&para=' + encodeURIComponent(location.origin) + '&rut=' + encodeURIComponent(b.dataset.rut || '') + '&nombre=' + encodeURIComponent(b.dataset.nombre || '') + '#/compartir');
   });
   window.addEventListener('message', function (e) {
     if (e.origin !== OF_ORIGIN || !e.data || typeof e.data !== 'object') return;
@@ -1637,6 +1643,18 @@ table.t tr:last-child td { border-bottom: 0; }
     toast('Posición recibida desde Open Finance: ' + p.cuentas.length + ' cuentas');
     if ($('v-w360').classList.contains('on')) renderW360(); else show('v-w360');
   });
+
+  /* Open Finance integrado: la demo de la línea en un iframe. «Conectar» la abre en la pantalla de consentimiento del cliente. */
+  function abrirOfApp(ruta) {
+    $('ofFrame').src = OF_ORIGIN + '/' + ruta;
+    $('ofAppNueva').href = OF_ORIGIN + '/';
+    show('v-ofapp');
+  }
+  function renderOfApp() {
+    if (!$('ofFrame').getAttribute('src')) { $('ofFrame').src = OF_ORIGIN + '/?embebido=1#/inicio'; $('ofAppNueva').href = OF_ORIGIN + '/'; }
+    var a = activo();
+    $('ofAppSub').textContent = 'Autorizaciones, conexiones con bancos, movimientos, conciliación y auditoría, dentro del portal.' + (a ? ' Para compartir las cuentas de ' + a.n + ' con Wealth 360, use «Conectar con Open Finance» en Resumen o en Wealth 360.' : '');
+  }
 
   function renderW360() {
     var W = wClientes(), a = activo();
@@ -1677,16 +1695,16 @@ table.t tr:last-child td { border-bottom: 0; }
   $('wCli').addEventListener('click', function (e) { var b = e.target.closest('button[data-w]'); if (!b) return; wSel = +b.dataset.w; var c = wClientes()[wSel]; store(ACT_KEY, { rut: c.rut, n: c.n, pj: !!c.pj }); renderActivo(); renderW360(); });
 
   /* ---------- Navegación entre módulos ---------- */
-  var VIEWS = [['v-onb', 'Onboarding', 'M5 12.5l4.5 4.5L19 7.5'], ['v-mkt', 'Riesgo de mercado', 'M4 20V4M4 20h16M7 15l4-4 3 3 5-6'], ['v-cred', 'Riesgo de crédito', 'M3 7h18v12H3zM3 11h18M7 15h4'], ['v-rep', 'Reportes', 'M6 3h8l4 4v14H6zM9 12h6M9 16h6'], ['v-comp', 'Compliance', 'M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3zM8.5 12l2.5 2.5 4.5-5'], ['v-aml', 'AML', 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4'], ['v-reg', 'Regulatorio', 'M4 5h16v15H4zM4 9h16M8 3v4M16 3v4'], ['v-gen', 'Información regulatoria', 'M6 3h8l4 4v14H6zM14 3v4h4M12 11v6M9 14l3 3 3-3'], ['v-onbj', 'Onboarding persona jurídica', ''], ['v-cli', 'Buscar cliente', ''], ['v-kyc', 'Reglas KYC/AML', ''], ['v-of', 'Open Finance', ''], ['v-w360', 'Wealth 360', '']];
-  var RENDER = { 'v-mkt': renderMkt, 'v-cred': renderCred, 'v-rep': renderRep, 'v-comp': renderComp, 'v-aml': renderAml, 'v-reg': renderReg, 'v-gen': renderGen, 'v-kyc': renderKyc, 'v-cli': renderCli, 'v-of': renderOf, 'v-w360': renderW360 };
+  var VIEWS = [['v-onb', 'Onboarding', 'M5 12.5l4.5 4.5L19 7.5'], ['v-mkt', 'Riesgo de mercado', 'M4 20V4M4 20h16M7 15l4-4 3 3 5-6'], ['v-cred', 'Riesgo de crédito', 'M3 7h18v12H3zM3 11h18M7 15h4'], ['v-rep', 'Reportes', 'M6 3h8l4 4v14H6zM9 12h6M9 16h6'], ['v-comp', 'Compliance', 'M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3zM8.5 12l2.5 2.5 4.5-5'], ['v-aml', 'AML', 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4'], ['v-reg', 'Regulatorio', 'M4 5h16v15H4zM4 9h16M8 3v4M16 3v4'], ['v-gen', 'Información regulatoria', 'M6 3h8l4 4v14H6zM14 3v4h4M12 11v6M9 14l3 3 3-3'], ['v-onbj', 'Onboarding persona jurídica', ''], ['v-cli', 'Buscar cliente', ''], ['v-kyc', 'Reglas KYC/AML', ''], ['v-of', 'Open Finance', ''], ['v-w360', 'Wealth 360', ''], ['v-ofapp', 'Consentimientos y cuentas', '']];
+  var RENDER = { 'v-mkt': renderMkt, 'v-cred': renderCred, 'v-rep': renderRep, 'v-comp': renderComp, 'v-aml': renderAml, 'v-reg': renderReg, 'v-gen': renderGen, 'v-kyc': renderKyc, 'v-cli': renderCli, 'v-of': renderOf, 'v-ofapp': renderOfApp, 'v-w360': renderW360 };
   /* Las tres líneas de TO BE Finance: Clientes (búsqueda, onboarding, reglas KYC/AML y AML), Open Finance y Wealth 360; aparte, los módulos de soporte. */
   var GROUPS = [
     { t: 'Clientes', ic: 'M9 8a3.2 3.2 0 1 0 0 .1M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 5.2a3 3 0 0 1 0 5.6M18 14.4c1.8.8 3 2.6 3 4.6', v: ['v-cli', 'v-onb', 'v-onbj', 'v-kyc', 'v-aml'] },
-    { t: 'Open Finance', ic: 'M8 7l-5 5 5 5M16 7l5 5-5 5M13 5l-2 14', v: ['v-of'] },
+    { t: 'Open Finance', ic: 'M8 7l-5 5 5 5M16 7l5 5-5 5M13 5l-2 14', v: ['v-of', 'v-ofapp'] },
     { t: 'Wealth 360', ic: 'M12 3a9 9 0 1 0 9 9h-9zM15 3.5A9 9 0 0 1 20.5 9H15z', v: ['v-w360'] },
     { t: 'Soporte', ic: 'M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3zM8.5 12l2.5 2.5 4.5-5', v: ['v-mkt', 'v-cred', 'v-comp', 'v-reg', 'v-gen', 'v-rep'] }
   ];
-  var VNAME = {}; VIEWS.forEach(function (v) { VNAME[v[0]] = v[1]; }); VNAME['v-onb'] = 'Onboarding persona natural'; VNAME['v-aml'] = 'Monitoreo AML';
+  var VNAME = {}; VIEWS.forEach(function (v) { VNAME[v[0]] = v[1]; }); VNAME['v-onb'] = 'Onboarding persona natural'; VNAME['v-aml'] = 'Monitoreo AML'; VNAME['v-of'] = 'Resumen';
   var svgI = function (d) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="' + d + '"/></svg>'; };
   $('modnav').innerHTML = '<ul>' + GROUPS.map(function (g, gi) {
     if (g.v.length === 1) return '<li><button type="button" class="grp" data-v="' + g.v[0] + '" data-g="' + gi + '">' + svgI(g.ic) + g.t + '</button></li>';
