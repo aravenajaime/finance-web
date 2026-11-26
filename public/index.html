@@ -1333,10 +1333,10 @@ table.t tr:last-child td { border-bottom: 0; }
     tipoSoc: ['SpA', 'Sociedad anónima', 'Sociedad de responsabilidad limitada', 'EIRL', 'Fundación o corporación'], pais: ['Chile', 'Otro']
   };
   // [campo, etiqueta, tipo de control u opciones]
-  var CAMPOS_PN = [['email', 'Correo', 'email'], ['celular', 'Celular', 'tel'], ['direccion', 'Dirección', 'text'], ['comuna', 'Comuna', 'text'], ['region', 'Región', OPC.region],
+  var CAMPOS_PN = [['n', 'Nombre completo', 'text'], ['email', 'Correo', 'email'], ['celular', 'Celular', 'tel'], ['direccion', 'Dirección', 'text'], ['comuna', 'Comuna', 'text'], ['region', 'Región', OPC.region],
     ['ocupacion', 'Ocupación', OPC.ocupacion], ['nac', 'Nacionalidad', OPC.nac], ['perfil', 'Perfil de inversionista', OPC.perfil], ['pep', 'Persona Expuesta Políticamente', OPC.sino],
     ['fatca', 'Residente tributario EE. UU. (FATCA)', OPC.sino], ['crs', 'Otra residencia tributaria (CRS)', OPC.sino], ['monto', 'Monto estimado', OPC.montoPN], ['origen', 'Origen de los fondos', OPC.origenPN], ['proposito', 'Propósito de la cuenta', OPC.propPN]];
-  var CAMPOS_PJ = [['giro', 'Giro', 'text'], ['tipoSoc', 'Tipo de sociedad', OPC.tipoSoc], ['pais', 'País de constitución', OPC.pais], ['perfil', 'Perfil de inversionista', OPC.perfil],
+  var CAMPOS_PJ = [['n', 'Razón social', 'text'], ['giro', 'Giro', 'text'], ['tipoSoc', 'Tipo de sociedad', OPC.tipoSoc], ['pais', 'País de constitución', OPC.pais], ['perfil', 'Perfil de inversionista', OPC.perfil],
     ['monto', 'Monto estimado', OPC.montoPJ], ['origen', 'Origen de los fondos', OPC.origenPJ], ['proposito', 'Propósito de la cuenta', OPC.propPJ], ['rep', 'Representante legal', 'text'], ['repRut', 'RUN del representante', 'text']];
   var mant = null, mBen = [];
   var normal = function (s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); };
@@ -1377,7 +1377,7 @@ table.t tr:last-child td { border-bottom: 0; }
   function abrirMant(c) {
     mant = JSON.parse(JSON.stringify(c)); var pj = esPJ(c), campos = pj ? CAMPOS_PJ : CAMPOS_PN, r = score(c);
     mBen = (c.ben || []).map(function (b) { return Object.assign({}, b); });
-    $('cliTab').innerHTML = '<div class="mod-head" style="margin-bottom:4px"><div><h3>Mantener datos · ' + esc(c.n) + '</h3><p class="bsub" style="margin:0">RUT ' + esc(c.rut) + ' · riesgo actual ' + r.lvl.toLowerCase() + ' · ' + r.dec.toLowerCase() + '. El nombre y el RUT no se modifican aquí.</p></div></div>' +
+    $('cliTab').innerHTML = '<div class="mod-head" style="margin-bottom:4px"><div><h3>Mantener datos · ' + esc(c.n) + '</h3><p class="bsub" style="margin:0">RUT ' + esc(c.rut) + ' · riesgo actual ' + r.lvl.toLowerCase() + ' · ' + r.dec.toLowerCase() + '. El RUT no se modifica.</p></div></div>' +
       '<div class="grid">' + campos.map(function (f) { return control(f, c[f[0]]); }).join('') +
       (pj ? '<div class="f full"><label class="lbl"><input type="checkbox" id="m_facultades"' + (c.facultades ? ' checked' : '') + '> Facultades del representante verificadas</label></div>' : '') + '</div>' +
       (pj ? '<h3 style="margin-top:22px">Beneficiarios finales</h3><div class="tw"><table class="t" id="mBen"></table></div><button type="button" class="mini" id="mAddBen">+ Agregar beneficiario</button>' : '') +
@@ -1452,7 +1452,9 @@ table.t tr:last-child td { border-bottom: 0; }
   function guardarMant() {
     var c = mant, pj = esPJ(c), campos = pj ? CAMPOS_PJ : CAMPOS_PN, antes = score(c), nuevo = JSON.parse(JSON.stringify(c)), cambios = [], err = '';
     campos.forEach(function (f) { var v = $('m_' + f[0]).value.trim(); if (String(c[f[0]] || '') !== v) { cambios.push(f[1] + ': ' + (c[f[0]] || '—') + ' → ' + (v || '—')); nuevo[f[0]] = v; } });
-    if (!pj && nuevo.email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(nuevo.email)) err = 'El correo no es válido.';
+    nuevo.n = String(nuevo.n || '').replace(/\s+/g, ' ').trim();
+    if (nuevo.n.length < 3) err = pj ? 'Ingrese la razón social.' : 'Ingrese el nombre completo.';
+    else if (!pj && nuevo.email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(nuevo.email)) err = 'El correo no es válido.';
     if (pj) {
       if (nuevo.repRut && !rutOk(nuevo.repRut)) err = 'El RUN del representante no es válido.'; else if (nuevo.repRut) nuevo.repRut = rutFmt(nuevo.repRut);
       var fac = $('m_facultades').checked; if (!!c.facultades !== fac) { cambios.push('Facultades: ' + (fac ? 'verificadas' : 'sin verificar')); nuevo.facultades = fac; }
