@@ -1757,7 +1757,9 @@ table.t tr:last-child td { border-bottom: 0; }
     var ir = e.target.closest('[data-act-ir]'); if (ir) { var dest = ir.dataset.actIr; if (dest === 'ficha') { var af = activo(), cf = af && clientePorRut(af.rut); show('v-cli'); if (cf) abrirCliente(cf, 'datos'); return; } show(dest === 'w360' ? 'v-w360' : dest === 'ofapp' ? 'v-ofapp' : dest === 'dash' ? 'v-dash' : 'v-cli'); return; }
     var b = e.target.closest('[data-of]'); if (!b) return;
     if (b.dataset.of === 'desconectar') { var recs = ofRecs(); delete recs[digitos(b.dataset.rut)]; store(OF_KEY, recs); toast('Open Finance desconectado para este cliente'); renderActivo(); var v = document.querySelector('.view.on'); if (v && RENDER[v.id]) RENDER[v.id](); return; }
-    abrirOfApp('?embebido=1&compartir=wealth360&para=' + encodeURIComponent(location.origin) + '&rut=' + encodeURIComponent(b.dataset.rut || '') + '&nombre=' + encodeURIComponent(b.dataset.nombre || '') + '#/compartir');
+    var cc = clientePorRut(b.dataset.rut), q = new URLSearchParams({ embebido: '1', compartir: 'wealth360', para: location.origin, rut: b.dataset.rut || '', nombre: b.dataset.nombre || '', tipo: cc && esPJ(cc) ? 'empresa' : 'persona' });
+    if (cc && esPJ(cc)) { q.set('rep', cc.rep || ''); q.set('repRut', cc.repRut || ''); q.set('fac', cc.facultades ? '1' : '0'); }
+    abrirOfApp('?' + q.toString() + '#/compartir');
   });
   window.addEventListener('message', function (e) {
     if (e.origin !== OF_ORIGIN || !e.data || typeof e.data !== 'object') return;
