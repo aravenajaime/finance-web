@@ -172,6 +172,8 @@ header.top { grid-column: 1 / -1; display: flex; align-items: center; justify-co
 .cmf-t .fld { width: 100%; background: var(--field); border: 1.5px solid var(--line); border-radius: 10px; padding: 8px 10px; color: var(--fg); font: inherit; font-size: 14px; min-width: 110px; }
 .cmf-t .fld.num { text-align: right; }
 .cmf-t .fld:focus { outline: none; border-color: var(--cyan); }
+.docs { display: grid; gap: 18px; min-width: 0; }
+.docs .box { margin: 0; }
 #mBen input.fld { width: 100%; background: var(--field); border: 1.5px solid var(--line); border-radius: 10px; padding: 8px 10px; color: var(--fg); font: inherit; font-size: 14px; }
 #mBen input.num { text-align: right; max-width: 90px; }
 .pie { max-width: 1180px; margin: 8px auto 0; padding: 22px max(16px, env(safe-area-inset-right, 0px)) calc(28px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); border-top: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; gap: 12px 20px; flex-wrap: wrap; font-size: 13px; color: var(--faint); }
@@ -1070,7 +1072,9 @@ table.t tr:last-child td { border-bottom: 0; }
     { id: 'AML-05', t: 'puntaje', a: 'Ambos', n: 'Origen de fondos no recurrente (herencia o venta de bienes)', p: 1, f: function (c) { return /Herencia|Venta de bienes/.test(c.origen || ''); } },
     { id: 'AML-06', t: 'puntaje', a: 'PN', n: 'Nacionalidad extranjera', p: 1, f: function (c) { return !esPJ(c) && c.nac && c.nac !== 'Chilena'; } },
     { id: 'AML-07', t: 'puntaje', a: 'PJ', n: 'Sociedad constituida fuera de Chile', p: 2, f: function (c) { return esPJ(c) && c.pais && c.pais !== 'Chile'; } },
-    { id: 'AML-08', t: 'puntaje', a: 'PJ', n: 'Estructura con más de 3 beneficiarios finales', p: 1, f: function (c) { return bens(c).length > 3; } }
+    { id: 'AML-08', t: 'puntaje', a: 'PJ', n: 'Estructura con más de 3 beneficiarios finales', p: 1, f: function (c) { return bens(c).length > 3; } },
+    { id: 'AML-09', t: 'puntaje', a: 'Ambos', n: 'Monto declarado mayor a 3 veces la renta anual informada al SII (carpeta tributaria)', p: 2, f: function (c) { var t = ctDe(c.rut), r = t && rentaF22(t.d.f22[0]); return !!t && montoMin(c.monto) > 3 * (r || 0); } },
+    { id: 'AML-10', t: 'puntaje', a: 'Ambos', n: 'Sin declaración de renta en los últimos 2 años tributarios (carpeta tributaria)', p: 1, f: function (c) { var t = ctDe(c.rut); if (!t) return false; var a = new Date().getFullYear(); return !t.d.f22.some(function (f) { return f.at >= a - 1; }); } }
   ];
   function score(c) {
     var f = [], s = 0, bl = [];
@@ -1422,7 +1426,7 @@ table.t tr:last-child td { border-bottom: 0; }
 
   /* Ficha del cliente: Datos, Reglas KYC/AML, AML y Mantener. */
   var cliSel = '', cliPest = 'datos';
-  var PESTANAS = [['datos', 'Datos'], ['reglas', 'Reglas KYC/AML'], ['aml', 'AML'], ['mantener', 'Mantener']];
+  var PESTANAS = [['datos', 'Datos'], ['reglas', 'Reglas KYC/AML'], ['aml', 'AML'], ['mantener', 'Mantener'], ['documentos', 'Documentos y APIs']];
   function abrirCliente(c, pest) {
     cliSel = rutKey(c.rut); cliPest = pest || 'datos'; fijarActivo(c); renderFicha();
     $('cliMant').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -1437,7 +1441,7 @@ table.t tr:last-child td { border-bottom: 0; }
       '<div id="cliTab" class="ficha" role="tabpanel"></div>';
     if (cliPest === 'mantener') { abrirMant(c); return; }
     mant = null;
-    $('cliTab').innerHTML = cliPest === 'reglas' ? fichaReglas(c, r) : cliPest === 'aml' ? fichaAml(c, r) : fichaDatos(c);
+    $('cliTab').innerHTML = cliPest === 'reglas' ? fichaReglas(c, r) : cliPest === 'aml' ? fichaAml(c, r) : cliPest === 'documentos' ? fichaDocs(c) : fichaDatos(c);
   }
   var dd = function (k, v) { return '<dt>' + k + '</dt><dd>' + esc(v == null || v === '' ? '—' : v) + '</dd>'; };
   function fichaDatos(c) {
@@ -1634,9 +1638,20 @@ table.t tr:last-child td { border-bottom: 0; }
         '<div class="kpis" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div class="kpi"><span class="k">Activos</span><span class="v">$' + nf(mm(ofr.activos), 1) + ' MM</span></div><div class="kpi"><span class="k">Pasivos</span><span class="v">$' + nf(mm(ofr.pasivos), 1) + ' MM</span></div><div class="kpi"><span class="k">Patrimonio neto</span><span class="v">$' + nf(mm(ofr.neto), 1) + ' MM</span></div></div>' +
         '<div class="acts" style="margin-top:14px"><button type="button" class="btn btn-g" data-act-ir="ofapp">Ver activos y pasivos</button></div>'
       : '<p class="d-vacio" style="margin-bottom:14px">Sin autorización de Open Finance.</p><button type="button" class="btn btn-p" data-act-ir="ofapp">Autorizar en Open Finance</button>';
+    var ct = ctDe(a.rut), ctHtml;
+    if (ct) {
+      var rt = rentaF22(ct.d.f22[0]), carga = rt ? ofr.cuotas * 12 / rt * 100 : null;
+      ctHtml = '<p class="bsub">Generada el ' + esc(ct.d.generada || '—') + (ct.d.actividades[0] ? ' · ' + esc(ct.d.actividades[0].glosa.toLowerCase()) : '') + '</p>' +
+        '<div class="kpis" style="grid-template-columns:repeat(4,minmax(0,1fr))"><div class="kpi"><span class="k">Renta anual</span><span class="v">' + (rt ? '$' + nf(mm(rt), 1) + ' MM' : '—') + '</span><span class="s">F22 AT ' + (ct.d.f22[0] ? ct.d.f22[0].at : '—') + '</span></div>' +
+        '<div class="kpi ' + (carga != null && carga > 50 ? 'alert-k' : carga != null && carga > 30 ? 'warn-k' : '') + '"><span class="k">Carga financiera</span><span class="v">' + (carga != null ? nf(carga, 0) + '%' : '—') + '</span><span class="s">Cuotas de Open Finance sobre la renta</span></div>' +
+        '<div class="kpi"><span class="k">Bienes raíces</span><span class="v">$' + nf(mm(parteBienes(ct.d)), 1) + ' MM</span><span class="s">' + ct.d.bienes.length + ' roles · avalúo fiscal, su parte</span></div>' +
+        '<div class="kpi"><span class="k">Sociedades</span><span class="v">' + ct.d.sociedades.length + '</span><span class="s">' + (ct.d.sociedades.length ? esc(ct.d.sociedades.map(function (x) { return x.n + ' ' + nf(x.capital || 0, 0) + '%'; }).join(' · ')) : 'Sin participación') + '</span></div></div>' +
+        '<div class="acts" style="margin-top:14px"><button type="button" class="btn btn-g" data-act-ir="documentos">Ver carpeta tributaria</button></div>';
+    } else ctHtml = '<p class="d-vacio" style="margin-bottom:14px">Sin carpeta tributaria. Súbala para comparar la renta del cliente con el monto declarado y calcular su carga financiera.</p><button type="button" class="btn btn-p" data-act-ir="documentos">Subir carpeta tributaria</button>';
     var hist = c && c.historial ? c.historial.slice(0, 3) : [];
     html += '<div class="d-grid">' +
       '<div class="box"><h3>Open Finance</h3>' + ofHtml + '</div>' +
+      '<div class="box" style="grid-column:1/-1"><h3>Carpeta tributaria (SII)</h3>' + ctHtml + '</div>' +
       '<div class="box"><h3>Últimas mantenciones</h3>' + (hist.length ? '<div class="tw"><table class="t" style="min-width:0"><tr><th>Fecha</th><th>Cambios</th><th>Riesgo</th></tr>' + hist.map(function (x) { return '<tr><td>' + new Date(x.fecha).toLocaleDateString('es-CL') + '</td><td>' + esc(x.cambios.join(' · ')) + '</td><td>' + x.antes.lvl + (x.antes.lvl !== x.despues.lvl ? ' → <b>' + x.despues.lvl + '</b>' : '') + '</td></tr>'; }).join('') + '</table></div>' : '<p class="d-vacio">Sin mantenciones registradas.</p>') +
         '<div class="acts" style="margin-top:14px;gap:10px"><button type="button" class="btn btn-g" data-act-ir="ficha">Ver ficha</button><button type="button" class="btn btn-g" data-act-ir="w360">Ver en Wealth 360</button></div></div>' +
       '</div>';
@@ -1739,6 +1754,132 @@ table.t tr:last-child td { border-bottom: 0; }
   function guardarCmf(rut, v) { var t = store(CMF_KEY) || {}; if (v) t[digitos(rut)] = v; else delete t[digitos(rut)]; store(CMF_KEY, t); }
   var normInst = function (x) { return String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); };
   var montoTxt = function (t) { return +String(t).split(',')[0].replace(/[^\d]/g, '') || 0; };
+  /* Lee la Carpeta Tributaria del SII (texto del PDF por líneas): contribuyente, actividades, sociedades, bienes raíces, boletas, F29 y F22. */
+  function analizarCarpeta(L) {
+    var txt = L.join('\n'), uno = function (re) { var m = txt.match(re); return m ? m[1].trim() : ''; };
+    var mil = function (t) { return t == null ? null : +String(t).replace(/\./g, '').replace(',', '.'); };
+    var r = {
+      tipo: (uno(/^(CARPETA TRIBUTARIA[^\n]*)/m) + ' ' + uno(/^(PARA SOLICITAR[^\n]*)/m)).trim(),
+      nombre: uno(/Nombre del Emisor:\s*([^\n]+)/), rut: uno(/RUT del Emisor:\s*([\dkK.\-]+)/), generada: uno(/Fecha de generaci[oó]n de la Carpeta:\s*([^\n]+)/),
+      inicio: uno(/Fecha de Inicio de Actividades:\s*([^\n]+)/), categoria: uno(/Categor[ií]a Tributaria:\s*([^\n]+)/),
+      domicilio: uno(/Domicilio:\s*([^\n]+)/).replace(/\s+,/g, ','),
+      actividades: [], representantes: [], socios: [], sociedades: [], bienes: [], honorarios: [], f29: { periodos: 0, declarados: 0, formularios: [] }, f22: []
+    };
+    var sec = '', b = null, f29p = null;
+    L.forEach(function (l, i) {
+      var m;
+      if ((m = l.match(/^(\d{6})\s+(.+?)\s+(Primera|Segunda)\s+Categor[ií]a\s+(\d{2}\/\d{2}\/\d{4})$/))) r.actividades.push({ cod: m[1], glosa: m[2], cat: m[3] + ' categoría', desde: m[4] });
+      if (/Representante\(s\) Legal/i.test(l)) sec = 'representantes'; else if (/Conformaci[oó]n de la sociedad/i.test(l)) sec = 'socios'; else if (/Participaci[oó]n en sociedades/i.test(l)) sec = 'sociedades';
+      else if (/Propiedades y Bienes Ra[ií]ces/i.test(l)) sec = 'bienes'; else if (/Boletas de Honorarios electr[oó]nicas emitidas/i.test(l)) sec = 'honorarios';
+      else if (/Boleta de prestaci[oó]n de servicios de terceros/i.test(l)) sec = 'terceros'; else if (/Formulario 29/i.test(l)) sec = 'f29';
+      if ((sec === 'representantes' || sec === 'socios' || sec === 'sociedades') && (m = l.match(/([A-ZÁÉÍÓÚÑ0-9][A-ZÁÉÍÓÚÑ0-9 .,&'\-]*?)\s+(\d{1,2}\.?\d{3}\.?\d{3}-[\dkK])\s+(\d{2}\/\d{2}\/\d{4})(?:\s+(\d+(?:,\d+)?)%\s+(\d+(?:,\d+)?)%)?(?:\s+(.+))?$/)))
+        r[sec].push({ n: m[1].trim(), rut: m[2], desde: m[3], capital: m[4] ? mil(m[4]) : null, utilidades: m[5] ? mil(m[5]) : null, forma: m[6] || '' });
+      if (sec === 'bienes') {
+        if ((m = l.match(/^(.+?)\s+(\d{5}-\d{5})\s+(.+)$/))) {
+          var d = m[3].match(/^(.*?)\s*(HABITACIONAL|ESTACIONAMIENTO|BODEGA Y ALMACENAJE|LOCAL COMERCIAL|COMERCIO|OFICINA|INDUSTRIA|AGR[IÍ]COLA|SITIO ERIAZO|BODEGA|HOTEL, MOTEL|SALUD|EDUCACI[OÓ]N Y CULTURA|DEPORTE Y RECREACI[OÓ]N|OTROS?)$/);
+          b = { comuna: m[1], rol: m[2], dir: d ? d[1] : m[3], destino: d ? d[2] : '', avaluo: 0, vencidas: 0, vigentes: 0, contribucion: 0, condicion: '', derecho: 100 };
+          r.bienes.push(b);
+        } else if (b && (m = l.match(/^(\d{1,3}(?:\.\d{3})+)\s+(\d+)\s+(\d+)\s+(\d{1,3}(?:\.\d{3})*)\s+(Afecto|Exento)\S*\s+.*?(\d+(?:,\d+)?)%$/))) {
+          b.avaluo = mil(m[1]); b.vencidas = +m[2]; b.vigentes = +m[3]; b.contribucion = mil(m[4]); b.condicion = m[5]; b.derecho = mil(m[6]); b = null;
+        }
+      }
+      if (sec === 'honorarios' && (m = l.match(/^([A-Za-zé]+ \d{4})\s+(\d{1,3}(?:\.\d{3})*)\s+(\d{1,3}(?:\.\d{3})*)\s+(\d{1,3}(?:\.\d{3})*)$/))) r.honorarios.push({ periodo: m[1], bruto: mil(m[2]), retencion: mil(m[3]), ppm: mil(m[4]) });
+      if ((m = l.match(/^([A-Za-zé]+ \d{4}) (\d+)\/(\d+)$/))) { r.f29.periodos = Math.max(r.f29.periodos, +m[3]); if (!/^No se registra declaraci/i.test(L[i + 1] || '')) r.f29.declarados++; }
+    });
+    // Formularios 29 presentados: período, total determinado (547) y base imponible de ventas (563) cuando existe.
+    txt.split(/FORMULARIO 29/).slice(1).forEach(function (blk, i, arr) {
+      var antes = i === 0 ? txt.split(/FORMULARIO 29/)[0] : arr[i - 1], per = (antes.match(/PERIODO \[15\] (\d{6})\s*$/) || blk.match(/PERIODO \[15\] (\d{6})/) || [])[1];
+      var cod = function (c) { var m = blk.match(new RegExp('(?:^|\\s)' + c + '\\s.{0,60}?(\\d{1,3}(?:\\.\\d{3})*)(?=\\s|$)', 'm')); return m ? mil(m[1]) : null; };
+      if (per) r.f29.formularios.push({ periodo: per.slice(4) + '-' + per.slice(0, 4), ventas: cod(563), determinado: cod(547) });
+    });
+    // Declaraciones de renta (F22) por año tributario.
+    var partes = txt.split(/\nA[ÑN]O TRIBUTARIO (\d{4})\n/);
+    for (var k = 1; k < partes.length; k += 2) {
+      var at = +partes[k], blk = partes[k + 1];
+      var cod = function (c) { var m = blk.match(new RegExp('(?:^|\\s)' + c + '\\s.{0,70}?(-?\\d{1,3}(?:\\.\\d{3})+)', 'm')); return m ? mil(m[1]) : null; };
+      r.f22.push({ at: at, folio: (blk.match(/(?:07 N°|Folio N°)\s*(\d+)/) || [])[1] || '', presentada: (blk.match(/315 Fecha Presentaci[oó]n (\d{2}\/\d{2}\/\d{4})/) || [])[1] || '',
+        renta: cod(158), base: cod(170), sueldos: cod(1098), honorarios: cod(110), brutos: cod(547), arriendos: cod(1849), resultado: cod(305), hipotecario: cod(750) });
+    }
+    r.f22.sort(function (x, y) { return y.at - x.at; });
+    return r;
+  }
+  /* Renta anual de un F22: base del impuesto global (158) o, si no está, ingresos brutos (547) o sueldos (1098). */
+  var rentaF22 = function (f) { return f ? Math.max(f.renta || 0, f.brutos || 0, f.sueldos || 0) : 0; };
+
+  /* ---------- Carpeta tributaria (SII) ----------
+     El contribuyente la genera en el sitio del SII con su clave y se la entrega a TO BE (nunca se usa su clave).
+     Se lee en este navegador; los datos alimentan el KYC/AML (ingresos frente al monto declarado), el dashboard y Wealth 360. */
+  var CT_KEY = 'tobe-carpetas', ctPend = null;
+  function ctDe(rut) { return (store(CT_KEY) || {})[rutKey(rut)] || null; }
+  function guardarCt(rut, v) { var t = store(CT_KEY) || {}; if (v) t[rutKey(rut)] = v; else delete t[rutKey(rut)]; store(CT_KEY, t); }
+  function montoMin(m) { m = String(m || ''); if (/^Hasta/i.test(m)) return 0; var x = m.match(/\$\s?([\d.]+)/); return x ? +x[1].replace(/\./g, '') + (/M[aá]s de/i.test(m) ? 1 : 0) : 0; }
+  var parteBienes = function (d) { return (d.bienes || []).reduce(function (t, b) { return t + b.avaluo * (b.derecho || 100) / 100; }, 0); };
+  function diasDesde(f) { var m = String(f || '').match(/(\d{2})\/(\d{2})\/(\d{4})/); return m ? Math.floor((Date.now() - new Date(+m[3], +m[2] - 1, +m[1])) / 864e5) : null; }
+  function ctResumenHtml(d) {
+    var ult = d.f22[0], renta = rentaF22(ult), prom = d.f22.slice(0, 3), pm = prom.length ? prom.reduce(function (t, f) { return t + rentaF22(f); }, 0) / prom.length : 0;
+    var hon = d.honorarios.reduce(function (t, x) { return t + x.bruto; }, 0), bien = parteBienes(d), dias = diasDesde(d.generada);
+    var tabla = function (cab, filas) { return '<div class="tw"><table class="t"><tr>' + cab.map(function (h) { return '<th' + (/^n:/.test(h) ? ' class="n"' : '') + '>' + h.replace(/^n:/, '') + '</th>'; }).join('') + '</tr>' + filas.join('') + '</table></div>'; };
+    var td = function (v, n) { return '<td' + (n ? ' class="n"' : '') + '>' + (v == null || v === '' ? '—' : v) + '</td>'; };
+    var personas = function (t, l) { return l.length ? '<h4>' + t + '</h4>' + tabla(['Nombre o razón social', 'RUT', 'Desde', 'n:% capital', 'n:% utilidades'], l.map(function (x) { return '<tr>' + td(esc(x.n)) + td(esc(x.rut)) + td(x.desde) + td(x.capital != null ? nf(x.capital, 0) + '%' : '', 1) + td(x.utilidades != null ? nf(x.utilidades, 0) + '%' : '', 1) + '</tr>'; })) : ''; };
+    return '<p class="bsub" style="margin:0">' + esc(d.tipo || 'Carpeta tributaria') + ' · generada el ' + esc(d.generada || '—') + (dias != null ? ' (hace ' + dias + (dias === 1 ? ' día' : ' días') + ')' : '') + '. La información es válida a la fecha en que se generó.</p>' +
+      (dias != null && dias > 30 ? '<div class="alert">La carpeta tiene más de 30 días: pida una actualizada al cliente.</div>' : '') +
+      '<div class="kpis" style="margin-top:14px"><div class="kpi d-hero"><span class="k">Renta anual (AT ' + (ult ? ult.at : '—') + ')</span><span class="v">' + (renta ? '$' + nf(mm(renta), 1) + ' MM' : '—') + '</span><span class="s">' + (renta ? clp(renta) + ' · F22' : 'Sin declaraciones de renta') + '</span></div>' +
+      '<div class="kpi"><span class="k">Promedio 3 años</span><span class="v">' + (pm ? '$' + nf(mm(pm), 1) + ' MM' : '—') + '</span><span class="s">Renta de los últimos ' + prom.length + ' F22</span></div>' +
+      '<div class="kpi"><span class="k">Bienes raíces</span><span class="v">' + (bien ? '$' + nf(mm(bien), 1) + ' MM' : '—') + '</span><span class="s">' + d.bienes.length + ' roles · avalúo fiscal según su % de derecho</span></div>' +
+      '<div class="kpi"><span class="k">Boletas de honorarios</span><span class="v">' + (hon ? '$' + nf(mm(hon), 1) + ' MM' : '—') + '</span><span class="s">Últimos 12 meses · F29 declarados ' + d.f29.declarados + ' de ' + (d.f29.periodos || '—') + '</span></div></div>' +
+      '<h4>Contribuyente</h4><dl>' + dd('Nombre', d.nombre) + dd('RUT', d.rut) + dd('Inicio de actividades', d.inicio) + dd('Categoría', d.categoria) + dd('Domicilio tributario', d.domicilio) + '</dl>' +
+      (d.actividades.length ? '<h4>Actividades económicas</h4>' + tabla(['Código', 'Actividad', 'Categoría', 'Desde'], d.actividades.map(function (x) { return '<tr>' + td(x.cod) + td(esc(x.glosa)) + td(x.cat) + td(x.desde) + '</tr>'; })) : '') +
+      (d.f22.length ? '<h4>Declaraciones de renta (F22)</h4>' + tabla(['Año tributario', 'n:Renta (cód. 158)', 'n:Sueldos', 'n:Honorarios', 'n:Arriendos', 'n:Resultado', 'Presentada'], d.f22.map(function (f) {
+        return '<tr>' + td(f.at) + td(f.renta != null ? clp(f.renta) : '', 1) + td(f.sueldos != null ? clp(f.sueldos) : '', 1) + td(f.honorarios != null ? clp(f.honorarios) : '', 1) + td(f.arriendos != null ? clp(f.arriendos) : '', 1) +
+          td(f.resultado != null ? (f.resultado < 0 ? 'Devolución ' + clp(-f.resultado) : 'Pago ' + clp(f.resultado)) : '', 1) + td(f.presentada) + '</tr>';
+      })) : '') +
+      (d.bienes.length ? '<h4>Bienes raíces registrados en el SII</h4>' + tabla(['Comuna', 'Rol', 'Dirección', 'Destino', 'n:Avalúo fiscal', 'n:% derecho', 'n:Su parte', 'n:Cuotas vencidas'], d.bienes.map(function (b) {
+        return '<tr>' + td(esc(b.comuna)) + td(b.rol) + td(esc(b.dir)) + td(esc(b.destino)) + td(clp(b.avaluo), 1) + td(nf(b.derecho, 0) + '%', 1) + td(clp(b.avaluo * b.derecho / 100), 1) + td(b.vencidas, 1) + '</tr>';
+      })) + '<p class="bsub" style="margin-top:6px">El registro del SII no acredita dominio. El avalúo fiscal suele ser menor al valor comercial.</p>' : '') +
+      personas('Participación en sociedades', d.sociedades) + personas('Socios de la sociedad', d.socios) +
+      (d.representantes.length ? '<h4>Representantes legales</h4>' + tabla(['Nombre', 'RUT', 'Desde', 'Forma de actuación'], d.representantes.map(function (x) { return '<tr>' + td(esc(x.n)) + td(esc(x.rut)) + td(x.desde) + td(esc(x.forma)) + '</tr>'; })) : '');
+  }
+  function fichaTrib(c) {
+    if (ctPend && ctPend.de !== rutKey(c.rut)) ctPend = null;
+    var g = ctDe(c.rut), subir = '<label class="btn ' + (g ? 'btn-g' : 'btn-p') + '" style="cursor:pointer">' + (g ? 'Subir una carpeta nueva' : 'Subir carpeta tributaria (PDF)') + '<input type="file" id="ctFile" accept="application/pdf,.pdf" hidden></label>';
+    if (ctPend) {
+      var d = ctPend.d, otro = d.rut && rutKey(d.rut) !== rutKey(c.rut), vacia = !d.nombre && !d.f22.length && !d.bienes.length;
+      return '<h4 style="margin-top:0">Revise la carpeta leída</h4><p class="bsub">Archivo ' + esc(ctPend.archivo) + '.</p>' +
+        (otro ? '<div class="alert">La carpeta es del RUT ' + esc(d.rut) + ' y el cliente es ' + esc(c.rut) + ': no se puede cargar la carpeta de otra persona.</div>' : '') +
+        (!d.rut ? '<div class="alert">No se encontró el RUT del contribuyente: confirme que la carpeta es de ' + esc(c.n) + '.</div>' : '') +
+        (vacia ? '<div class="alert">No se reconoció el formato de la Carpeta Tributaria del SII en este archivo.</div>' : ctResumenHtml(d)) +
+        '<label class="lbl" style="display:flex;gap:10px;margin-top:16px;align-items:flex-start"><input type="checkbox" id="ctOk" style="margin-top:3px"> <span>' + esc(c.n) + ' me entregó su carpeta tributaria y autoriza usarla para su evaluación de cliente (KYC/AML) y la asesoría patrimonial.</span></label>' +
+        '<div class="acts" style="margin-top:14px;gap:12px"><button type="button" class="btn btn-p" data-ct-acc="guardar"' + (otro || vacia ? ' disabled' : '') + '>Cargar al cliente</button><button type="button" class="btn btn-g" data-ct-acc="descartar">Descartar</button></div>';
+    }
+    if (g) return '<p class="bsub" style="margin-top:0">Cargada el ' + new Date(g.cargada).toLocaleDateString('es-CL') + ' · ' + esc(g.archivo) + '.</p>' + ctResumenHtml(g.d) +
+      '<div class="acts" style="margin-top:16px;gap:12px">' + subir + '<button type="button" class="btn btn-g" data-ct-acc="quitar">Quitar carpeta</button></div><p class="bsub" id="ctEstado" style="margin-top:10px"></p>';
+    return '<p class="bsub" style="margin-top:0">El cliente genera su Carpeta Tributaria en el sitio del SII con su clave y se la entrega en PDF. TO BE nunca pide ni usa su clave. El archivo se lee en este navegador y no se envía a ningún servidor.</p>' +
+      '<p class="bsub">Se usa para comparar el monto declarado con su renta (F22), ver sus actividades, sociedades y bienes raíces, y calcular su carga financiera.</p>' +
+      '<div class="acts" style="margin-top:12px;gap:12px;align-items:center">' + subir + '<a href="https://www.sii.cl" target="_blank" rel="noopener">Sitio del SII ↗</a></div><p class="bsub" id="ctEstado" style="margin-top:10px"></p>';
+  }
+  $('v-cli').addEventListener('change', async function (e) {
+    if (e.target.id !== 'ctFile' || !e.target.files.length) return;
+    var c = clientePorRut(cliSel); if (!c) return;
+    var f = e.target.files[0];
+    if (!/\.pdf$/i.test(f.name) && f.type !== 'application/pdf') { toast('Suba la carpeta en PDF'); return; }
+    $('ctEstado').textContent = 'Leyendo ' + f.name + '…';
+    try { ctPend = { de: rutKey(c.rut), archivo: f.name, d: analizarCarpeta(await leerPdfTexto(f)) }; }
+    catch (err) { $('ctEstado').textContent = 'No se pudo leer el PDF: ' + (err && err.message || err); return; }
+    renderFicha();
+  });
+  $('v-cli').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-ct-acc]'); if (!b) return;
+    var c = clientePorRut(cliSel); if (!c) return;
+    var acc = b.dataset.ctAcc;
+    if (acc === 'descartar') { ctPend = null; renderFicha(); return; }
+    if (acc === 'quitar') { guardarCt(c.rut, null); toast('Carpeta tributaria quitada'); renderFicha(); renderActivo(); return; }
+    if (acc === 'guardar') {
+      if (!$('ctOk').checked) { toast('Confirme que el cliente entregó la carpeta y autoriza usarla'); return; }
+      guardarCt(c.rut, { cargada: new Date().toISOString(), archivo: ctPend.archivo, d: ctPend.d });
+      ctPend = null; var r = score(c);
+      toast('Carpeta tributaria cargada · riesgo ' + r.lvl.toLowerCase()); renderFicha(); renderActivo(); renderCliTbl();
+    }
+  });
   async function leerPdfTexto(file) {
     var pdfjs = await import('./vendor/pdfjs/pdf.min.js');
     pdfjs.GlobalWorkerOptions.workerSrc = './vendor/pdfjs/pdf.worker.min.js';
@@ -1941,9 +2082,17 @@ table.t tr:last-child td { border-bottom: 0; }
       html += '<div class="box"><h3>Pasivos</h3><p class="bsub">Créditos, tarjetas y líneas informados por cada institución.</p><div class="tw"><table class="t"><tr><th>Institución</th><th>Producto</th><th class="n">Saldo adeudado</th><th class="n">Cuota mensual</th><th class="n">Tasa anual</th><th>Plazo restante</th><th>Autorización</th></tr>' +
         (r.pas.length ? r.pas.map(function (x) { return '<tr><td>' + esc(x.inst) + '</td><td>' + esc(x.prod) + '</td><td class="n">' + clp(x.saldo) + '</td><td class="n">' + (x.cuota ? clp(x.cuota) : '—') + '</td><td class="n">' + (x.tasa == null ? '—' : nf(x.tasa, 1) + '%') + '</td><td>' + esc(x.plazo) + '</td><td>' + x.con + '</td></tr>'; }).join('') : '<tr><td colspan="7" class="empty">Sin pasivos o no se autorizó consultarlos.</td></tr>') + '</table></div></div>';
     }
-    html += cartHtml(a) + cmfHtml(a);
-    // Autorizaciones del cliente
-    html += '<div class="box"><h3>Autorizaciones de ' + esc(a.n) + '</h3><p class="bsub">Finalidad: ' + OF_FINALIDAD + '. El cliente autoriza en cada institución, sin entregar sus claves, y puede revocar cuando quiera.</p>' +
+    var nAut = todos.filter(vigente).length, ctx = ctDe(a.rut), docs = [nAut + (nAut === 1 ? ' autorización vigente' : ' autorizaciones vigentes')];
+    if (r.cart) docs.push('cartolas de ' + r.cart.length + (r.cart.length === 1 ? ' institución' : ' instituciones'));
+    if (r.cmf) docs.push('informe de deudas CMF' + (r.cmf.fecha ? ' al ' + r.cmf.fecha : ''));
+    if (ctx) docs.push('carpeta tributaria del ' + (ctx.d.generada || '').slice(0, 10));
+    html += '<div class="box cli-card"><div><h3>Autorizaciones y documentos</h3><p>' + esc(docs.join(' · ')) + '. Se autorizan, revocan y suben en la ficha del cliente, en «Documentos y APIs».</p></div><button type="button" class="btn btn-p" data-act-ir="documentos">Gestionar documentos y APIs</button></div>';
+    $('ofCuerpo').innerHTML = html;
+  }
+  function autorizHtml(a) {
+    var todos = ofCons(a.rut), conAut = {}; todos.filter(vigente).forEach(function (c) { conAut[c.inst] = c; });
+    var libres = OF_INST.filter(function (i) { return !conAut[i.id]; }), est = { 'activo': 'p-ok', 'por vencer': 'p-warn', 'vencido': 'p-err', 'revocado': 'p-mute' }, html = '';
+    html += '<div class="box"><h3>Open Finance (APIs) · autorizaciones de ' + esc(a.n) + '</h3><p class="bsub">Finalidad: ' + OF_FINALIDAD + '. El cliente autoriza en cada institución, sin entregar sus claves, y puede revocar cuando quiera.</p>' +
       (todos.length ? '<div class="tw"><table class="t"><tr><th>Autorización</th><th>Institución</th><th>Datos</th><th>Vigente hasta</th><th>Estado</th><th></th></tr>' + todos.slice().reverse().map(function (c) {
         var e = estadoCons(c);
         return '<tr><td>' + c.id + '</td><td>' + esc(instNombre(c.inst)) + '</td><td>' + [c.alcance.activos ? 'Activos' : '', c.alcance.pasivos ? 'Pasivos' : ''].filter(Boolean).join(' y ') + '</td><td>' + fechaCl(c.vence) + '</td><td><span class="pill ' + est[e] + '">' + e.charAt(0).toUpperCase() + e.slice(1) + '</span></td><td>' + (vigente(c) ? '<button type="button" class="mini dang" data-revocar="' + c.id + '">Revocar</button>' : '') + '</td></tr>';
@@ -1954,9 +2103,16 @@ table.t tr:last-child td { border-bottom: 0; }
         '<div class="gen-params" style="margin-top:12px"><div class="f"><label for="ofVig">Vigencia</label><select id="ofVig"><option value="30">30 días</option><option value="90" selected>90 días</option><option value="180">180 días</option><option value="365">365 días</option></select></div>' +
         '<button type="submit" class="btn btn-p">Autorizar en las instituciones</button></div>' +
         '</form>' : '') + '</div>';
-    $('ofCuerpo').innerHTML = html;
+    return html;
   }
-  $('ofCuerpo').addEventListener('submit', function (e) {
+  /* Pestaña de la ficha: todo lo que el cliente entrega o autoriza, en un solo lugar. */
+  function fichaDocs(c) {
+    var a = activo(); if (!a || rutKey(a.rut) !== rutKey(c.rut)) { fijarActivo(c); a = activo(); }
+    return '<p class="bsub" style="margin-top:0">Autorizaciones de Open Finance y documentos que entrega el cliente. Lo que se cargue aquí se usa en Open Finance, Wealth 360, el dashboard y las reglas KYC/AML.</p>' +
+      '<div class="docs">' + autorizHtml(a) + cartHtml(a) + cmfHtml(a) + '<div class="box"><h3>Carpeta tributaria (SII)</h3>' + fichaTrib(c) + '</div></div>';
+  }
+  function refrescarDocs() { renderOf(); if (cliPest === 'documentos' && cliSel) renderFicha(); }
+  $('cliMant').addEventListener('submit', function (e) {
     if (e.target.id !== 'ofForm') return; e.preventDefault();
     var a = activo(); if (!a) return;
     var f = e.target, inst = [].slice.call(f.querySelectorAll('input[name=inst]:checked')).map(function (x) { return x.value; });
@@ -1970,45 +2126,45 @@ table.t tr:last-child td { border-bottom: 0; }
     inst.forEach(function (i) { n++; lista.push({ id: 'CON-' + String(n).padStart(4, '0'), inst: i, alcance: alc, vigencia: dias, otorgado: new Date().toISOString(), vence: fechaIso2(vence), estado: 'activo', finalidad: OF_FINALIDAD }); });
     guardarCons(a.rut, lista);
     toast(inst.length + (inst.length === 1 ? ' institución autorizada' : ' instituciones autorizadas') + ' para ' + a.n);
-    renderOf(); renderActivo();
+    refrescarDocs(); renderActivo();
   });
-  $('ofCuerpo').addEventListener('click', function (e) {
+  $('cliMant').addEventListener('click', function (e) {
     var b = e.target.closest('[data-revocar]'); if (!b) return;
     var a = activo(); if (!a) return;
     var lista = ofCons(a.rut).map(function (c) { return c.id === b.dataset.revocar ? Object.assign({}, c, { estado: 'revocado', revocado: new Date().toISOString() }) : c; });
-    guardarCons(a.rut, lista); toast('Autorización ' + b.dataset.revocar + ' revocada: ya no se consultan sus datos'); renderOf(); renderActivo();
+    guardarCons(a.rut, lista); toast('Autorización ' + b.dataset.revocar + ' revocada: ya no se consultan sus datos'); refrescarDocs(); renderActivo();
   });
-  $('ofCuerpo').addEventListener('change', async function (e) {
+  $('cliMant').addEventListener('change', async function (e) {
     if (e.target.id !== 'cmfFile' || !e.target.files.length) return;
     var f = e.target.files[0], a = activo(); if (!a) return;
     if (!/.pdf$/i.test(f.name) && f.type !== 'application/pdf') { toast('Suba el informe en PDF'); return; }
     $('cmfEstado').textContent = 'Leyendo ' + f.name + '…';
     try { cmfPend = Object.assign(analizarCmf(await leerPdfTexto(f)), { archivo: f.name, de: digitos(a.rut) }); }
     catch (err) { $('cmfEstado').textContent = 'No se pudo leer el PDF: ' + (err && err.message || err); return; }
-    renderOf(); $('cmfBox').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    refrescarDocs(); $('cmfBox').scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
-  $('ofCuerpo').addEventListener('input', function (e) {
+  $('cliMant').addEventListener('input', function (e) {
     var t = e.target; if (t.dataset.cf === undefined || !cmfPend) return;
     var x = cmfPend.filas[+t.dataset.cf], k = t.dataset.k;
     x[k] = k === 'inc' ? t.checked : (k === 'total' || k === 'mora') ? montoTxt(t.value) : t.value;
   });
-  $('ofCuerpo').addEventListener('click', function (e) {
+  $('cliMant').addEventListener('click', function (e) {
     var b = e.target.closest('[data-cmf]'); if (!b) return;
     var a = activo(); if (!a) return;
     var acc = b.dataset.cmf;
-    if (acc === 'agregar') { cmfPend.filas.push({ inc: true, inst: '', tipo: 'Directa', total: 0, mora: 0 }); renderOf(); return; }
-    if (acc === 'quitar-fila') { cmfPend.filas.splice(+b.dataset.i, 1); renderOf(); return; }
-    if (acc === 'descartar') { cmfPend = null; renderOf(); return; }
-    if (acc === 'quitar') { guardarCmf(a.rut, null); toast('Informe de Deudas CMF quitado'); renderOf(); renderActivo(); return; }
+    if (acc === 'agregar') { cmfPend.filas.push({ inc: true, inst: '', tipo: 'Directa', total: 0, mora: 0 }); refrescarDocs(); return; }
+    if (acc === 'quitar-fila') { cmfPend.filas.splice(+b.dataset.i, 1); refrescarDocs(); return; }
+    if (acc === 'descartar') { cmfPend = null; refrescarDocs(); return; }
+    if (acc === 'quitar') { guardarCmf(a.rut, null); toast('Informe de Deudas CMF quitado'); refrescarDocs(); renderActivo(); return; }
     if (acc === 'guardar') {
       if (!$('cmfOk').checked) { toast('Confirme que el cliente entregó el informe y autoriza usarlo'); return; }
       var filas = cmfPend.filas.filter(function (x) { return x.inc && String(x.inst).trim() && x.total > 0; }).map(function (x) { return { inst: String(x.inst).trim(), tipo: x.tipo, total: x.total, mora: x.tipo === 'Directa' ? Math.min(x.mora || 0, x.total) : 0 }; });
       if (!filas.length) { toast('No hay deudas para cargar'); return; }
       guardarCmf(a.rut, { fecha: cmfPend.fecha, cargado: new Date().toISOString(), archivo: cmfPend.archivo, rut: cmfPend.rut, filas: filas });
-      cmfPend = null; toast('Informe de Deudas CMF cargado para ' + a.n); renderOf(); renderActivo();
+      cmfPend = null; toast('Informe de Deudas CMF cargado para ' + a.n); refrescarDocs(); renderActivo();
     }
   });
-  $('ofCuerpo').addEventListener('change', async function (e) {
+  $('cliMant').addEventListener('change', async function (e) {
     if (e.target.id !== 'cartFile' || !e.target.files.length) return;
     var a = activo(); if (!a) return;
     var files = [].slice.call(e.target.files), pend = { de: digitos(a.rut), archivos: [], filas: [] };
@@ -2022,21 +2178,21 @@ table.t tr:last-child td { border-bottom: 0; }
         if (!otro) pend.filas = pend.filas.concat(r.filas);
       } catch (err) { pend.archivos.push({ archivo: f.name + ' (no se pudo leer: ' + (err && err.message || err) + ')', rut: '', n: 0 }); }
     }
-    cartPend = pend; renderOf(); $('cartBox').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    cartPend = pend; refrescarDocs(); $('cartBox').scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
-  $('ofCuerpo').addEventListener('input', function (e) {
+  $('cliMant').addEventListener('input', function (e) {
     var t = e.target; if (t.dataset.ct === undefined || !cartPend) return;
     var x = cartPend.filas[+t.dataset.ct], k = t.dataset.k;
     x[k] = k === 'inc' ? t.checked : (k === 'saldo' || k === 'rent') ? numTxt(t.value) : t.value;
   });
-  $('ofCuerpo').addEventListener('click', function (e) {
+  $('cliMant').addEventListener('click', function (e) {
     var b = e.target.closest('[data-cart]'); if (!b) return;
     var a = activo(); if (!a) return;
     var acc = b.dataset.cart;
-    if (acc === 'agregar') { cartPend.filas.push({ inc: true, inst: '', prod: '', mon: 'CLP', saldo: 0, rent: 0, fecha: '', archivo: 'Ingresado a mano' }); renderOf(); return; }
-    if (acc === 'quitar-fila') { cartPend.filas.splice(+b.dataset.i, 1); renderOf(); return; }
-    if (acc === 'descartar') { cartPend = null; renderOf(); return; }
-    if (acc === 'quitar') { guardarCart(a.rut, cartDe(a.rut).filter(function (c) { return c.inst !== b.dataset.inst; })); toast('Cartolas de ' + b.dataset.inst + ' quitadas'); renderOf(); renderActivo(); return; }
+    if (acc === 'agregar') { cartPend.filas.push({ inc: true, inst: '', prod: '', mon: 'CLP', saldo: 0, rent: 0, fecha: '', archivo: 'Ingresado a mano' }); refrescarDocs(); return; }
+    if (acc === 'quitar-fila') { cartPend.filas.splice(+b.dataset.i, 1); refrescarDocs(); return; }
+    if (acc === 'descartar') { cartPend = null; refrescarDocs(); return; }
+    if (acc === 'quitar') { guardarCart(a.rut, cartDe(a.rut).filter(function (c) { return c.inst !== b.dataset.inst; })); toast('Cartolas de ' + b.dataset.inst + ' quitadas'); refrescarDocs(); renderActivo(); return; }
     if (acc === 'guardar') {
       if (!$('cartOk').checked) { toast('Confirme que el cliente entregó las cartolas y autoriza usarlas'); return; }
       var filas = cartPend.filas.filter(function (x) { return x.inc && String(x.inst).trim() && String(x.prod).trim() && x.saldo > 0; });
@@ -2046,7 +2202,7 @@ table.t tr:last-child td { border-bottom: 0; }
       var nuevas = Object.keys(porInst), lista = cartDe(a.rut).filter(function (c) { return nuevas.indexOf(c.inst) < 0; });
       nuevas.forEach(function (k) { lista.push({ inst: k, cargado: new Date().toISOString(), fecha: porInst[k][0].fecha, filas: porInst[k] }); });
       guardarCart(a.rut, lista); cartPend = null;
-      toast(filas.length + (filas.length === 1 ? ' saldo cargado' : ' saldos cargados') + ' para ' + a.n); renderOf(); renderActivo();
+      toast(filas.length + (filas.length === 1 ? ' saldo cargado' : ' saldos cargados') + ' para ' + a.n); refrescarDocs(); renderActivo();
     }
   });
   $('ofCuerpo').addEventListener('mousemove', function (e) { tip(e); });
@@ -2135,11 +2291,11 @@ table.t tr:last-child td { border-bottom: 0; }
     var r = ofResumen(c.rut, c.pj);
     if (!r.cons.length && !r.cmf && !r.cart) return '<p><b>' + esc(c.n) + ': sin autorización de Open Finance.</b> Sus cuentas en otras instituciones no se incluyen hasta que el cliente autorice consultarlas.</p><button type="button" class="btn btn-p" data-act-ir="ofapp">Autorizar en Open Finance</button>';
     var bruto = (c.pos || []).reduce(function (t, q) { return t + (q[4] === 'USD' ? q[5] * USD : q[5]); }, 0);
-    return '<p><b>Open Finance:</b> ' + r.cons.length + (r.cons.length === 1 ? ' institución autorizada' : ' instituciones autorizadas') + ' aportan activos por $' + nf(mm(r.activos), 1) + ' MM e informan pasivos por $' + nf(mm(r.pasivos), 1) + ' MM' + (r.cmf ? ' (incluye el Informe de Deudas CMF' + (r.cmf.fecha ? ' al ' + r.cmf.fecha : '') + ')' : '') + '. <b>Patrimonio neto total: $' + nf(mm(bruto - r.pasivos), 1) + ' MM</b> (patrimonio total menos pasivos).</p><button type="button" class="btn btn-g" data-act-ir="ofapp">Ver activos y pasivos</button>';
+    return '<p><b>Open Finance:</b> ' + r.cons.length + (r.cons.length === 1 ? ' institución autorizada' : ' instituciones autorizadas') + ' aportan activos por $' + nf(mm(r.activos), 1) + ' MM e informan pasivos por $' + nf(mm(r.pasivos), 1) + ' MM' + (r.cmf ? ' (incluye el Informe de Deudas CMF' + (r.cmf.fecha ? ' al ' + r.cmf.fecha : '') + ')' : '') + '. <b>Patrimonio neto total: $' + nf(mm(bruto - r.pasivos), 1) + ' MM</b> (patrimonio total menos pasivos).' + (ctDe(c.rut) ? ' Además tiene bienes raíces por $' + nf(mm(parteBienes(ctDe(c.rut).d)), 1) + ' MM de avalúo fiscal según su carpeta tributaria (no incluidos en la cartera).' : '') + '</p><button type="button" class="btn btn-g" data-act-ir="ofapp">Ver activos y pasivos</button>';
   }
   function renderOfLink(c) { $('wOf').innerHTML = htmlOf(c); }
   document.addEventListener('click', function (e) {
-    var ir = e.target.closest('[data-act-ir]'); if (ir) { var dest = ir.dataset.actIr; if (dest === 'ficha') { var af = activo(), cf = af && clientePorRut(af.rut); show('v-cli'); if (cf) abrirCliente(cf, 'datos'); return; } show(dest === 'w360' ? 'v-w360' : dest === 'ofapp' ? 'v-ofapp' : dest === 'dash' ? 'v-dash' : 'v-cli'); return; }
+    var ir = e.target.closest('[data-act-ir]'); if (ir) { var dest = ir.dataset.actIr; if (dest === 'ficha' || dest === 'documentos') { var af = activo(), cf = af && clientePorRut(af.rut); show('v-cli'); if (cf) abrirCliente(cf, dest === 'documentos' ? 'documentos' : 'datos'); return; } show(dest === 'w360' ? 'v-w360' : dest === 'ofapp' ? 'v-ofapp' : dest === 'dash' ? 'v-dash' : 'v-cli'); return; }
   });
 
   function renderOfApp() { renderOf(); }
