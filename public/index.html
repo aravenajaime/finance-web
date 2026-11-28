@@ -291,6 +291,9 @@ table.t td.mora-30, table.t td.mora-60 { font-weight: 600; color: #8A5A00; }
 table.t td.mora-90 { font-weight: 700; color: #8C1D18; }
 table.t tr.tot td { border-top: 1px solid var(--line); }
 .kpis.tramos { margin: 6px 0 14px; }
+.kpis.tramos .v { font-size: clamp(18px, 2vw, 24px); }
+@media (max-width: 600px) { .kpis.tramos { grid-template-columns: 1fr; } }
+.kpi .v { overflow-wrap: anywhere; }
 .desliza { display: none; margin: 0 0 6px; }
 @media (max-width: 900px) { .desliza { display: block; } }
 @media (max-width: 600px) { table.t-fija th:first-child, table.t-fija td:first-child { min-width: 130px; max-width: 150px; font-size: 13px; } table.t-fija .pill { font-size: 10px; } }
