@@ -3061,7 +3061,7 @@ table.t td.acts .mini { margin-right: 2px; }
   }
   function grupoHtml(c) {
     var g = grupoDe(c.rut);
-    if (!g) return '';
+    if (!g) return sinGrupoHtml(c);
     var m = g.m, raiz = m.raiz, ks = [raiz].concat(relKeys(m)), sel = rutKey(c.rut);
     var filas = ks.map(function (k) { var n = m.nodos[k]; return { k: k, n: n, p: posicionDe(n.rut), cli: clientePorRut(n.rut) }; });
     var conDatos = filas.filter(function (f) { return f.p.datos; });
@@ -3090,6 +3090,19 @@ table.t td.acts .mini { margin-right: 2px; }
     h += '<tr class="g-tot"><td colspan="2"><b>Total del grupo</b></td><td class="n"><b>' + clp(T.a) + '</b></td><td class="n"><b>' + clp(T.p) + '</b></td><td class="n"><b>' + clp(T.a - T.p) + '</b></td><td class="n">100%</td><td></td></tr></table></div></div>';
     return h;
   }
+  // Sin malla: la sección igual se muestra, con lo necesario para armar el grupo desde aquí.
+  function sinGrupoHtml(c) {
+    var cli = clientePorRut(c.rut), pj = cli ? esPJ(cli) : !!c.pj;
+    var cabezas = clients().filter(function (o) { return o.malla && o.src !== 'Malla societaria' && rutKey(o.rut) !== rutKey(c.rut); });
+    var empresas = clients().filter(function (o) { return esPJ(o) && !o.malla && o.src !== 'Malla societaria' && rutKey(o.rut) !== rutKey(c.rut); });
+    var h = '<div class="box" id="wGrupoBox"><h3>Posición del grupo</h3>';
+    if (pj && cli) h += '<p class="bsub">' + esc(c.n) + ' aún no tiene su malla societaria. Al habilitarla se consulta al proveedor de datos, se arma el grupo con sus dueños, socios y sociedades, y aquí aparece el patrimonio de cada integrante.</p><div class="acts" style="gap:10px"><button type="button" class="btn btn-p" data-ghab="' + esc(c.rut) + '">Habilitar malla y ver el grupo</button></div>';
+    else h += '<p class="bsub">' + esc(c.n) + ' no aparece en ninguna malla societaria habilitada. Los grupos se arman desde la malla de una empresa: cuando una empresa donde participa habilite su malla, aquí verá la posición del grupo.</p>';
+    if (cabezas.length || empresas.length) h += '<p class="bsub" style="margin:14px 0 8px">' + (cabezas.length ? 'Grupos disponibles:' : 'Empresas de la cartera para armar un grupo:') + '</p><div class="acts" style="gap:8px">' +
+      cabezas.map(function (o) { return '<button type="button" class="btn btn-g" data-gver="' + esc(o.rut) + '">Grupo ' + esc(o.n) + '</button>'; }).join('') +
+      (cabezas.length ? '' : empresas.map(function (o) { return '<button type="button" class="btn btn-g" data-ghab="' + esc(o.rut) + '">Habilitar malla de ' + esc(o.n) + '</button>'; }).join('')) + '</div>';
+    return h + '</div>';
+  }
   function detalleIntegrante(f, m) {
     var p = f.p, op = { 'Custodia TO BE': 'p-ok', 'Open Finance': 'p-info', 'Declarado': 'p-mute' };
     var acc = '<div class="acts" style="gap:10px;margin-top:12px">' + (f.cli ? '<button type="button" class="btn btn-p" data-gver="' + esc(f.n.rut) + '">Ver su Wealth 360</button><button type="button" class="btn btn-g" data-gdocs="' + esc(f.n.rut) + '">Documentos y APIs</button>' : '') + (f.n.tipo === 'PJ' && f.cli ? '<button type="button" class="btn btn-g" data-malla="' + esc(f.n.rut) + '">Malla societaria</button>' : '') + '</div>';
@@ -3105,6 +3118,7 @@ table.t td.acts .mini { margin-right: 2px; }
   $('v-w360').addEventListener('click', function (e) {
     var d = e.target.closest('[data-gdet]'); if (d) { wGrupoAbierto[d.dataset.gdet] = !wGrupoAbierto[d.dataset.gdet]; renderW360(); return; }
     var v = e.target.closest('[data-gver]'); if (v) { var c = clientePorRut(v.dataset.gver); if (!c) return; fijarActivo(c); wGrupoAbierto = {}; renderW360(); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+    var gh = e.target.closest('[data-ghab]'); if (gh) { var ch = clientePorRut(gh.dataset.ghab); if (!ch) return; gh.disabled = true; gh.textContent = 'Consultando al proveedor de datos…'; setTimeout(function () { var res = aplicarMalla(clientePorRut(ch.rut), 'Habilitación desde Wealth 360'); toast('Malla societaria habilitada: ' + (Object.keys(res.c.malla.nodos).length - 1) + ' relacionados'); fijarActivo(clientePorRut(ch.rut)); renderW360(); }, 1000); return; }
     var dc = e.target.closest('[data-gdocs]'); if (dc) { var cd = clientePorRut(dc.dataset.gdocs); if (cd) { show('v-cli'); abrirCliente(cd, 'documentos'); } return; }
     var ml = e.target.closest('[data-malla]'); if (ml) { var cm = clientePorRut(ml.dataset.malla); if (cm) { show('v-cli'); abrirCliente(cm, 'malla'); } }
   });
