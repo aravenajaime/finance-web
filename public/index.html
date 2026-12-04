@@ -382,6 +382,8 @@ table.t tr:last-child td { border-bottom: 0; }
 .btn-g:hover { background: var(--ink); color: #FFFFFF; border-color: var(--ink); }
 @media (max-width: 560px) { .modnav li { min-width: 0; } .modnav .grp { font-size: 12px; padding: 10px 2px; white-space: normal; line-height: 1.2; text-align: center; } }
 
+/* Documentos de ejemplo */
+.ej-box { display: flex; justify-content: space-between; align-items: center; gap: 12px 20px; flex-wrap: wrap; background: var(--bg-2); }
 /* Relaciones */
 #relBox { margin-top: 24px; }
 .rel-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px 20px; flex-wrap: wrap; }
@@ -2628,10 +2630,56 @@ table.t tr:last-child td { border-bottom: 0; }
     return html;
   }
   /* Pestaña de la ficha: todo lo que el cliente entrega o autoriza, en un solo lugar. */
+  /* Documentos de ejemplo (datos ficticios) para probar la demo: informe de deudas CMF y cartolas por RUT.
+     Se leen con el mismo lector de PDF que los archivos que sube el usuario y se cargan sin el paso de revisión. */
+  var EJEMPLOS = {
+    '111111111': { cmf: 'deudas-10482.pdf', cart: ['cartola-10482-cordillera-cc.pdf', 'cartola-10482-cordillera-usd.pdf', 'cartola-10482-austral.pdf', 'cartola-10482-cordillera-inv.pdf'] },
+    '222222222': { cmf: 'deudas-30551.pdf', cart: ['cartola-30551-austral.pdf', 'cartola-30551-pacifico.pdf'] },
+    '333333333': { cmf: 'deudas-11205.pdf', cart: ['cartola-11205-litoral.pdf'] },
+    '444444444': { cmf: 'deudas-20917.pdf', cart: ['cartola-20917-cordillera.pdf'] },
+    '154328769': { cmf: 'deudas-valentina-soto.pdf', cart: ['cartola-valentina-soto-austral.pdf', 'cartola-valentina-soto-andes.pdf'] },
+    '765432103': { cmf: 'deudas-los-aromos.pdf', cart: ['cartola-los-aromos-cordillera.pdf'] }
+  };
+  // Filas del informe tal como se guardan al cargarlo (mismo criterio que «Cargar al cliente»).
+  function filasCmfParaGuardar(filas) {
+    return filas.filter(function (x) { return x.inc && String(x.inst).trim() && x.total > 0; }).map(function (x) { return { inst: String(x.inst).trim(), tipo: x.tipo, credito: String(x.credito || '').trim(), otorgado: x.otorgado || '', notas: x.notas || [], atr: x.atr && (x.atr[0] + x.atr[1] + x.atr[2]) === (x.mora || 0) ? x.atr : [x.mora || 0, 0, 0], total: x.total, mora: x.tipo === 'Directa' ? Math.min(x.mora || 0, x.total) : 0 }; });
+  }
+  // Agrupa saldos de cartolas por institución y reemplaza las cartolas anteriores de esas instituciones.
+  function guardarCartolas(rut, filas) {
+    var porInst = {};
+    filas.forEach(function (x) { var k = String(x.inst).trim(); (porInst[k] = porInst[k] || []).push({ prod: String(x.prod).trim(), mon: x.mon, saldo: x.saldo, rent: x.rent || 0, fecha: x.fecha || '', archivo: x.archivo || '' }); });
+    var nuevas = Object.keys(porInst), lista = cartDe(rut).filter(function (c) { return nuevas.indexOf(c.inst) < 0; });
+    nuevas.forEach(function (k) { lista.push({ inst: k, cargado: new Date().toISOString(), fecha: porInst[k][0].fecha, filas: porInst[k] }); });
+    guardarCart(rut, lista);
+  }
+  function ejemplosHtml(a) {
+    var e = EJEMPLOS[digitos(a.rut)]; if (!e) return '';
+    return '<div class="box ej-box"><div><h3>Documentos de ejemplo</h3><p class="bsub" style="margin:0">Para probar la demo: informe de deudas CMF y ' + e.cart.length + (e.cart.length === 1 ? ' cartola' : ' cartolas') + ' de inversión con datos ficticios de ' + esc(a.n) + '. Reemplazan lo cargado antes para estas instituciones.</p></div>' +
+      '<span class="acts" style="gap:10px;align-items:center"><button type="button" class="btn btn-p" id="ejCargar">Cargar documentos de ejemplo</button><a class="mini neutro" href="./ejemplos/' + e.cmf + '" target="_blank" rel="noopener">Ver informe</a></span><p class="bsub" id="ejEstado" style="margin:8px 0 0;flex-basis:100%"></p></div>';
+  }
+  async function cargarEjemplos(a) {
+    var e = EJEMPLOS[digitos(a.rut)]; if (!e) return;
+    var bajar = async function (n) { var r = await fetch('./ejemplos/' + n); if (!r.ok) throw new Error('no se encontró ' + n); return new File([await r.blob()], n, { type: 'application/pdf' }); };
+    var b = $('ejCargar'); if (b) { b.disabled = true; b.textContent = 'Cargando…'; }
+    try {
+      var inf = analizarCmf(await leerPdfTexto(await bajar(e.cmf)));
+      if (inf.rut && digitos(inf.rut) !== digitos(a.rut)) throw new Error('el informe es de otro RUT');
+      guardarCmf(a.rut, { fecha: inf.fecha, emitido: inf.emitido || '', codigo: inf.codigo || '', totales: inf.totales || {}, cargado: new Date().toISOString(), archivo: e.cmf, rut: inf.rut, filas: filasCmfParaGuardar(inf.filas) });
+      var filas = [];
+      for (var i = 0; i < e.cart.length; i++) {
+        var r = analizarCartola(await leerPdfTexto(await bajar(e.cart[i])), e.cart[i]);
+        if (!r.rut || digitos(r.rut) === digitos(a.rut)) filas = filas.concat(r.filas.filter(function (x) { return x.saldo > 0; }));
+      }
+      guardarCartolas(a.rut, filas);
+      toast('Ejemplos cargados para ' + a.n + ': informe de deudas y ' + filas.length + ' saldos de cartolas');
+    } catch (err) { toast('No se pudieron cargar los ejemplos: ' + (err && err.message || err)); }
+    refrescarDocs(); renderActivo();
+  }
+  $('cliMant').addEventListener('click', function (e) { if (e.target.id !== 'ejCargar') return; var a = activo(); if (a) cargarEjemplos(a); });
   function fichaDocs(c) {
     var a = activo(); if (!a || rutKey(a.rut) !== rutKey(c.rut)) { fijarActivo(c); a = activo(); }
     return '<p class="bsub" style="margin-top:0">Autorizaciones de Open Finance y documentos que entrega el cliente. Lo que se cargue aquí se usa en Open Finance, Wealth 360, el dashboard y las reglas KYC/AML.</p>' +
-      '<div class="docs">' + autorizHtml(a) + cartHtml(a) + cmfHtml(a) + boletinHtml(c) + '<div class="box"><h3>Carpeta tributaria (SII)</h3>' + fichaTrib(c) + '</div></div>';
+      '<div class="docs">' + ejemplosHtml(a) + autorizHtml(a) + cartHtml(a) + cmfHtml(a) + boletinHtml(c) + '<div class="box"><h3>Carpeta tributaria (SII)</h3>' + fichaTrib(c) + '</div></div>';
   }
   $('cliMant').addEventListener('click', function (e) {
     if (!e.target.closest('[data-bol="guardar"]')) return;
@@ -2688,7 +2736,7 @@ table.t tr:last-child td { border-bottom: 0; }
     if (acc === 'quitar') { guardarCmf(a.rut, null); toast('Informe de Deudas CMF quitado'); refrescarDocs(); renderActivo(); return; }
     if (acc === 'guardar') {
       if (!$('cmfOk').checked) { toast('Confirme que el cliente entregó el informe y autoriza usarlo'); return; }
-      var filas = cmfPend.filas.filter(function (x) { return x.inc && String(x.inst).trim() && x.total > 0; }).map(function (x) { return { inst: String(x.inst).trim(), tipo: x.tipo, credito: String(x.credito || '').trim(), otorgado: x.otorgado || '', notas: x.notas || [], atr: x.atr && (x.atr[0] + x.atr[1] + x.atr[2]) === (x.mora || 0) ? x.atr : [x.mora || 0, 0, 0], total: x.total, mora: x.tipo === 'Directa' ? Math.min(x.mora || 0, x.total) : 0 }; });
+      var filas = filasCmfParaGuardar(cmfPend.filas);
       if (!filas.length) { toast('No hay deudas para cargar'); return; }
       guardarCmf(a.rut, { fecha: cmfPend.fecha, emitido: cmfPend.emitido || '', codigo: cmfPend.codigo || '', totales: cmfPend.totales || {}, cargado: new Date().toISOString(), archivo: cmfPend.archivo, rut: cmfPend.rut, filas: filas });
       cmfPend = null; toast('Informe de Deudas CMF cargado para ' + a.n); refrescarDocs(); renderActivo();
@@ -2727,11 +2775,7 @@ table.t tr:last-child td { border-bottom: 0; }
       if (!$('cartOk').checked) { toast('Confirme que el cliente entregó las cartolas y autoriza usarlas'); return; }
       var filas = cartPend.filas.filter(function (x) { return x.inc && String(x.inst).trim() && String(x.prod).trim() && x.saldo > 0; });
       if (!filas.length) { toast('No hay saldos para cargar'); return; }
-      var porInst = {};
-      filas.forEach(function (x) { var k = String(x.inst).trim(); (porInst[k] = porInst[k] || []).push({ prod: String(x.prod).trim(), mon: x.mon, saldo: x.saldo, rent: x.rent || 0, fecha: x.fecha || '', archivo: x.archivo || '' }); });
-      var nuevas = Object.keys(porInst), lista = cartDe(a.rut).filter(function (c) { return nuevas.indexOf(c.inst) < 0; });
-      nuevas.forEach(function (k) { lista.push({ inst: k, cargado: new Date().toISOString(), fecha: porInst[k][0].fecha, filas: porInst[k] }); });
-      guardarCart(a.rut, lista); cartPend = null;
+      guardarCartolas(a.rut, filas); cartPend = null;
       toast(filas.length + (filas.length === 1 ? ' saldo cargado' : ' saldos cargados') + ' para ' + a.n); refrescarDocs(); renderActivo();
     }
   });
