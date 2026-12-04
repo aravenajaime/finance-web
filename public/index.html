@@ -842,13 +842,13 @@ table.t td.acts .mini { margin-right: 2px; }
 <!-- Open Finance: activos y pasivos del cliente, con su consentimiento por institución.
      Solo saldos: no se consultan movimientos. -->
 <section class="view mod" id="v-ofapp" data-title="Open Finance">
-  <div class="mod-head"><div><p class="eyebrow">Línea Open Finance</p><h2 id="ofTitulo">Activos y pasivos del cliente</h2><p class="sub">Con el consentimiento del cliente, TO BE consulta a cada institución sus activos (cuentas, depósitos e inversiones) y sus pasivos (créditos, tarjetas y líneas).</p></div></div>
+  <div class="mod-head"><div><p class="eyebrow">Línea Open Finance</p><h2 id="ofTitulo">Activos y pasivos del cliente</h2><p class="sub">Con el consentimiento del cliente, Vantrust consulta a cada institución sus activos (cuentas, depósitos e inversiones) y sus pasivos (créditos, tarjetas y líneas).</p></div></div>
   <div id="ofCuerpo"></div>
 </section>
 
 <!-- Wealth 360 -->
 <section class="view mod" id="v-w360" data-title="Wealth 360">
-  <div class="mod-head"><div><p class="eyebrow">Línea Wealth 360</p><h2>Patrimonio consolidado del cliente</h2><p class="sub">Inversiones y saldos de todas las instituciones en una sola vista: lo custodiado en TO BE, lo que llega por Open Finance con consentimiento y lo declarado por el cliente. Montos en pesos; los saldos en dólares se convierten al tipo de cambio del día.</p></div><span class="tag-demo">Datos de ejemplo</span></div>
+  <div class="mod-head"><div><p class="eyebrow">Línea Wealth 360</p><h2>Patrimonio consolidado del cliente</h2><p class="sub">Inversiones y saldos de todas las instituciones en una sola vista: lo custodiado en Vantrust (corredora de bolsa y AGF), lo que llega por Open Finance con consentimiento y lo declarado por el cliente. Montos en pesos; los saldos en dólares se convierten al tipo de cambio del día.</p></div><span class="tag-demo">Datos de ejemplo</span></div>
   <div class="filters" id="wCli"></div>
   <div class="box of-link" id="wOf"></div>
   <div class="kpis" id="wKpis"></div>
@@ -2136,7 +2136,7 @@ table.t td.acts .mini { margin-right: 2px; }
         '<div class="sc-f1"><span>' + x.n + ' <small>' + esc(x.fuente) + '</small></span><b>' + x.pts + ' / ' + x.max + '</b></div>' +
         '<span class="d-track"><i style="width:' + (x.pts / x.max * 100) + '%"></i></span><p>' + esc(x.valor) + ' · tramo: ' + esc(x.tramo) + '</p></div>';
     }).join('') + '</div>' +
-      '<p class="bsub" style="margin-top:12px">Tarjeta de puntaje con la estructura de los burós (base ' + BASE_SC + ' puntos más 8 variables, de 1 a 999). Bandas: A desde 800, B desde 650, C desde 500, D desde 350. Es una estimación propia de TO BE: no es el score de Equifax (Dicom) ni de Sinacofi y no está validada para decisiones de crédito.</p></div>';
+      '<p class="bsub" style="margin-top:12px">Tarjeta de puntaje con la estructura de los burós (base ' + BASE_SC + ' puntos más 8 variables, de 1 a 999). Bandas: A desde 800, B desde 650, C desde 500, D desde 350. Es una estimación propia de Vantrust: no es el score de Equifax (Dicom) ni de Sinacofi y no está validada para decisiones de crédito.</p></div>';
     return h;
   }
   /* Boletín Comercial: lo registra el ejecutivo a partir del certificado o informe comercial del cliente. */
@@ -2193,14 +2193,14 @@ table.t td.acts .mini { margin-right: 2px; }
     var porInst = !tot ? '<p class="d-vacio">Sin posiciones.</p>' : '<div class="d-rows">' + ins.map(function (x) {
       return filaBarra(x[0], x[1], ins[0][1], '$' + nf(mm(x[1]), 1) + ' MM', nf(x[1] / tot * 100) + '%', x[0] + ': ' + clp(x[1]) + ' (' + nf(x[1] / tot * 100, 1) + '% del patrimonio)');
     }).join('') + '</div>';
-    var orig = ['Custodia TO BE', 'Open Finance', 'Declarado'].map(function (o) { return [o, sum(function (q) { return q.org === o; })]; }).filter(function (x) { return x[1] > 0; });
+    var orig = ['Custodia Vantrust', 'Open Finance', 'Declarado'].map(function (o) { return [o, sum(function (q) { return q.org === o; })]; }).filter(function (x) { return x[1] > 0; });
     var porOrigen = !tot ? '' : '<div class="d-rows" style="margin-top:6px">' + orig.map(function (x) {
       return filaBarra(x[0], x[1], tot, nf(x[1] / tot * 100) + '%', '$' + nf(mm(x[1]), 1) + ' MM', x[0] + ': ' + clp(x[1]) + ' (' + nf(x[1] / tot * 100, 1) + '%)');
     }).join('') + '</div><p class="bsub" style="margin:12px 0 0">En dólares: ' + nf(sum(function (q) { return q.mon === 'USD'; }) / tot * 100) + '% del patrimonio (dólar observado $' + nf(USD) + ').</p>';
 
     html += '<div class="d-grid">' +
       '<div class="box"><h3>Cartera frente al perfil</h3><p class="bsub">Porcentaje del patrimonio por clase de activo; la marca negra es el objetivo del perfil.</p>' + perf + '</div>' +
-      '<div class="box"><h3>Patrimonio por institución</h3><p class="bsub">Millones de pesos, de mayor a menor.</p>' + porInst + (porOrigen ? '<h3 style="margin-top:22px">Origen del dato</h3><p class="bsub">Custodiado en TO BE, compartido por Open Finance o declarado.</p>' + porOrigen : '') + '</div>' +
+      '<div class="box"><h3>Patrimonio por institución</h3><p class="bsub">Millones de pesos, de mayor a menor.</p>' + porInst + (porOrigen ? '<h3 style="margin-top:22px">Origen del dato</h3><p class="bsub">Custodiado en Vantrust (corredora de bolsa y AGF), compartido por Open Finance o declarado.</p>' + porOrigen : '') + '</div>' +
       '</div>';
 
     // Riesgo KYC/AML y alertas
@@ -2327,7 +2327,7 @@ table.t td.acts .mini { margin-right: 2px; }
   }
 
   /* ---------- Informe de Deudas CMF ----------
-     El titular descarga su informe en el sitio de la CMF con su ClaveÚnica y se lo entrega a TO BE: nunca se pide ni se usa su clave.
+     El titular descarga su informe en el sitio de la CMF con su ClaveÚnica y se lo entrega a Vantrust: nunca se pide ni se usa su clave.
      El PDF se lee en este navegador con pdf.js (no se envía a ningún servidor) y las filas leídas se revisan antes de cargarlas.
      La deuda directa del informe se suma a los pasivos; si una institución viene en el informe y en Open Finance, prevalece el informe. */
   var CMF_KEY = 'tobe-cmf-informes', cmfPend = null;
@@ -2388,7 +2388,7 @@ table.t td.acts .mini { margin-right: 2px; }
   var rentaF22 = function (f) { return f ? Math.max(f.renta || 0, f.brutos || 0, f.sueldos || 0) : 0; };
 
   /* ---------- Carpeta tributaria (SII) ----------
-     El contribuyente la genera en el sitio del SII con su clave y se la entrega a TO BE (nunca se usa su clave).
+     El contribuyente la genera en el sitio del SII con su clave y se la entrega a Vantrust (nunca se usa su clave).
      Se lee en este navegador; los datos alimentan el KYC/AML (ingresos frente al monto declarado), el dashboard y Wealth 360. */
   var CT_KEY = 'tobe-carpetas', ctPend = null;
   function ctDe(rut) { return (store(CT_KEY) || {})[rutKey(rut)] || null; }
@@ -2434,7 +2434,7 @@ table.t td.acts .mini { margin-right: 2px; }
     }
     if (g) return '<p class="bsub" style="margin-top:0">Cargada el ' + new Date(g.cargada).toLocaleDateString('es-CL') + ' · ' + esc(g.archivo) + '.</p>' + ctResumenHtml(g.d) +
       '<div class="acts" style="margin-top:16px;gap:12px">' + subir + '<button type="button" class="btn btn-g" data-ct-acc="quitar">Quitar carpeta</button></div><p class="bsub" id="ctEstado" style="margin-top:10px"></p>';
-    return '<p class="bsub" style="margin-top:0">El cliente genera su Carpeta Tributaria en el sitio del SII con su clave y se la entrega en PDF. TO BE nunca pide ni usa su clave. El archivo se lee en este navegador y no se envía a ningún servidor.</p>' +
+    return '<p class="bsub" style="margin-top:0">El cliente genera su Carpeta Tributaria en el sitio del SII con su clave y se la entrega en PDF. Vantrust nunca pide ni usa su clave. El archivo se lee en este navegador y no se envía a ningún servidor.</p>' +
       '<p class="bsub">Se usa para comparar el monto declarado con su renta (F22), ver sus actividades, sociedades y bienes raíces, y calcular su carga financiera.</p>' +
       '<div class="acts" style="margin-top:12px;gap:12px;align-items:center">' + subir + '<a href="https://www.sii.cl" target="_blank" rel="noopener">Sitio del SII ↗</a></div><p class="bsub" id="ctEstado" style="margin-top:10px"></p>';
   }
@@ -2600,14 +2600,14 @@ table.t td.acts .mini { margin-right: 2px; }
         '<div class="tw" style="margin-top:14px"><table class="t t-fija t-mora"><tr><th>Institución</th><th>Tipo de crédito</th><th>Otorgado</th><th>Tipo</th><th class="n">Deuda total</th><th class="n">30 a 59 días</th><th class="n">60 a 89 días</th><th class="n">90 o más días</th></tr>' + g.filas.map(function (x) { var at = x.atr || [x.mora || 0, 0, 0], cd = function (v, k) { return '<td class="n' + (v ? ' mora-' + k : '') + '">' + (v ? clp(v) : '—') + '</td>'; }; return '<tr><td>' + esc(x.inst) + (notasTxt(x.notas) ? ' <span class="pill p-mute">' + notasTxt(x.notas) + '</span>' : '') + '</td><td>' + esc(x.credito || '—') + '</td><td>' + esc(x.otorgado || '—') + '</td><td>' + x.tipo + '</td><td class="n">' + clp(x.total) + '</td>' + cd(at[0], 30) + cd(at[1], 60) + cd(at[2], 90) + '</tr>'; }).join('') + '</table></div>' +
         '<div class="acts" style="margin-top:14px;gap:12px">' + subir + '<button type="button" class="btn btn-g" data-cmf="quitar">Quitar informe</button></div>';
     } else {
-      h += '<p class="bsub">El cliente descarga su Informe de Deudas en el sitio de la CMF entrando con su ClaveÚnica y se lo entrega. TO BE nunca pide ni usa su ClaveÚnica. El PDF se lee en este navegador y no se envía a ningún servidor.</p>' +
+      h += '<p class="bsub">El cliente descarga su Informe de Deudas en el sitio de la CMF entrando con su ClaveÚnica y se lo entrega. Vantrust nunca pide ni usa su ClaveÚnica. El PDF se lee en este navegador y no se envía a ningún servidor.</p>' +
         '<div class="acts" style="margin-top:12px;gap:12px;align-items:center">' + subir + '<a href="https://www.cmfchile.cl" target="_blank" rel="noopener">Sitio de la CMF ↗</a></div>';
     }
     return h + '<p class="bsub" id="cmfEstado" style="margin-top:10px"></p></div>';
   }
 
   /* ---------- Cartolas de cuentas e inversiones ----------
-     El cliente descarga sus cartolas en PDF desde su banco y se las entrega a TO BE. Se leen en este navegador y se revisan antes de cargarlas.
+     El cliente descarga sus cartolas en PDF desde su banco y se las entrega a Vantrust. Se leen en este navegador y se revisan antes de cargarlas.
      Los saldos se suman a los activos; si una institución viene en una cartola y en Open Finance, prevalece la cartola. */
   var CART_KEY = 'tobe-cartolas', cartPend = null;
   function cartDe(rut) { return (store(CART_KEY) || {})[digitos(rut)] || []; }
@@ -2951,17 +2951,17 @@ table.t td.acts .mini { margin-right: 2px; }
   // [instrumento, institución, origen, clase, moneda, monto en su moneda, rentabilidad 12 meses %]
   var W360 = [
     { n: 'Cliente 10482', rut: '11.111.111-1', perfil: 'Agresivo', pos: [
-      ['Acciones locales (IPSA)', 'TO BE', 'Custodia TO BE', 'RV', 'CLP', 48500000, 11.8],
-      ['ETF S&P 500', 'TO BE', 'Custodia TO BE', 'RV', 'USD', 52000, 14.2],
-      ['Fondo mutuo deuda largo plazo', 'TO BE', 'Custodia TO BE', 'RFL', 'CLP', 35000000, 6.1],
+      ['Acciones locales (IPSA)', 'Vantrust Corredores de Bolsa', 'Custodia Vantrust', 'RV', 'CLP', 48500000, 11.8],
+      ['ETF S&P 500', 'Vantrust Corredores de Bolsa', 'Custodia Vantrust', 'RV', 'USD', 52000, 14.2],
+      ['Fondo mutuo deuda largo plazo', 'Vantrust AGF', 'Custodia Vantrust', 'RFL', 'CLP', 35000000, 6.1],
       ['Cuenta corriente', 'Banco Cordillera', 'Open Finance', 'RFC', 'CLP', 8200000, 0],
       ['Depósito a plazo 30 días', 'Banco Cordillera', 'Open Finance', 'RFC', 'CLP', 25000000, 5.4],
       ['Fondo mutuo accionario', 'Banco Austral', 'Open Finance', 'RV', 'CLP', 18400000, 9.7],
       ['APV fondo A', 'AFP Horizonte', 'Declarado', 'RV', 'CLP', 22000000, 10.3]] },
     { n: 'Cliente 30551', rut: '22.222.222-2', perfil: 'Moderado', pos: [
-      ['Fondo mutuo deuda corto plazo', 'TO BE', 'Custodia TO BE', 'RFC', 'CLP', 15000000, 5.6],
-      ['Bonos corporativos AA', 'TO BE', 'Custodia TO BE', 'RFL', 'CLP', 28000000, 6.4],
-      ['Acciones locales (IPSA)', 'TO BE', 'Custodia TO BE', 'RV', 'CLP', 12000000, 11.8],
+      ['Fondo mutuo deuda corto plazo', 'Vantrust AGF', 'Custodia Vantrust', 'RFC', 'CLP', 15000000, 5.6],
+      ['Bonos corporativos AA', 'Vantrust Corredores de Bolsa', 'Custodia Vantrust', 'RFL', 'CLP', 28000000, 6.4],
+      ['Acciones locales (IPSA)', 'Vantrust Corredores de Bolsa', 'Custodia Vantrust', 'RV', 'CLP', 12000000, 11.8],
       ['Cuenta corriente', 'Banco Cordillera', 'Open Finance', 'RFC', 'CLP', 3100000, 0],
       ['Depósito a plazo 90 días', 'Banco Cordillera', 'Open Finance', 'RFC', 'CLP', 20000000, 5.2],
       ['ETF acciones globales', 'Corredora Andes', 'Declarado', 'RV', 'USD', 18000, 12.5],
@@ -2970,9 +2970,9 @@ table.t td.acts .mini { margin-right: 2px; }
       ['Cuenta corriente', 'Banco Cordillera', 'Open Finance', 'RFC', 'CLP', 35231125, 0],
       ['Cuenta en dólares', 'Banco Cordillera', 'Open Finance', 'RFC', 'USD', 29685, 0],
       ['Cuenta corriente', 'Banco Austral', 'Open Finance', 'RFC', 'CLP', 8910000, 0],
-      ['Fondo mutuo money market', 'TO BE', 'Custodia TO BE', 'RFC', 'CLP', 60000000, 5.5],
-      ['Depósito a plazo 90 días', 'TO BE', 'Custodia TO BE', 'RFC', 'CLP', 40000000, 5.3],
-      ['Bonos Banco Central 5 años', 'TO BE', 'Custodia TO BE', 'RFL', 'CLP', 25000000, 6.0]] }
+      ['Fondo mutuo money market', 'Vantrust AGF', 'Custodia Vantrust', 'RFC', 'CLP', 60000000, 5.5],
+      ['Depósito a plazo 90 días', 'Vantrust Corredores de Bolsa', 'Custodia Vantrust', 'RFC', 'CLP', 40000000, 5.3],
+      ['Bonos Banco Central 5 años', 'Vantrust Corredores de Bolsa', 'Custodia Vantrust', 'RFL', 'CLP', 25000000, 6.0]] }
   ];
   var wSel = 0;
   var clp = function (v) { return (v < 0 ? '-' : '') + '$' + nf(Math.abs(Math.round(v))); };
@@ -3067,7 +3067,7 @@ table.t td.acts .mini { margin-right: 2px; }
       var a = sum(function (p) { return p.cl === k; }) / tot * 100, d = a - obj[k], ad = Math.abs(d);
       return '<tr><td>' + CLASES[k] + '</td><td class="n">' + nf(a, 1) + '%</td><td class="n">' + obj[k] + '%</td><td class="n">' + (d > 0 ? '+' : '') + nf(d, 1) + ' pts</td><td><span class="pill ' + (ad <= 5 ? 'p-ok">Alineada' : ad <= 10 ? 'p-warn">Desviación moderada' : 'p-err">Fuera del perfil') + '</span></td></tr>';
     }).join('');
-    var op = { 'Custodia TO BE': 'p-ok', 'Open Finance': 'p-info', 'Declarado': 'p-mute' };
+    var op = { 'Custodia Vantrust': 'p-ok', 'Open Finance': 'p-info', 'Declarado': 'p-mute' };
     $('wPos').innerHTML = '<tr><th>Instrumento</th><th>Institución</th><th>Origen</th><th>Clase</th><th class="n">Monto</th><th class="n">En pesos</th><th class="n">Rent. 12m</th><th>Dato al</th></tr>' + pos.map(function (p) {
       return '<tr><td>' + esc(p.ins) + '</td><td>' + esc(p.inst) + '</td><td><span class="pill ' + op[p.org] + '">' + p.org + '</span></td><td>' + CLASES[p.cl].replace(' y liquidez', '') + '</td><td class="n">' + (p.mon === 'USD' ? 'US$' + nf(p.monto) : clp(p.monto)) + '</td><td class="n">' + clp(p.clp) + '</td><td class="n">' + nf(p.rent, 1) + '%</td><td>' + (p.con ? dPlus(0) + '<br><small style="color:var(--faint)">' + esc(p.con) + '</small>' : p.fecha ? fechaCl(p.fecha) : p.org === 'Declarado' ? dPlus(-30) : p.org === 'Open Finance' ? dPlus(-1) : dPlus(0)) + '</td></tr>';
     }).join('');
@@ -3075,7 +3075,7 @@ table.t td.acts .mini { margin-right: 2px; }
 
   /* ---------- Wealth 360 · Posición del grupo según la malla societaria ----------
      El grupo es la malla de la empresa cabeza: la del propio cliente si la consultó al proveedor, o la malla donde aparece.
-     Cada integrante muestra sus activos (custodia TO BE, Open Finance y cartolas), pasivos (Informe de Deudas CMF) y patrimonio neto. */
+     Cada integrante muestra sus activos (custodia Vantrust, Open Finance y cartolas), pasivos (Informe de Deudas CMF) y patrimonio neto. */
   var wGrupoAbierto = {};
   function grupoDe(rut) {
     var k = rutKey(rut);
@@ -3104,7 +3104,7 @@ table.t td.acts .mini { margin-right: 2px; }
       var rel = relacion(m, k), dueno = efectiva(m, k, raiz), part = efectiva(m, raiz, k);
       return rel + (dueno > 0.001 ? ' · ' + pctTxt(dueno) + ' de ' + m.nodos[raiz].n : part > 0.001 ? ' · ' + m.nodos[raiz].n + ' tiene ' + pctTxt(part) : '');
     };
-    var h = '<div class="box" id="wGrupoBox"><div class="rel-head"><div><h3>Posición del grupo · ' + esc(m.nodos[raiz].n) + '</h3><p class="bsub">Integrantes según la malla societaria (actualizada el ' + new Date(m.fecha).toLocaleDateString('es-CL') + '). Activos de custodia TO BE, Open Finance y cartolas; pasivos del Informe de Deudas CMF. Cada integrante se suma una vez: las participaciones entre sociedades del grupo no se vuelven a contar.</p></div>' +
+    var h = '<div class="box" id="wGrupoBox"><div class="rel-head"><div><h3>Posición del grupo · ' + esc(m.nodos[raiz].n) + '</h3><p class="bsub">Integrantes según la malla societaria (actualizada el ' + new Date(m.fecha).toLocaleDateString('es-CL') + '). Activos de custodia Vantrust, Open Finance y cartolas; pasivos del Informe de Deudas CMF. Cada integrante se suma una vez: las participaciones entre sociedades del grupo no se vuelven a contar.</p></div>' +
       '<button type="button" class="btn btn-g" data-malla="' + esc(m.nodos[raiz].rut) + '">Ver malla</button></div>' +
       '<div class="kpis" style="margin-bottom:14px"><div class="kpi"><span class="k">Patrimonio neto del grupo</span><span class="v">' + mmTxt(T.a - T.p) + ' MM</span><span class="s">' + clp(T.a - T.p) + '</span></div>' +
       '<div class="kpi"><span class="k">Activos</span><span class="v">' + mmTxt(T.a) + ' MM</span><span class="s">Custodia, Open Finance y cartolas</span></div>' +
@@ -3137,7 +3137,7 @@ table.t td.acts .mini { margin-right: 2px; }
     return h + '</div>';
   }
   function detalleIntegrante(f, m) {
-    var p = f.p, op = { 'Custodia TO BE': 'p-ok', 'Open Finance': 'p-info', 'Declarado': 'p-mute' };
+    var p = f.p, op = { 'Custodia Vantrust': 'p-ok', 'Open Finance': 'p-info', 'Declarado': 'p-mute' };
     var acc = '<div class="acts" style="gap:10px;margin-top:12px">' + (f.cli ? '<button type="button" class="btn btn-p" data-gver="' + esc(f.n.rut) + '">Ver su Wealth 360</button><button type="button" class="btn btn-g" data-gdocs="' + esc(f.n.rut) + '">Documentos y APIs</button>' : '') + (f.n.tipo === 'PJ' && f.cli ? '<button type="button" class="btn btn-g" data-malla="' + esc(f.n.rut) + '">Malla societaria</button>' : '') + '</div>';
     if (!p.datos) return '<div class="g-detalle"><p class="bsub" style="margin:0">' + esc(f.n.n) + ' no tiene posiciones ni informe de deudas cargados. Para incluirlo en el grupo, autorice Open Finance o cargue sus cartolas e Informe de Deudas CMF.</p>' + acc + '</div>';
     var act = p.pos.length ? '<div class="tw"><table class="t"><tr><th>Instrumento</th><th>Institución</th><th>Origen</th><th class="n">Monto</th><th class="n">En pesos</th></tr>' + p.pos.slice().sort(function (a, b) { return b.clp - a.clp; }).map(function (x) {
