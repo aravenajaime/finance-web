@@ -1358,7 +1358,7 @@ table.t tr:last-child td { border-bottom: 0; }
       guardarCliente(rel); nuevos.push(rel);
     });
     // la malla de cada relacionado nuevo ya muestra al cliente que lo trajo
-    nuevos.forEach(function (rel) { guardarCliente(actualizarMalla(clientePorRut(rel.rut), 'Creado desde la malla de ' + res.c.n).c); });
+    nuevos.filter(function (rel) { return rel.tipo === 'PJ'; }).forEach(function (rel) { guardarCliente(actualizarMalla(clientePorRut(rel.rut), 'Creado desde la malla de ' + res.c.n).c); });
     res.nuevos = nuevos; return res;
   }
   window.TOBE_actualizarMalla = actualizarMalla;
@@ -1409,7 +1409,7 @@ table.t tr:last-child td { border-bottom: 0; }
   window.TOBE_addClient = function (c) { var k = function (x) { return String(x.rut || '').replace(/[^0-9kK]/g, '').toUpperCase(); };
     var list = (store('tobe-onb-clients') || []).filter(function (x) { return !k(c) || k(x) !== k(c); }); c.src = 'Onboarding';
     list.unshift(c); store('tobe-onb-clients', list.slice(0, 300));
-    if (score(c).dec === 'Aprobada') aplicarMalla(c, 'Automática al aprobar el onboarding');
+    if (esPJ(c) && score(c).dec === 'Aprobada') aplicarMalla(c, 'Automática al aprobar el onboarding');
     if (window.TOBE_fijarActivo) setTimeout(function () { window.TOBE_fijarActivo(c); }, 0); };
 
   /* ---------- Regulatorio ---------- */
@@ -1661,7 +1661,7 @@ table.t tr:last-child td { border-bottom: 0; }
     return '<div class="box cli-card"><div><h3>' + esc(c.n) + ' <span class="pill p-mute">' + (esPJ(c) ? 'Persona jurídica' : 'Persona natural') + '</span>' + (faltantes(c).length ? ' <span class="pill p-warn">Faltan datos</span>' : '') + '</h3>' +
       '<p>RUT ' + esc(c.rut) + ' · ' + (c.src === 'Onboarding' ? 'alta por onboarding' : c.src === 'Malla societaria' ? 'relacionado de la malla de ' + esc(c.desde ? c.desde.n : 'otro cliente') : 'cliente de la cartera') + (c.perfil ? ' · perfil ' + esc(c.perfil.toLowerCase()) : '') + ' · riesgo ' + r.lvl.toLowerCase() +
       (h ? ' · última mantención ' + new Date(h.fecha).toLocaleDateString('es-CL') : '') + '</p></div>' +
-      '<span class="acts" style="align-items:center;gap:10px"><span class="pill ' + decPill(r.dec) + '">' + r.dec + '</span><button type="button" class="btn btn-p" data-ver="' + esc(c.rut) + '">Ver cliente</button><button type="button" class="btn btn-g" data-mant="' + esc(c.rut) + '">Mantener</button></span></div>';
+      '<span class="acts" style="align-items:center;gap:10px"><span class="pill ' + decPill(r.dec) + '">' + r.dec + '</span><button type="button" class="btn btn-p" data-ver="' + esc(c.rut) + '">Ver cliente</button><button type="button" class="btn btn-g" data-mant="' + esc(c.rut) + '">Mantener</button>' + (esPJ(c) ? '<button type="button" class="btn btn-g" data-malla="' + esc(c.rut) + '">Malla societaria</button>' : '') + '</span></div>';
   }
   function buscarClientes(q) {
     var k = rutKey(q), n = normal(q).trim();
@@ -1728,10 +1728,11 @@ table.t tr:last-child td { border-bottom: 0; }
   function renderFicha() {
     var c = clientePorRut(cliSel); if (!c) { $('cliMant').hidden = true; return; }
     var r = score(c);
+    if (cliPest === 'malla' && !esPJ(c)) cliPest = 'datos'; // la malla societaria es solo para personas jurídicas
     $('cliMant').hidden = false;
     $('cliMant').innerHTML = '<div class="mod-head"><div><h3>' + esc(c.n) + ' <span class="pill p-mute">' + (esPJ(c) ? 'Persona jurídica' : 'Persona natural') + '</span></h3>' +
-      '<p class="bsub" style="margin:4px 0 0">RUT ' + esc(c.rut) + ' · ' + (c.src === 'Onboarding' ? 'alta por onboarding' : c.src === 'Malla societaria' ? 'relacionado de la malla de ' + esc(c.desde ? c.desde.n : 'otro cliente') : 'cliente de la cartera') + ' · riesgo ' + r.lvl.toLowerCase() + '</p></div><span class="acts" style="align-items:center;gap:10px"><span class="pill ' + decPill(r.dec) + '">' + r.dec + '</span><button type="button" class="btn btn-p" data-act-ir="dash">Ver dashboard</button></span></div>' +
-      avisoFaltantes(c) + '<div class="filters ficha-tabs" role="tablist">' + PESTANAS.map(function (t) { return '<button type="button" role="tab" aria-selected="' + (t[0] === cliPest) + '" class="' + (t[0] === cliPest ? 'on' : '') + '" data-pest="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>' +
+      '<p class="bsub" style="margin:4px 0 0">RUT ' + esc(c.rut) + ' · ' + (c.src === 'Onboarding' ? 'alta por onboarding' : c.src === 'Malla societaria' ? 'relacionado de la malla de ' + esc(c.desde ? c.desde.n : 'otro cliente') : 'cliente de la cartera') + ' · riesgo ' + r.lvl.toLowerCase() + '</p></div><span class="acts" style="align-items:center;gap:10px"><span class="pill ' + decPill(r.dec) + '">' + r.dec + '</span>' + (esPJ(c) ? '<button type="button" class="btn btn-g" data-pest="malla">Malla societaria</button>' : '') + '<button type="button" class="btn btn-p" data-act-ir="dash">Ver dashboard</button></span></div>' +
+      avisoFaltantes(c) + '<div class="filters ficha-tabs" role="tablist">' + PESTANAS.filter(function (t) { return t[0] !== 'malla' || esPJ(c); }).map(function (t) { return '<button type="button" role="tab" aria-selected="' + (t[0] === cliPest) + '" class="' + (t[0] === cliPest ? 'on' : '') + '" data-pest="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>' +
       '<div id="cliTab" class="ficha" role="tabpanel"></div>';
     if (cliPest === 'mantener') { abrirMant(c); return; }
     mant = null;
@@ -1814,14 +1815,14 @@ table.t tr:last-child td { border-bottom: 0; }
     nuevo.historial = [{ fecha: new Date().toISOString(), cambios: cambios, antes: { lvl: antes.lvl, dec: antes.dec }, despues: { lvl: despues.lvl, dec: despues.dec } }].concat(c.historial || []);
     nuevo.actualizado = nuevo.historial[0].fecha;
     guardarCliente(nuevo);
-    if (despues.dec === 'Aprobada' && antes.dec !== 'Aprobada') nuevo = aplicarMalla(nuevo, 'Automática al aprobar el cliente').c;
+    if (pj && despues.dec === 'Aprobada' && antes.dec !== 'Aprobada') nuevo = aplicarMalla(nuevo, 'Automática al aprobar el cliente').c;
     toast('Cliente actualizado: ' + nuevo.n + (antes.lvl !== despues.lvl ? ' · riesgo ' + antes.lvl.toLowerCase() + ' → ' + despues.lvl.toLowerCase() : ''));
     $('cliRes').innerHTML = tarjetaCliente(nuevo); abrirCliente(nuevo, 'mantener'); renderCliTbl();
   }
   function renderCliTbl() {
     $('cliTbl').innerHTML = '<tr><th>Cliente</th><th>RUT</th><th>Tipo</th><th>Origen</th><th>Riesgo</th><th>Decisión</th><th>Última mantención</th><th></th></tr>' + clients().map(function (c) {
       var r = score(c), h = (c.historial || [])[0];
-      return '<tr><td>' + esc(c.n) + (faltantes(c).length ? ' <span class="pill p-warn">Faltan datos</span>' : '') + '</td><td>' + esc(c.rut) + '</td><td>' + (esPJ(c) ? 'Jurídica' : 'Natural') + '</td><td>' + (c.src === 'Onboarding' ? 'Onboarding' : c.src === 'Malla societaria' ? 'Malla societaria' : 'Cartera') + '</td><td><span class="pill ' + RIESGO_PILL[r.lvl] + '">' + r.lvl + '</span></td><td><span class="pill ' + decPill(r.dec) + '">' + r.dec + '</span></td><td>' + fechaMant(c) + '</td><td class="acts"><button type="button" class="mini neutro" data-ver="' + esc(c.rut) + '">Ver</button><button type="button" class="mini neutro" data-mant="' + esc(c.rut) + '">Mantener</button></td></tr>';
+      return '<tr><td>' + esc(c.n) + (faltantes(c).length ? ' <span class="pill p-warn">Faltan datos</span>' : '') + '</td><td>' + esc(c.rut) + '</td><td>' + (esPJ(c) ? 'Jurídica' : 'Natural') + '</td><td>' + (c.src === 'Onboarding' ? 'Onboarding' : c.src === 'Malla societaria' ? 'Malla societaria' : 'Cartera') + '</td><td><span class="pill ' + RIESGO_PILL[r.lvl] + '">' + r.lvl + '</span></td><td><span class="pill ' + decPill(r.dec) + '">' + r.dec + '</span></td><td>' + fechaMant(c) + '</td><td class="acts"><button type="button" class="mini neutro" data-ver="' + esc(c.rut) + '">Ver</button><button type="button" class="mini neutro" data-mant="' + esc(c.rut) + '">Mantener</button>' + (esPJ(c) ? '<button type="button" class="mini neutro" data-malla="' + esc(c.rut) + '">Malla</button>' : '') + '</td></tr>';
     }).join('');
   }
   function renderCli() {
@@ -1832,6 +1833,7 @@ table.t tr:last-child td { border-bottom: 0; }
   }
   $('v-cli').addEventListener('click', function (e) {
     var m = e.target.closest('[data-mant]'); if (m) { var c = clientePorRut(m.dataset.mant); if (c) abrirCliente(c, 'mantener'); return; }
+    var ml = e.target.closest('[data-malla]'); if (ml) { var cml = clientePorRut(ml.dataset.malla); if (cml) abrirCliente(cml, 'malla'); return; }
     var v = e.target.closest('[data-ver]'); if (v) { var cv = clientePorRut(v.dataset.ver); if (cv) abrirCliente(cv, 'datos'); return; }
     var pe = e.target.closest('[data-pest]'); if (pe) { cliPest = pe.dataset.pest; djExtra = []; renderFicha(); return; }
     if (e.target.id === 'mallaAct') { var bm = e.target, cm = clientePorRut(cliSel); if (!cm) return; bm.disabled = true; bm.textContent = 'Consultando al proveedor de datos…';
