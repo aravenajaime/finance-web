@@ -393,6 +393,38 @@ table.t tr:last-child td { border-bottom: 0; }
 .hdr-buscar input::-webkit-search-cancel-button { cursor: pointer; }
 .hdr-buscar .btn { padding: 8px 18px; font-size: 13px; }
 @media (max-width: 760px) { .app-top { flex-wrap: wrap; } .hdr-buscar { flex: 1 1 100%; order: 3; } }
+/* Ingreso con correo y código */
+body.sin-sesion > *:not(.login):not(.demo-bar):not(script) { display: none !important; }
+.login { display: none; }
+body.sin-sesion .login { display: grid; place-items: center; min-height: calc(100vh - 34px); padding: 28px 16px; background: var(--bg); }
+.lg-card { width: min(440px, 100%); background: #FFFFFF; border: 1px solid var(--line); border-radius: 16px; padding: clamp(22px, 5vw, 36px); box-shadow: 0 12px 32px rgba(29,29,27,.08); display: grid; gap: 18px; }
+.lg-card > img { height: 40px; width: auto; }
+.lg-card h1 { font-size: 26px; font-weight: 700; letter-spacing: -.02em; color: var(--ink); }
+.lg-card form { display: grid; gap: 14px; }
+.lg-card form[hidden] { display: none; }
+.lg-txt { font-size: 15px; color: var(--muted); }
+.lg-btn { justify-content: center; width: 100%; }
+.lg-demo { display: flex; flex-wrap: wrap; gap: 2px 6px; align-items: center; font-size: 13px; color: var(--faint); padding-top: 12px; border-top: 1px solid var(--line-2); }
+.lg-correo { border: 1px dashed #CFC9C1; border-radius: 10px; padding: 12px 14px; background: var(--bg-2); display: grid; gap: 4px; font-size: 14px; }
+.lg-et { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--faint); }
+.lg-num { font-size: 20px; letter-spacing: .18em; color: var(--blue); }
+.lg-correo small { color: var(--faint); }
+#lgCod { font-size: 24px; letter-spacing: .5em; text-align: center; font-variant-numeric: tabular-nums; }
+.lg-pie { font-size: 12px; color: var(--faint); }
+.usr { display: flex; align-items: center; gap: 10px; flex: none; }
+.usr[hidden] { display: none; }
+.usr-av { width: 36px; height: 36px; border-radius: 50%; background: var(--ink); color: #FFFFFF; display: grid; place-items: center; font-weight: 700; font-size: 13px; }
+.usr-t { display: grid; line-height: 1.25; font-size: 14px; } .usr-t small { color: var(--faint); font-size: 12px; }
+.modnav [hidden] { display: none !important; }
+.hdr-buscar[hidden] { display: none; }
+/* Administración */
+.ad-cuerpo { display: grid; gap: 22px; }
+#v-admin select.fld { background: var(--field); border: 1px solid #CFC9C1; border-radius: 8px; padding: 6px 8px; font: inherit; font-size: 13px; color: var(--fg); }
+.ad-mat th.c, .ad-mat td.c { text-align: center; }
+.ad-mat th.c small { font-weight: 500; letter-spacing: 0; text-transform: none; }
+.ad-mat tr.ad-grp td { background: var(--bg-2); font-weight: 700; text-transform: uppercase; font-size: 11px; letter-spacing: .08em; color: var(--blue); }
+.ad-mat input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--blue); }
+@media (max-width: 760px) { .usr { order: 2; margin-left: auto; } .usr-t small { display: none; } }
 /* CRM */
 .crm select.fld { background: var(--field); border: 1px solid #CFC9C1; border-radius: 8px; padding: 6px 8px; font: inherit; font-size: 13px; color: var(--fg); max-width: 190px; }
 .crm .crm-ver { padding: 0; text-align: left; white-space: normal; font-weight: 600; }
@@ -570,6 +602,28 @@ table.t td.acts .mini { margin-right: 2px; }
 <body>
 <div class="demo-bar">Demostración · Los datos ingresados no se envían a ningún servidor y solo quedan en este navegador.</div>
 
+<div class="login" id="lgLogin" role="dialog" aria-modal="true" aria-labelledby="lgTit">
+  <div class="lg-card">
+    <img src="./vantrust-logo.png" width="340" height="96" alt="Vantrust Capital">
+    <div><h1 id="lgTit">Ingreso a Finance</h1><p class="bsub" style="margin:4px 0 0">Clientes, Open Finance, Wealth 360 y CRM</p></div>
+    <form id="lgForm1" novalidate>
+      <p class="lg-txt">Ingrese su correo y le enviaremos un <b>código de acceso de un solo uso</b>. No necesita contraseña.</p>
+      <div class="f"><label for="lgMail">Correo</label><input type="email" id="lgMail" autocomplete="email" placeholder="nombre@vantrust-demo.cl"></div>
+      <button type="submit" class="btn btn-p lg-btn">Enviar código</button>
+      <div class="lg-demo"><span>Usuarios de demostración:</span> <button type="button" class="mini" data-demo-mail="admin@vantrust-demo.cl">Administrador</button><button type="button" class="mini" data-demo-mail="camila.rojas@vantrust-demo.cl">Ejecutivo comercial</button><button type="button" class="mini" data-demo-mail="cumplimiento@vantrust-demo.cl">Cumplimiento</button></div>
+    </form>
+    <form id="lgForm2" novalidate hidden>
+      <p class="lg-txt">Enviamos un código de 6 dígitos a <b id="lgA"></b>. Revise su correo e ingréselo aquí.</p>
+      <div class="lg-correo" id="lgCorreo"></div>
+      <div class="f"><label for="lgCod">Código de acceso</label><input type="text" id="lgCod" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000"></div>
+      <button type="submit" class="btn btn-p lg-btn">Ingresar</button>
+      <div class="acts" style="justify-content:space-between"><button type="button" class="mini" id="lgReenviar">Reenviar código</button><button type="button" class="mini neutro" id="lgOtro">Usar otro correo</button></div>
+    </form>
+    <div class="alert" id="lgErr" role="alert" hidden></div>
+    <p class="lg-pie">Demostración: no se envían correos reales; el código aparece en pantalla como correo de prueba. El código vence en 10 minutos y admite 3 intentos.</p>
+  </div>
+</div>
+
   <header class="app-top">
     <div class="brand">
       <img class="logo-cliente" src="./vantrust-logo.png" width="340" height="96" alt="Vantrust Capital"><span class="sep" aria-hidden="true"></span>
@@ -581,6 +635,7 @@ table.t td.acts .mini { margin-right: 2px; }
       <input type="search" id="cliQ" placeholder="Buscar cliente: RUT o nombre" autocomplete="off">
       <button type="submit" class="btn btn-p">Buscar</button>
     </form>
+    <div class="usr" id="usrChip" hidden></div>
 
   </header>
 <nav class="modnav" id="modnav" aria-label="Módulos"></nav>
@@ -964,6 +1019,12 @@ table.t td.acts .mini { margin-right: 2px; }
     <p class="bsub" id="caPrevia" style="margin:12px 0 0"></p>
     <div class="acts" style="margin-top:12px"><button type="submit" class="btn btn-p">Crear campaña</button></div>
   </form>
+</section>
+
+<section class="view mod" id="v-admin" data-title="Administración">
+  <div class="mod-head"><div><p class="eyebrow">Administración</p><h2>Usuarios, perfiles y accesos</h2><p class="sub">Cree los usuarios que ingresan con su correo y un código de un solo uso, asígneles un perfil y defina a qué módulos accede cada perfil.</p></div></div>
+  <div class="filters ficha-tabs" id="adTabs" role="tablist"></div>
+  <div class="ad-cuerpo" id="adCuerpo"></div>
 </section>
 
 <footer class="pie">
@@ -3650,15 +3711,16 @@ table.t td.acts .mini { margin-right: 2px; }
   });
 
   /* ---------- Navegación entre módulos ---------- */
-  var VIEWS = [['v-onb', 'Onboarding', 'M5 12.5l4.5 4.5L19 7.5'], ['v-mkt', 'Riesgo de mercado', 'M4 20V4M4 20h16M7 15l4-4 3 3 5-6'], ['v-cred', 'Riesgo de crédito', 'M3 7h18v12H3zM3 11h18M7 15h4'], ['v-rep', 'Reportes', 'M6 3h8l4 4v14H6zM9 12h6M9 16h6'], ['v-comp', 'Compliance', 'M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3zM8.5 12l2.5 2.5 4.5-5'], ['v-aml', 'AML', 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4'], ['v-reg', 'Regulatorio', 'M4 5h16v15H4zM4 9h16M8 3v4M16 3v4'], ['v-gen', 'Información regulatoria', 'M6 3h8l4 4v14H6zM14 3v4h4M12 11v6M9 14l3 3 3-3'], ['v-onbj', 'Onboarding persona jurídica', ''], ['v-cli', 'Cartera de clientes', ''], ['v-kyc', 'Reglas KYC/AML', ''], ['v-w360', 'Wealth 360', ''], ['v-ofapp', 'Open Finance', ''], ['v-dash', 'Dashboard del cliente', ''], ['v-crm-intel', 'Inteligencia comercial', ''], ['v-crm-cart', 'Asignación de cartera', ''], ['v-crm-tubo', 'Tubo de negocios', ''], ['v-crm-prod', 'Comportamiento de productos', ''], ['v-crm-hist', 'Historial de clientes', ''], ['v-crm-camp', 'Campañas', '']];
-  var RENDER = { 'v-mkt': renderMkt, 'v-cred': renderCred, 'v-rep': renderRep, 'v-comp': renderComp, 'v-aml': renderAml, 'v-reg': renderReg, 'v-gen': renderGen, 'v-kyc': renderKyc, 'v-cli': renderCli, 'v-ofapp': renderOfApp, 'v-dash': renderDash, 'v-w360': renderW360, 'v-crm-intel': renderCrmIntel, 'v-crm-cart': renderCrmCart, 'v-crm-tubo': renderCrmTubo, 'v-crm-prod': renderCrmProd, 'v-crm-hist': renderCrmHist, 'v-crm-camp': renderCrmCamp };
+  var VIEWS = [['v-onb', 'Onboarding', 'M5 12.5l4.5 4.5L19 7.5'], ['v-mkt', 'Riesgo de mercado', 'M4 20V4M4 20h16M7 15l4-4 3 3 5-6'], ['v-cred', 'Riesgo de crédito', 'M3 7h18v12H3zM3 11h18M7 15h4'], ['v-rep', 'Reportes', 'M6 3h8l4 4v14H6zM9 12h6M9 16h6'], ['v-comp', 'Compliance', 'M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3zM8.5 12l2.5 2.5 4.5-5'], ['v-aml', 'AML', 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4'], ['v-reg', 'Regulatorio', 'M4 5h16v15H4zM4 9h16M8 3v4M16 3v4'], ['v-gen', 'Información regulatoria', 'M6 3h8l4 4v14H6zM14 3v4h4M12 11v6M9 14l3 3 3-3'], ['v-onbj', 'Onboarding persona jurídica', ''], ['v-cli', 'Cartera de clientes', ''], ['v-kyc', 'Reglas KYC/AML', ''], ['v-w360', 'Wealth 360', ''], ['v-ofapp', 'Open Finance', ''], ['v-dash', 'Dashboard del cliente', ''], ['v-crm-intel', 'Inteligencia comercial', ''], ['v-crm-cart', 'Asignación de cartera', ''], ['v-crm-tubo', 'Tubo de negocios', ''], ['v-crm-prod', 'Comportamiento de productos', ''], ['v-crm-hist', 'Historial de clientes', ''], ['v-crm-camp', 'Campañas', ''], ['v-admin', 'Administración', '']];
+  var RENDER = { 'v-mkt': renderMkt, 'v-cred': renderCred, 'v-rep': renderRep, 'v-comp': renderComp, 'v-aml': renderAml, 'v-reg': renderReg, 'v-gen': renderGen, 'v-kyc': renderKyc, 'v-cli': renderCli, 'v-ofapp': renderOfApp, 'v-dash': renderDash, 'v-w360': renderW360, 'v-crm-intel': renderCrmIntel, 'v-crm-cart': renderCrmCart, 'v-crm-tubo': renderCrmTubo, 'v-crm-prod': renderCrmProd, 'v-crm-hist': renderCrmHist, 'v-crm-camp': renderCrmCamp, 'v-admin': renderAdmin };
   /* Las tres líneas de TO BE Finance: Clientes (búsqueda, onboarding, reglas KYC/AML y AML), Open Finance y Wealth 360; aparte, los módulos de soporte. */
   var GROUPS = [
     { t: 'Clientes', ic: 'M9 8a3.2 3.2 0 1 0 0 .1M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 5.2a3 3 0 0 1 0 5.6M18 14.4c1.8.8 3 2.6 3 4.6', v: ['v-cli', 'v-dash', 'v-onb', 'v-onbj', 'v-kyc', 'v-aml'] },
     { t: 'Open Finance', ic: 'M8 7l-5 5 5 5M16 7l5 5-5 5M13 5l-2 14', v: ['v-ofapp'] },
     { t: 'Wealth 360', ic: 'M12 3a9 9 0 1 0 9 9h-9zM15 3.5A9 9 0 0 1 20.5 9H15z', v: ['v-w360'] },
     { t: 'CRM', ic: 'M3 17l5-5 4 4 8-8M15 8h5v5', v: ['v-crm-intel', 'v-crm-cart', 'v-crm-tubo', 'v-crm-prod', 'v-crm-hist', 'v-crm-camp'] },
-    { t: 'Soporte', ic: 'M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3zM8.5 12l2.5 2.5 4.5-5', v: ['v-mkt', 'v-cred', 'v-comp', 'v-reg', 'v-gen', 'v-rep'] }
+    { t: 'Soporte', ic: 'M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3zM8.5 12l2.5 2.5 4.5-5', v: ['v-mkt', 'v-cred', 'v-comp', 'v-reg', 'v-gen', 'v-rep'] },
+    { t: 'Administración', ic: 'M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4M12 15v2', v: ['v-admin'] }
   ];
   var VNAME = {}; VIEWS.forEach(function (v) { VNAME[v[0]] = v[1]; }); VNAME['v-onb'] = 'Onboarding persona natural'; VNAME['v-aml'] = 'Monitoreo AML';
   var svgI = function (d) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="' + d + '"/></svg>'; };
@@ -3669,6 +3731,7 @@ table.t td.acts .mini { margin-right: 2px; }
   }).join('') + '</ul><p class="crumb" id="crumb"></p>';
   function closeMenus(except) { $('modnav').querySelectorAll('.has-menu').forEach(function (li) { if (li === except) return; li.querySelector('.menu').hidden = true; li.querySelector('.grp').setAttribute('aria-expanded', 'false'); }); }
   function show(id) {
+    if (!puedeVer(id)) { var alt = primeraVista(); if (VNAME[id] && sesion()) toast('Su perfil no tiene acceso a ' + VNAME[id]); if (!alt || alt === id) return; id = alt; }
     VIEWS.forEach(function (v) { $(v[0]).classList.toggle('on', v[0] === id); });
     var gi = GROUPS.findIndex(function (g) { return g.v.indexOf(id) >= 0; });
     $('modnav').querySelectorAll('.grp').forEach(function (b) { if (+b.dataset.g === gi) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
@@ -3693,10 +3756,198 @@ table.t td.acts .mini { margin-right: 2px; }
   document.addEventListener('click', function (e) { if (!e.target.closest('#modnav')) closeMenus(); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeMenus(); });
   /* Al cargar el portal se parte buscando al cliente: no queda un cliente en curso de la vez anterior. */
+
+  /* =====================================================================
+     Ingreso con correo y código, usuarios, perfiles y accesos (simulado en la demo).
+     No hay servidor: el código se «envía» a un correo de prueba que se muestra en pantalla, y los usuarios,
+     perfiles y el registro de accesos se guardan en este navegador. Los perfiles sí limitan los menús.
+     ===================================================================== */
+  var K_USR = 'tobe-usuarios', K_PERF = 'tobe-perfiles', K_LOG = 'tobe-accesos-log', K_SES = 'tobe-sesion', K_OTP = 'tobe-otp';
+  var DOMINIO = 'vantrust-demo.cl', SES_HORAS = 12, OTP_MIN = 10, OTP_INTENTOS = 3;
+  var todasVistas = function () { return VIEWS.map(function (v) { return v[0]; }); };
+  function perfiles() {
+    var l = store(K_PERF);
+    if (!l) {
+      l = [
+        { id: 'adm', n: 'Administrador', desc: 'Todos los módulos y la administración de usuarios', vistas: todasVistas(), fijo: true },
+        { id: 'eje', n: 'Ejecutivo comercial', desc: 'Clientes, Open Finance, Wealth 360 y CRM sin asignación de cartera', vistas: ['v-cli', 'v-dash', 'v-onb', 'v-onbj', 'v-ofapp', 'v-w360', 'v-crm-intel', 'v-crm-tubo', 'v-crm-prod', 'v-crm-hist', 'v-crm-camp'] },
+        { id: 'ger', n: 'Gerencia comercial', desc: 'CRM completo, Wealth 360 y reportes', vistas: ['v-cli', 'v-dash', 'v-ofapp', 'v-w360', 'v-crm-intel', 'v-crm-cart', 'v-crm-tubo', 'v-crm-prod', 'v-crm-hist', 'v-crm-camp', 'v-rep'] },
+        { id: 'cum', n: 'Cumplimiento', desc: 'Reglas KYC/AML, monitoreo AML, compliance y regulatorio', vistas: ['v-cli', 'v-dash', 'v-kyc', 'v-aml', 'v-comp', 'v-reg', 'v-gen', 'v-rep'] },
+        { id: 'rie', n: 'Riesgo', desc: 'Riesgo de mercado y de crédito, monitoreo AML y reportes', vistas: ['v-cli', 'v-dash', 'v-mkt', 'v-cred', 'v-aml', 'v-rep'] }
+      ];
+      store(K_PERF, l);
+    }
+    var adm = l.filter(function (p) { return p.id === 'adm'; })[0]; if (adm) adm.vistas = todasVistas(); // el administrador siempre ve todo
+    return l;
+  }
+  function usuarios() {
+    var l = store(K_USR);
+    if (!l) {
+      l = [['Administrador de la plataforma', 'admin', 'adm'], ['Camila Rojas', 'camila.rojas', 'eje'], ['Diego Herrera', 'diego.herrera', 'eje'], ['Patricia Lagos', 'gerencia.comercial', 'ger'],
+        ['Oficial de cumplimiento', 'cumplimiento', 'cum'], ['Analista de riesgo', 'riesgo', 'rie']]
+        .map(function (u) { return { n: u[0], email: u[1] + '@' + DOMINIO, perfil: u[2], activo: true, creado: new Date().toISOString(), ultimo: null }; });
+      store(K_USR, l);
+    }
+    return l;
+  }
+  var normMail = function (m) { return String(m || '').trim().toLowerCase(); };
+  var mailOk = function (m) { return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(m); };
+  function logAcceso(email, ev) { var l = store(K_LOG) || []; l.unshift({ f: new Date().toISOString(), email: email, ev: ev }); store(K_LOG, l.slice(0, 200)); }
+  function sesion() {
+    var s = store(K_SES); if (!s) return null;
+    var u = usuarios().filter(function (x) { return x.email === s.email && x.activo; })[0];
+    if (!u || Date.now() - new Date(s.desde).getTime() > SES_HORAS * 36e5) { store(K_SES, null); return null; }
+    var p = perfiles().filter(function (x) { return x.id === u.perfil; })[0] || { n: 'Sin perfil', vistas: [] };
+    return { u: u, p: p };
+  }
+  function puedeVer(id) { var s = sesion(); return !s || s.p.vistas.indexOf(id) >= 0; }
+  function primeraVista() { var s = sesion(); if (!s) return 'v-cli'; var orden = ['v-cli', 'v-w360', 'v-crm-intel', 'v-aml', 'v-mkt'].concat(todasVistas()); return orden.filter(function (v) { return s.p.vistas.indexOf(v) >= 0; })[0] || null; }
+
+  // ---------- Pantalla de ingreso ----------
+  function pasoLogin(n) { $('lgForm1').hidden = n !== 1; $('lgForm2').hidden = n !== 2; $('lgErr').hidden = true; if (n === 1) setTimeout(function () { $('lgMail').focus(); }, 50); else setTimeout(function () { $('lgCod').focus(); }, 50); }
+  function errLogin(t) { $('lgErr').textContent = t; $('lgErr').hidden = false; }
+  function enviarCodigo(email) {
+    var u = usuarios().filter(function (x) { return x.email === email; })[0];
+    if (!u) { logAcceso(email, 'Correo sin acceso'); errLogin('Este correo no tiene acceso a la plataforma. Pida al administrador que cree su usuario.'); return; }
+    if (!u.activo) { logAcceso(email, 'Usuario bloqueado'); errLogin('Su usuario está bloqueado. Contacte al administrador.'); return; }
+    var cod = String(Math.floor(100000 + Math.random() * 900000));
+    store(K_OTP, { email: email, cod: cod, exp: Date.now() + OTP_MIN * 6e4, intentos: 0 });
+    logAcceso(email, 'Código enviado');
+    $('lgA').textContent = email;
+    $('lgCorreo').innerHTML = '<span class="lg-et">Correo de prueba · para ' + esc(email) + '</span><b>Su código de acceso a Vantrust Finance es <span class="lg-num">' + cod + '</span></b><small>Vence en ' + OTP_MIN + ' minutos. Si usted no lo pidió, ignore este mensaje.</small>';
+    $('lgCod').value = ''; pasoLogin(2);
+  }
+  function verificarCodigo() {
+    var o = store(K_OTP), cod = $('lgCod').value.replace(/\D/g, '');
+    if (!o) { errLogin('Pida un código nuevo.'); return; }
+    if (Date.now() > o.exp) { store(K_OTP, null); logAcceso(o.email, 'Código vencido'); errLogin('El código venció. Pida uno nuevo.'); return; }
+    if (cod.length !== 6) { errLogin('Ingrese los 6 dígitos del código.'); return; }
+    if (cod !== o.cod) {
+      o.intentos++; logAcceso(o.email, 'Código incorrecto');
+      if (o.intentos >= OTP_INTENTOS) { store(K_OTP, null); errLogin('Código incorrecto ' + OTP_INTENTOS + ' veces. Pida un código nuevo.'); setTimeout(function () { pasoLogin(1); errLogin('Por seguridad, pida un código nuevo.'); }, 1500); return; }
+      store(K_OTP, o); errLogin('Código incorrecto. Le quedan ' + (OTP_INTENTOS - o.intentos) + (OTP_INTENTOS - o.intentos === 1 ? ' intento.' : ' intentos.')); return;
+    }
+    store(K_OTP, null);
+    var l = usuarios(); l.forEach(function (u) { if (u.email === o.email) u.ultimo = new Date().toISOString(); }); store(K_USR, l);
+    store(K_SES, { email: o.email, desde: new Date().toISOString() }); logAcceso(o.email, 'Ingreso');
+    iniciarSesion();
+  }
+  function iniciarSesion() {
+    var s = sesion(); if (!s) { cerrarSesion(true); return; }
+    document.body.classList.remove('sin-sesion');
+    var ini = s.u.n.split(/\s+/).map(function (p) { return p[0]; }).join('').slice(0, 2).toUpperCase();
+    $('usrChip').innerHTML = '<span class="usr-av" aria-hidden="true">' + esc(ini) + '</span><span class="usr-t"><b>' + esc(s.u.n) + '</b><small>' + esc(s.p.n) + '</small></span><button type="button" class="mini neutro" id="usrSalir">Salir</button>';
+    $('usrChip').hidden = false;
+    aplicarPermisos();
+    var v = document.querySelector('.view.on'), id = v ? v.id : 'v-cli';
+    show(puedeVer(id) ? id : primeraVista());
+  }
+  function cerrarSesion(silencio) {
+    var s = store(K_SES); if (s && !silencio) logAcceso(s.email, 'Salida');
+    store(K_SES, null); document.body.classList.add('sin-sesion'); $('usrChip').hidden = true; $('lgMail').value = s ? s.email : ''; pasoLogin(1);
+  }
+  // Menú, buscador y vistas según el perfil.
+  function aplicarPermisos() {
+    $('modnav').querySelectorAll('[data-v]').forEach(function (b) { var li = b.closest('li'), solo = b.classList.contains('grp'); b.hidden = !puedeVer(b.dataset.v); if (solo && li) li.hidden = b.hidden; });
+    $('modnav').querySelectorAll('li.has-menu').forEach(function (li) { li.hidden = ![].some.call(li.querySelectorAll('.menu [data-v]'), function (b) { return !b.hidden; }); });
+    $('cliBuscar').hidden = !puedeVer('v-cli');
+  }
+  $('lgForm1').addEventListener('submit', function (e) { e.preventDefault(); var m = normMail($('lgMail').value); if (!mailOk(m)) { errLogin('Ingrese un correo válido.'); return; } enviarCodigo(m); });
+  $('lgForm2').addEventListener('submit', function (e) { e.preventDefault(); verificarCodigo(); });
+  $('lgCod').addEventListener('input', function () { this.value = this.value.replace(/\D/g, '').slice(0, 6); if (this.value.length === 6) verificarCodigo(); });
+  $('lgLogin').addEventListener('click', function (e) {
+    if (e.target.id === 'lgOtro') { store(K_OTP, null); pasoLogin(1); }
+    if (e.target.id === 'lgReenviar') { var o = store(K_OTP); enviarCodigo(o ? o.email : normMail($('lgMail').value)); toast('Código reenviado'); }
+    var d = e.target.closest('[data-demo-mail]'); if (d) { $('lgMail').value = d.dataset.demoMail; $('lgMail').focus(); }
+  });
+  document.addEventListener('click', function (e) { if (e.target.id === 'usrSalir') { cerrarSesion(); toast('Sesión cerrada'); } });
+
+  // ---------- Administración: usuarios, perfiles y registro de accesos ----------
+  var adTab = 'usuarios';
+  function renderAdmin() {
+    $('adTabs').innerHTML = [['usuarios', 'Usuarios'], ['perfiles', 'Perfiles y accesos'], ['registro', 'Registro de accesos']].map(function (t) { return '<button type="button" role="tab" aria-selected="' + (t[0] === adTab) + '" class="' + (t[0] === adTab ? 'on' : '') + '" data-adtab="' + t[0] + '">' + t[1] + '</button>'; }).join('');
+    $('adCuerpo').innerHTML = adTab === 'perfiles' ? adPerfiles() : adTab === 'registro' ? adRegistro() : adUsuarios();
+  }
+  var pNom = function (id) { return (perfiles().filter(function (p) { return p.id === id; })[0] || { n: '—' }).n; };
+  function adUsuarios() {
+    var U = usuarios(), P = perfiles(), L = store(K_LOG) || [], s = sesion(), hoy = new Date().toISOString().slice(0, 10);
+    var fallos = L.filter(function (x) { return /incorrecto|sin acceso|vencido|bloqueado/i.test(x.ev) && diasDesde(x.f) <= 7; }).length;
+    var h = '<div class="kpis"><div class="kpi"><span class="k">Usuarios activos</span><span class="v">' + U.filter(function (u) { return u.activo; }).length + '</span><span class="s">De ' + U.length + ' usuarios</span></div>' +
+      '<div class="kpi"><span class="k">Perfiles</span><span class="v">' + P.length + '</span><span class="s">Accesos por módulo</span></div>' +
+      '<div class="kpi"><span class="k">Ingresos hoy</span><span class="v">' + L.filter(function (x) { return x.ev === 'Ingreso' && x.f.slice(0, 10) === hoy; }).length + '</span><span class="s">Con código de un solo uso</span></div>' +
+      '<div class="kpi ' + (fallos ? 'warn-k' : '') + '"><span class="k">Intentos fallidos</span><span class="v">' + fallos + '</span><span class="s">Últimos 7 días</span></div></div>';
+    h += '<div class="box"><h3>Usuarios</h3><p class="bsub">Ingresan con su correo y un código de 6 dígitos que vence en ' + OTP_MIN + ' minutos. El perfil define a qué módulos accede cada uno.</p><div class="tw"><table class="t" id="adUsr"><tr><th>Usuario</th><th>Perfil</th><th>Estado</th><th>Último ingreso</th><th></th></tr>' + U.map(function (u, i) {
+      var yo = s && s.u.email === u.email;
+      return '<tr><td><b>' + esc(u.n) + '</b>' + (yo ? ' <span class="pill p-info">Usted</span>' : '') + '<br><small class="bsub">' + esc(u.email) + '</small></td>' +
+        '<td><select class="fld" data-adperf="' + i + '"' + (yo ? ' disabled title="No puede cambiar su propio perfil"' : '') + '>' + P.map(function (p) { return '<option value="' + p.id + '"' + (p.id === u.perfil ? ' selected' : '') + '>' + esc(p.n) + '</option>'; }).join('') + '</select></td>' +
+        '<td><span class="pill ' + (u.activo ? 'p-ok">Activo' : 'p-err">Bloqueado') + '</span></td><td>' + (u.ultimo ? new Date(u.ultimo).toLocaleString('es-CL', { dateStyle: 'short', timeStyle: 'short' }) : '—') + '</td>' +
+        '<td class="acts">' + (yo ? '' : '<button type="button" class="mini neutro" data-adact="' + i + '">' + (u.activo ? 'Bloquear' : 'Activar') + '</button><button type="button" class="mini dang" data-addel="' + i + '">Eliminar</button>') + '</td></tr>';
+    }).join('') + '</table></div></div>';
+    h += '<form class="box" id="adNuevo" novalidate><h3>Nuevo usuario</h3><div class="grid" style="margin-top:12px"><div class="f"><label for="adN">Nombre</label><input type="text" id="adN" placeholder="Nombre y apellido"></div>' +
+      '<div class="f"><label for="adM">Correo</label><input type="email" id="adM" placeholder="nombre@' + DOMINIO + '"></div><div class="f"><label for="adP">Perfil</label><select id="adP">' + P.map(function (p) { return '<option value="' + p.id + '">' + esc(p.n) + '</option>'; }).join('') + '</select></div></div>' +
+      '<p class="bsub" style="margin:10px 0 0">En la demo no se envía un correo real: al ingresar, el código aparece en pantalla como correo de prueba.</p><div class="acts" style="margin-top:12px"><button type="submit" class="btn btn-p">Crear usuario</button></div></form>';
+    return h;
+  }
+  function adPerfiles() {
+    var P = perfiles(), U = usuarios();
+    var filas = GROUPS.map(function (g) {
+      return '<tr class="ad-grp"><td colspan="' + (P.length + 1) + '">' + esc(g.t) + '</td></tr>' + g.v.map(function (v) {
+        return '<tr><td>' + esc(VNAME[v]) + '</td>' + P.map(function (p) { var on = p.vistas.indexOf(v) >= 0; return '<td class="c"><input type="checkbox" data-adv="' + v + '" data-adp="' + p.id + '"' + (on ? ' checked' : '') + (p.fijo ? ' disabled' : '') + ' aria-label="' + esc(p.n + ': ' + VNAME[v]) + '"></td>'; }).join('') + '</tr>';
+      }).join('');
+    }).join('');
+    var h = '<div class="box"><h3>Perfiles y accesos</h3><p class="bsub">Marque los módulos que ve cada perfil. Los cambios se guardan al instante y rigen desde la próxima pantalla que abra el usuario. El perfil Administrador ve todo y no se puede modificar.</p>' +
+      '<div class="tw"><table class="t ad-mat"><tr><th>Módulo</th>' + P.map(function (p) { var n = U.filter(function (u) { return u.perfil === p.id; }).length; return '<th class="c">' + esc(p.n) + '<br><small>' + n + (n === 1 ? ' usuario' : ' usuarios') + '</small>' + (!p.fijo && !n ? '<br><button type="button" class="mini dang" data-adpdel="' + p.id + '">Eliminar</button>' : '') + '</th>'; }).join('') + '</tr>' + filas + '</table></div></div>';
+    h += '<form class="box" id="adNuevoP" novalidate><h3>Nuevo perfil</h3><div class="grid" style="margin-top:12px"><div class="f"><label for="adPN">Nombre</label><input type="text" id="adPN" placeholder="Ej.: Operaciones"></div>' +
+      '<div class="f"><label for="adPC">Copiar accesos de</label><select id="adPC"><option value="">Sin accesos</option>' + P.map(function (p) { return '<option value="' + p.id + '">' + esc(p.n) + '</option>'; }).join('') + '</select></div><div class="f full"><label for="adPD">Descripción</label><input type="text" id="adPD" placeholder="Qué hace este perfil"></div></div>' +
+      '<div class="acts" style="margin-top:12px"><button type="submit" class="btn btn-p">Crear perfil</button></div></form>';
+    return h;
+  }
+  function adRegistro() {
+    var L = store(K_LOG) || [], ev = { 'Ingreso': 'p-ok', 'Código enviado': 'p-info', 'Salida': 'p-mute' };
+    return '<div class="box"><h3>Registro de accesos</h3><p class="bsub">Últimos 200 eventos de ingreso en este navegador.</p><div class="tw"><table class="t"><tr><th>Fecha</th><th>Correo</th><th>Evento</th></tr>' + (L.length ? L.map(function (x) {
+      return '<tr><td>' + new Date(x.f).toLocaleString('es-CL', { dateStyle: 'short', timeStyle: 'medium' }) + '</td><td>' + esc(x.email) + '</td><td><span class="pill ' + (ev[x.ev] || (/creado|perfil|activado/i.test(x.ev) ? 'p-info' : 'p-err')) + '">' + esc(x.ev) + '</span></td></tr>';
+    }).join('') : '<tr><td colspan="3" class="empty">Sin eventos.</td></tr>') + '</table></div></div>';
+  }
+  $('v-admin').addEventListener('click', function (e) {
+    var t = e.target.closest('[data-adtab]'); if (t) { adTab = t.dataset.adtab; renderAdmin(); return; }
+    var s = sesion(), U = usuarios();
+    var a = e.target.closest('[data-adact]'); if (a) { var u = U[+a.dataset.adact]; u.activo = !u.activo; store(K_USR, U); logAcceso(u.email, u.activo ? 'Usuario activado' : 'Usuario bloqueado por el administrador'); toast(u.n + (u.activo ? ' activado' : ' bloqueado')); renderAdmin(); return; }
+    var d = e.target.closest('[data-addel]'); if (d) { var ud = U[+d.dataset.addel]; if (!confirm('¿Eliminar a ' + ud.n + ' (' + ud.email + ')? Ya no podrá ingresar.')) return; U.splice(+d.dataset.addel, 1); store(K_USR, U); logAcceso(ud.email, 'Usuario eliminado'); toast('Usuario eliminado'); renderAdmin(); return; }
+    var pd = e.target.closest('[data-adpdel]'); if (pd) { store(K_PERF, perfiles().filter(function (p) { return p.id !== pd.dataset.adpdel; })); toast('Perfil eliminado'); renderAdmin(); }
+  });
+  $('v-admin').addEventListener('change', function (e) {
+    var sp = e.target.closest('[data-adperf]'); if (sp) { var U = usuarios(), u = U[+sp.dataset.adperf]; u.perfil = sp.value; store(K_USR, U); logAcceso(u.email, 'Perfil cambiado a ' + pNom(sp.value)); toast(u.n + ': perfil ' + pNom(sp.value)); renderAdmin(); return; }
+    var cb = e.target.closest('[data-adv]'); if (cb) {
+      var P = perfiles(), p = P.filter(function (x) { return x.id === cb.dataset.adp; })[0]; if (!p || p.fijo) return;
+      p.vistas = cb.checked ? p.vistas.concat(cb.dataset.adv) : p.vistas.filter(function (v) { return v !== cb.dataset.adv; });
+      store(K_PERF, P); aplicarPermisos(); toast(p.n + ': ' + (cb.checked ? 'puede ver ' : 'ya no ve ') + VNAME[cb.dataset.adv]);
+    }
+  });
+  $('v-admin').addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (e.target.id === 'adNuevo') {
+      var n = $('adN').value.replace(/\s+/g, ' ').trim(), m = normMail($('adM').value), U = usuarios();
+      if (n.length < 3) { toast('Ingrese el nombre'); $('adN').focus(); return; }
+      if (!mailOk(m)) { toast('Ingrese un correo válido'); $('adM').focus(); return; }
+      if (U.some(function (u) { return u.email === m; })) { toast('Ya existe un usuario con ese correo'); $('adM').focus(); return; }
+      U.push({ n: n, email: m, perfil: $('adP').value, activo: true, creado: new Date().toISOString(), ultimo: null }); store(K_USR, U);
+      logAcceso(m, 'Usuario creado con perfil ' + pNom($('adP').value)); toast('Usuario creado: ' + n + '. Ya puede ingresar con su correo.'); renderAdmin();
+    }
+    if (e.target.id === 'adNuevoP') {
+      var pn = $('adPN').value.replace(/\s+/g, ' ').trim(), P = perfiles();
+      if (pn.length < 3) { toast('Ingrese el nombre del perfil'); $('adPN').focus(); return; }
+      if (P.some(function (p) { return normal(p.n) === normal(pn); })) { toast('Ya existe un perfil con ese nombre'); return; }
+      var base = P.filter(function (p) { return p.id === $('adPC').value; })[0];
+      P.push({ id: 'p' + Date.now().toString(36), n: pn, desc: $('adPD').value.trim(), vistas: base ? base.vistas.filter(function (v) { return v !== 'v-admin'; }) : [] }); store(K_PERF, P);
+      toast('Perfil creado: ' + pn); renderAdmin();
+    }
+  });
+
   store(ACT_KEY, null);
   show('v-cli');
   if (!store('tobe-demo-precarga-v1')) { store('tobe-demo-precarga-v1', new Date().toISOString()); setTimeout(function () { cargarEjemplosTodos(true); }, 600); }
   $('cliQ').focus({ preventScroll: true });
+  if (sesion()) iniciarSesion(); else cerrarSesion(true);
 })();
 </script>
 </body>
