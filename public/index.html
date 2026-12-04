@@ -382,6 +382,10 @@ table.t tr:last-child td { border-bottom: 0; }
 .btn-g:hover { background: var(--ink); color: #FFFFFF; border-color: var(--ink); }
 @media (max-width: 560px) { .modnav li { min-width: 0; } .modnav .grp { font-size: 12px; padding: 10px 2px; white-space: normal; line-height: 1.2; text-align: center; } }
 
+/* Relaciones */
+#relBox { margin-top: 24px; }
+.rel-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px 20px; flex-wrap: wrap; }
+#relTbl .mini, .ficha .mini.neutro { padding: 0; text-align: left; white-space: normal; }
 /* Aviso de datos faltantes */
 .aviso-falta { margin: 4px 0 14px; }
 .aviso-falta .av-lbl { display: block; font-weight: 600; margin: 12px 0 4px; }
@@ -658,6 +662,7 @@ table.t tr:last-child td { border-bottom: 0; }
   <div id="cliRes"></div>
   <div class="box" id="cliMant" hidden></div>
   <div class="box"><h3>Cartera de clientes</h3><p class="bsub">Clientes de la cartera y los que entraron por el onboarding.</p><div class="tw"><table class="t" id="cliTbl"></table></div></div>
+  <div class="box" id="relBox"><div class="rel-head"><div><h3>Relaciones</h3><p class="bsub">Participaciones directas e indirectas de personas y sociedades, según las mallas societarias actualizadas. Busque por nombre o RUT del partícipe o de la sociedad.</p></div><button type="button" class="btn btn-g" id="relDescargar">Descargar Excel</button></div><div class="f" style="max-width:520px"><label for="relQ">Buscar relación</label><input type="text" id="relQ" placeholder="Valentina Soto o 15.432.876-9" autocomplete="off"></div><p class="bsub" id="relInfo" style="margin:8px 0 6px"></p><div class="tw"><table class="t" id="relTbl"></table></div></div>
 </section>
 
 <!-- Clientes · Dashboard del cliente en curso -->
@@ -1363,6 +1368,59 @@ table.t tr:last-child td { border-bottom: 0; }
   }
   window.TOBE_actualizarMalla = actualizarMalla;
   window.TOBE_aplicarMalla = aplicarMalla;
+  /* Relaciones: todas las participaciones (directas e indirectas) que aparecen en las mallas guardadas.
+     Si un mismo vínculo aparece en varias mallas, vale el de la malla consultada al proveedor (no la derivada) y, entre ellas, la más reciente. */
+  function todasRelaciones() {
+    var por = {};
+    clients().forEach(function (o) {
+      var m = o.malla; if (!m) return;
+      var ks = Object.keys(m.nodos), socs = ks.filter(function (k) { return m.nodos[k].tipo === 'PJ'; });
+      ks.forEach(function (de) {
+        socs.forEach(function (a) {
+          if (de === a) return;
+          var ef = efectiva(m, de, a); if (ef <= 0.001) return;
+          var dir = m.vinc.filter(function (x) { return x.de === de && x.a === a; })[0], key = de + '>' + a;
+          var prio = (o.src === 'Malla societaria' ? '0' : '1') + m.fecha; // primero la malla consultada al proveedor, luego la más reciente
+          if (por[key] && por[key].prio >= prio) return;
+          por[key] = { prio: prio, de: m.nodos[de], a: m.nodos[a], kde: de, ka: a, directo: dir ? dir.p : null, efectivo: Math.round(ef * 100) / 100, tipo: dir ? 'Directa' : 'Indirecta', fuente: o.n, fecha: m.fecha };
+        });
+      });
+    });
+    return Object.keys(por).map(function (k) { return por[k]; }).sort(function (x, y) { return x.de.n.localeCompare(y.de.n, 'es') || y.efectivo - x.efectivo; });
+  }
+  // Ficha de persona natural: sociedades en las que participa según las mallas.
+  function participacionesHtml(c) {
+    var k = rutKey(c.rut), l = todasRelaciones().filter(function (x) { return x.kde === k; });
+    return '<h4>Participaciones en sociedades</h4>' + (l.length ? '<p class="bsub" style="margin:0 0 8px">Según las mallas societarias guardadas. El % efectivo suma lo directo y lo que tiene a través de otras sociedades.</p><div class="tw"><table class="t"><tr><th>Sociedad</th><th>RUT</th><th>Participación</th><th class="n">% directo</th><th class="n">% efectivo</th><th>Beneficiario final</th><th>Fuente</th></tr>' + l.map(function (x) {
+      return '<tr><td>' + (clientePorRut(x.a.rut) ? '<button type="button" class="mini neutro" data-malla="' + esc(x.a.rut) + '">' + esc(x.a.n) + '</button>' : esc(x.a.n)) + '</td><td>' + esc(x.a.rut) + '</td><td>' + x.tipo + '</td><td class="n">' + (x.directo != null ? pctTxt(x.directo) : '—') + '</td><td class="n"><b>' + pctTxt(x.efectivo) + '</b></td><td>' + (x.efectivo >= MALLA_UMBRAL ? '<span class="pill p-ok">Sí</span>' : '<span class="pill p-mute">No</span>') + '</td><td>Malla de ' + esc(x.fuente) + '<br><small class="bsub">' + new Date(x.fecha).toLocaleDateString('es-CL') + '</small></td></tr>';
+    }).join('') + '</table></div>' : '<p class="bsub">No aparece en ninguna malla societaria guardada. Las participaciones se cargan al actualizar la malla de las empresas.</p>');
+  }
+  // Tabla «Relaciones» de la vista Clientes, con buscador y descarga.
+  function relFiltradas() {
+    var q = normal(($('relQ') || {}).value || '').trim(), qk = rutKey(q);
+    return todasRelaciones().filter(function (x) {
+      if (!q) return true;
+      return [x.de.n, x.a.n].some(function (n) { return normal(n).indexOf(q) >= 0; }) || (qk.length >= 3 && /\d{3}/.test(qk) && [x.kde, x.ka].some(function (k) { return k.indexOf(qk) >= 0; }));
+    });
+  }
+  function renderRel() {
+    var t = $('relTbl'); if (!t) return;
+    var l = relFiltradas(), tot = todasRelaciones().length;
+    var celda = function (n) { return (clientePorRut(n.rut) ? '<button type="button" class="mini neutro" ' + (n.tipo === 'PJ' ? 'data-malla' : 'data-ver') + '="' + esc(n.rut) + '">' + esc(n.n) + '</button>' : esc(n.n)) + '<br><small class="bsub">' + esc(n.rut) + ' · ' + (n.tipo === 'PN' ? 'Natural' : 'Jurídica') + '</small>'; };
+    $('relInfo').textContent = tot ? l.length + ' de ' + tot + ' relaciones' : '';
+    t.innerHTML = '<tr><th>Partícipe</th><th>Sociedad</th><th>Participación</th><th class="n">% directo</th><th class="n">% efectivo</th><th>Fuente</th></tr>' + (l.length ? l.map(function (x) {
+      return '<tr><td>' + celda(x.de) + '</td><td>' + celda(x.a) + '</td><td>' + x.tipo + '</td><td class="n">' + (x.directo != null ? pctTxt(x.directo) : '—') + '</td><td class="n"><b>' + pctTxt(x.efectivo) + '</b></td><td>Malla de ' + esc(x.fuente) + '<br><small class="bsub">' + new Date(x.fecha).toLocaleDateString('es-CL') + '</small></td></tr>';
+    }).join('') : '<tr><td colspan="6" class="empty">' + (tot ? 'No hay relaciones con «' + esc($('relQ').value) + '».' : 'Todavía no hay mallas actualizadas. Abra una empresa y use «Habilitar malla».') + '</td></tr>');
+  }
+  function descargarRel() {
+    var l = relFiltradas(); if (!l.length) { toast('No hay relaciones para descargar'); return; }
+    var c = function (v) { v = v == null ? '' : String(v); return /[;"\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+    var num = function (v) { return v == null ? '' : String(v).replace('.', ','); };
+    var filas = [['Partícipe', 'RUT partícipe', 'Tipo partícipe', 'Sociedad', 'RUT sociedad', 'Participación', '% directo', '% efectivo', 'Beneficiario final', 'Fuente', 'Actualizada']].concat(l.map(function (x) {
+      return [x.de.n, x.de.rut, x.de.tipo === 'PN' ? 'Natural' : 'Jurídica', x.a.n, x.a.rut, x.tipo, num(x.directo), num(x.efectivo), x.de.tipo === 'PN' && x.efectivo >= MALLA_UMBRAL ? 'Sí' : 'No', 'Malla de ' + x.fuente, new Date(x.fecha).toLocaleDateString('es-CL')];
+    }));
+    download('relaciones_malla_societaria.csv', '﻿' + filas.map(function (f) { return f.map(c).join(';'); }).join('\r\n'), 'text/csv;charset=utf-8');
+  }
   // Datos básicos que faltan en un cliente creado desde una malla.
   var REQ_PN = [['email', 'correo'], ['celular', 'celular'], ['direccion', 'dirección'], ['nac', 'nacionalidad'], ['ocupacion', 'ocupación'], ['origen', 'origen de los fondos']];
   var REQ_PJ = [['giro', 'giro'], ['tipoSoc', 'tipo de sociedad'], ['pais', 'país de constitución'], ['rep', 'representante legal'], ['repRut', 'RUN del representante'], ['origen', 'origen de los fondos']];
@@ -1751,7 +1809,7 @@ table.t tr:last-child td { border-bottom: 0; }
     return '<h4>Identificación</h4><dl>' + dd('Nombre', c.n) + dd('RUT', c.rut) + dd('Fecha de nacimiento', c.nacimiento) + dd('Nacionalidad', c.nac) + dd('Ocupación', c.ocupacion) + '</dl>' +
       '<h4>Contacto</h4><dl>' + dd('Correo', c.email) + dd('Celular', c.celular) + dd('Dirección', [c.direccion, c.comuna, c.region].filter(Boolean).join(', ')) + '</dl>' +
       '<h4>Declaraciones</h4><dl>' + dd('Persona Expuesta Políticamente', c.pep) + dd('Residente tributario EE. UU. (FATCA)', c.fatca) + dd('Otra residencia tributaria (CRS)', c.crs) + '</dl>' +
-      '<h4>Relación comercial</h4><dl>' + rel + '</dl>' + comentariosHtml(c);
+      '<h4>Relación comercial</h4><dl>' + rel + '</dl>' + participacionesHtml(c) + comentariosHtml(c);
   }
   function comentariosHtml(c) { var l = c.comentarios || []; return l.length ? '<h4>Comentarios</h4><div class="tw"><table class="t"><tr><th>Fecha</th><th>Comentario</th></tr>' + l.map(function (x) { return '<tr><td>' + new Date(x.fecha).toLocaleString('es-CL', { dateStyle: 'short', timeStyle: 'short' }) + '</td><td>' + esc(x.texto) + '</td></tr>'; }).join('') + '</table></div>' : ''; }
   function fichaReglas(c, r) {
@@ -1826,7 +1884,7 @@ table.t tr:last-child td { border-bottom: 0; }
     }).join('');
   }
   function renderCli() {
-    renderCliTbl();
+    renderCliTbl(); renderRel();
     var a = activo(), c = a && clientePorRut(a.rut);
     if (c && rutKey(c.rut) !== cliSel) { cliSel = rutKey(c.rut); cliPest = 'datos'; $('cliQ').value = c.rut; $('cliRes').innerHTML = ''; renderFicha(); }
     else if (!c && cliSel) { cliSel = ''; $('cliMant').hidden = true; }
@@ -1837,7 +1895,8 @@ table.t tr:last-child td { border-bottom: 0; }
     var v = e.target.closest('[data-ver]'); if (v) { var cv = clientePorRut(v.dataset.ver); if (cv) abrirCliente(cv, 'datos'); return; }
     var pe = e.target.closest('[data-pest]'); if (pe) { cliPest = pe.dataset.pest; djExtra = []; renderFicha(); return; }
     if (e.target.id === 'mallaAct') { var bm = e.target, cm = clientePorRut(cliSel); if (!cm) return; bm.disabled = true; bm.textContent = 'Consultando al proveedor de datos…';
-      setTimeout(function () { var res = aplicarMalla(clientePorRut(cliSel), cm.malla ? 'Actualización manual' : 'Habilitación manual'); toast('Malla societaria: ' + res.cambios.toLowerCase() + (res.nuevos.length ? ' · ' + res.nuevos.length + (res.nuevos.length === 1 ? ' relacionado nuevo creado como cliente' : ' relacionados nuevos creados como clientes') : '')); renderFicha(); renderCliTbl(); }, 1200); return; }
+      setTimeout(function () { var res = aplicarMalla(clientePorRut(cliSel), cm.malla ? 'Actualización manual' : 'Habilitación manual'); toast('Malla societaria: ' + res.cambios.toLowerCase() + (res.nuevos.length ? ' · ' + res.nuevos.length + (res.nuevos.length === 1 ? ' relacionado nuevo creado como cliente' : ' relacionados nuevos creados como clientes') : '')); renderFicha(); renderCliTbl(); renderRel(); }, 1200); return; }
+    if (e.target.id === 'relDescargar') { descargarRel(); return; }
     if (e.target.id === 'avCompletar') { cerrarAviso(true); return; }
     if (e.target.id === 'avContinuar') { cerrarAviso(false); return; }
     if (e.target.id === 'djAdd') { djExtra.push({ n: '', rut: '', rel: DJ_REL[0], p: '' }); renderDjExtra(); return; }
@@ -1856,7 +1915,7 @@ table.t tr:last-child td { border-bottom: 0; }
     if (e.target.id === 'mAddBen') { mBen.push({ n: '', rut: '', p: '', pep: false }); renderMBen(); return; }
     var q = e.target.closest('[data-mb-quitar]'); if (q) { mBen.splice(+q.dataset.mbQuitar, 1); renderMBen(); }
   });
-  $('v-cli').addEventListener('input', function (e) { var x = e.target.closest('[data-dx]'); if (x && djExtra[+x.dataset.dx]) djExtra[+x.dataset.dx][x.dataset.k] = x.value; });
+  $('v-cli').addEventListener('input', function (e) { if (e.target.id === 'relQ') { renderRel(); return; } var x = e.target.closest('[data-dx]'); if (x && djExtra[+x.dataset.dx]) djExtra[+x.dataset.dx][x.dataset.k] = x.value; });
   $('v-cli').addEventListener('change', function (e) { var x = e.target.closest('[data-dx]'); if (x && djExtra[+x.dataset.dx]) djExtra[+x.dataset.dx][x.dataset.k] = x.value; if (/^mq\d+$/.test(e.target.name || '')) mPerfilTxt(); if (e.target.id === 'm_region') window.TOBE_llenarComunas($('m_comuna'), e.target.value, ''); });
   $('v-cli').addEventListener('input', function (e) { var t = e.target; if (t.dataset.mb === undefined) return; mBen[+t.dataset.mb][t.dataset.k] = t.type === 'checkbox' ? t.checked : t.value; });
   /* En las altas: si el RUT ya es cliente, se avisa y se ofrece mantenerlo. */
