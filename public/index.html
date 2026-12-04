@@ -787,7 +787,7 @@ table.t td.acts .mini { margin-right: 2px; }
   <div class="mod-head"><div><p class="eyebrow">Clientes</p><h2>Cartera de clientes</h2><p class="sub">Fichas, reglas KYC/AML, malla societaria y documentos de cada cliente. Para encontrar uno use el buscador de arriba; si no existe, inicie el onboarding desde el resultado.</p></div></div>
   <div id="cliRes"></div>
   <div class="box" id="cliMant" hidden></div>
-  <div class="box"><h3>Cartera de clientes</h3><p class="bsub">Clientes de la cartera y los que entraron por el onboarding.</p><div class="tw"><table class="t" id="cliTbl"></table></div></div>
+  <div class="box"><div class="rel-head"><div><h3>Cartera de clientes</h3><p class="bsub">Clientes de la cartera y los que entraron por el onboarding.</p></div><button type="button" class="btn btn-g" id="cartEj">Cargar documentos de ejemplo</button></div><div class="tw"><table class="t" id="cliTbl"></table></div></div>
   <div class="box" id="relBox"><div class="rel-head"><div><h3>Relaciones</h3><p class="bsub">Participaciones directas e indirectas de personas y sociedades, según las mallas societarias actualizadas. Busque por nombre o RUT del partícipe o de la sociedad.</p></div><button type="button" class="btn btn-g" id="relDescargar">Descargar Excel</button></div><div class="f" style="max-width:520px"><label for="relQ">Buscar relación</label><input type="text" id="relQ" placeholder="Valentina Soto o 15.432.876-9" autocomplete="off"></div><p class="bsub" id="relInfo" style="margin:8px 0 6px"></p><div class="tw"><table class="t" id="relTbl"></table></div></div>
 </section>
 
@@ -2784,10 +2784,10 @@ table.t td.acts .mini { margin-right: 2px; }
     return '<div class="box ej-box"><div><h3>Documentos de ejemplo</h3><p class="bsub" style="margin:0">Para probar la demo: informe de deudas CMF y ' + e.cart.length + (e.cart.length === 1 ? ' cartola' : ' cartolas') + ' de inversión con datos ficticios de ' + esc(a.n) + '. Reemplazan lo cargado antes para estas instituciones.</p></div>' +
       '<span class="acts" style="gap:10px;align-items:center"><button type="button" class="btn btn-p" id="ejCargar">Cargar documentos de ejemplo</button><a class="mini neutro" href="./ejemplos/' + e.cmf + '" target="_blank" rel="noopener">Ver informe</a></span><p class="bsub" id="ejEstado" style="margin:8px 0 0;flex-basis:100%"></p></div>';
   }
-  async function cargarEjemplos(a) {
+  async function cargarEjemplos(a, silencioso) {
     var e = EJEMPLOS[digitos(a.rut)]; if (!e) return;
     var bajar = async function (n) { var r = await fetch('./ejemplos/' + n); if (!r.ok) throw new Error('no se encontró ' + n); return new File([await r.blob()], n, { type: 'application/pdf' }); };
-    var b = $('ejCargar'); if (b) { b.disabled = true; b.textContent = 'Cargando…'; }
+    var b = silencioso ? null : $('ejCargar'); if (b) { b.disabled = true; b.textContent = 'Cargando…'; }
     try {
       var inf = analizarCmf(await leerPdfTexto(await bajar(e.cmf)));
       if (inf.rut && digitos(inf.rut) !== digitos(a.rut)) throw new Error('el informe es de otro RUT');
@@ -2798,10 +2798,34 @@ table.t td.acts .mini { margin-right: 2px; }
         if (!r.rut || digitos(r.rut) === digitos(a.rut)) filas = filas.concat(r.filas.filter(function (x) { return x.saldo > 0; }));
       }
       guardarCartolas(a.rut, filas);
-      toast('Ejemplos cargados para ' + a.n + ': informe de deudas y ' + filas.length + ' saldos de cartolas');
-    } catch (err) { toast('No se pudieron cargar los ejemplos: ' + (err && err.message || err)); }
-    refrescarDocs(); renderActivo();
+      if (!silencioso) toast('Ejemplos cargados para ' + a.n + ': informe de deudas y ' + filas.length + ' saldos de cartolas');
+    } catch (err) { toast('No se pudieron cargar los ejemplos: ' + (err && err.message || err)); return false; }
+    if (!silencioso) { refrescarDocs(); renderActivo(); }
+    return true;
   }
+  /* Carga los documentos de ejemplo de todos los clientes que los tienen. Antes habilita la malla de Comercial Los Aromos
+     (si falta), porque de ahí salen Valentina Soto y los demás relacionados con documentos. */
+  var cargandoTodos = false;
+  async function cargarEjemplosTodos(silencioso) {
+    if (cargandoTodos) return; cargandoTodos = true;
+    var b = $('cartEj'); if (b) { b.disabled = true; b.textContent = 'Cargando documentos…'; }
+    try {
+      var aromos = clientePorRut('76.543.210-3');
+      if (aromos && !aromos.malla) aplicarMalla(aromos, 'Precarga de la demo');
+      var n = 0;
+      for (var k in EJEMPLOS) {
+        var c = clients().filter(function (x) { return digitos(x.rut) === k; })[0];
+        if (c && await cargarEjemplos({ rut: c.rut, n: c.n }, true)) n++;
+      }
+      toast('Documentos de ejemplo cargados para ' + n + ' clientes: informes de deudas y cartolas');
+    } finally {
+      cargandoTodos = false;
+      renderActivo(); renderCliTbl(); renderRel();
+      var v = document.querySelector('.view.on'); if (v && RENDER[v.id]) RENDER[v.id]();
+      if (cliPest === 'documentos' && cliSel) renderFicha();
+    }
+  }
+  $('v-cli').addEventListener('click', function (e) { if (e.target.id === 'cartEj') cargarEjemplosTodos(false); });
   $('cliMant').addEventListener('click', function (e) { if (e.target.id !== 'ejCargar') return; var a = activo(); if (a) cargarEjemplos(a); });
   function fichaDocs(c) {
     var a = activo(); if (!a || rutKey(a.rut) !== rutKey(c.rut)) { fijarActivo(c); a = activo(); }
@@ -3168,6 +3192,7 @@ table.t td.acts .mini { margin-right: 2px; }
   /* Al cargar el portal se parte buscando al cliente: no queda un cliente en curso de la vez anterior. */
   store(ACT_KEY, null);
   show('v-cli');
+  if (!store('tobe-demo-precarga-v1')) { store('tobe-demo-precarga-v1', new Date().toISOString()); setTimeout(function () { cargarEjemplosTodos(true); }, 600); }
   $('cliQ').focus({ preventScroll: true });
 })();
 </script>
