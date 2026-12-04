@@ -146,7 +146,7 @@ header.top { grid-column: 1 / -1; display: flex; align-items: center; justify-co
 
 .nav { margin-top: 32px; padding-top: 22px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .btn { display: inline-flex; align-items: center; gap: 8px; padding: 13px 24px; border-radius: 999px; border: 0; cursor: pointer; font-family: var(--display); font-weight: 700; font-size: 15px; transition: transform .15s, background .2s; }
-.btn-p { background: var(--blue); color: #FFFFFF; box-shadow: 0 6px 16px rgba(186,59,66,.22); }
+.btn-p { background: var(--blue); color: #FFFFFF; }
 .btn-p:hover { background: #9F2F36; transform: translateY(-1px); }
 .btn-g { background: transparent; color: var(--fg); border: 1.5px solid var(--line); }
 .btn-g:hover { border-color: var(--cyan); }
@@ -270,7 +270,7 @@ header.top { grid-column: 1 / -1; display: flex; align-items: center; justify-co
 .mod-head h2 { font-size: clamp(24px, 3vw, 32px); margin-top: 6px; }
 .mod-head .eyebrow { font-family: var(--display); font-weight: 700; font-size: 12px; letter-spacing: .2em; text-transform: uppercase; color: var(--cyan); }
 .mod-head .sub { color: var(--muted); margin-top: 6px; max-width: 70ch; }
-.tag-demo { font-size: 12px; font-weight: 600; color: var(--blue); background: var(--soft); border: 1px solid var(--soft-line); padding: 4px 10px; border-radius: 99px; white-space: nowrap; }
+.tag-demo { display: none; font-size: 12px; font-weight: 600; color: var(--blue); background: var(--soft); border: 1px solid var(--soft-line); padding: 4px 10px; border-radius: 99px; white-space: nowrap; }
 .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
 @media (max-width: 900px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .kpi { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; display: grid; gap: 4px; min-width: 0; }
@@ -323,6 +323,10 @@ table.t tr:last-child td { border-bottom: 0; }
 .mini { border: 0; background: transparent; color: var(--cyan); font-weight: 600; font-size: 13px; cursor: pointer; padding: 4px 6px; border-radius: 6px; white-space: nowrap; }
 .mini:hover { background: var(--soft); }
 .mini.dang { color: var(--err); }
+.mini.neutro { color: var(--ink); }
+.mini.neutro:hover { background: #F1F1F1; text-decoration: underline; text-underline-offset: 3px; }
+.brand .logo-tobe { width: 92px; height: 28px; display: block; filter: brightness(0); }
+.brand .sep { width: 1px; height: 32px; background: var(--line); }
 .mini.dang:hover { background: #FDECEC; }
 .acts { display: flex; gap: 4px; flex-wrap: wrap; }
 .empty { color: var(--faint); font-size: 14px; padding: 14px 0; }
@@ -377,6 +381,26 @@ table.t tr:last-child td { border-bottom: 0; }
 .btn-g { border-color: var(--ink); }
 .btn-g:hover { background: var(--ink); color: #FFFFFF; border-color: var(--ink); }
 @media (max-width: 560px) { .modnav li { min-width: 0; } .modnav .grp { font-size: 12px; padding: 10px 2px; white-space: normal; line-height: 1.2; text-align: center; } }
+
+/* Malla societaria */
+.malla-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 16px; }
+.mtree ul { list-style: none; margin: 0; padding-left: 26px; }
+.mtree li { position: relative; padding-top: 10px; }
+.mtree li::before { content: ""; position: absolute; left: -14px; top: 0; bottom: 0; border-left: 1.5px solid var(--line); }
+.mtree li:last-child::before { bottom: auto; height: 36px; }
+.mtree li::after { content: ""; position: absolute; left: -14px; top: 36px; width: 14px; border-top: 1.5px solid var(--line); }
+.mn { display: flex; align-items: center; gap: 10px; border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; background: var(--card); min-width: 0; }
+.mn svg { flex: none; color: var(--muted); }
+.mn.raiz { background: var(--ink); border-color: var(--ink); color: #FFFFFF; }
+.mn.raiz svg, .mn.raiz small { color: #D9D9D9; }
+.mn-t { display: grid; min-width: 0; flex: 1; line-height: 1.3; }
+.mn-t b { font-size: 14px; overflow-wrap: anywhere; }
+.mn-t small { font-size: 12px; color: var(--faint); }
+.mn-p { margin-left: auto; flex: none; }
+.malla-off .btn { margin-top: 4px; }
+#djExtra .fld { width: 100%; background: var(--field); border: 1.5px solid var(--line); border-radius: 10px; padding: 8px 10px; color: var(--fg); font: inherit; font-size: 14px; }
+#djExtra .num { text-align: right; max-width: 80px; }
+#djTbl input[type=checkbox], #djBox .lbl input { width: 18px; height: 18px; accent-color: var(--blue); vertical-align: middle; margin-right: 6px; }
 </style>
 </head>
 <body>
@@ -384,7 +408,7 @@ table.t tr:last-child td { border-bottom: 0; }
 
   <header class="app-top">
     <div class="brand">
-      <div class="monogram" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+      <img class="logo-tobe" id="logoTop" alt="TO BE"><span class="sep" aria-hidden="true"></span>
       <div class="firm">Finance <small><span id="modTitle">Onboarding</span> · Inversiones Ejemplo</small></div>
     </div>
 
@@ -700,7 +724,7 @@ table.t tr:last-child td { border-bottom: 0; }
   <span>© <span id="anio">2026</span> TO BE · Todos los derechos reservados</span>
   <span class="powered">Desarrollado por <img src="data:image/webp;base64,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" alt="TO BE"></span>
 </footer>
-<script>document.getElementById('anio').textContent = new Date().getFullYear();</script>
+<script>document.getElementById('anio').textContent = new Date().getFullYear(); (function () { var l = document.querySelector('.pie .powered img'); if (l) document.getElementById('logoTop').src = l.src; })();</script>
 
 <script>
 (function () {
@@ -1071,11 +1095,11 @@ table.t tr:last-child td { border-bottom: 0; }
   ];
   var amlFilter = 'Todas';
   var BASE_CLI = [
-    { n: 'Cliente 10482', rut: '11.111.111-1', perfil: 'Agresivo', proposito: 'Crecimiento de patrimonio', ocupacion: 'Empresario', nacimiento: '14-03-1971', pep: 'No', fatca: 'No', crs: 'No', monto: 'Más de $100.000.000', origen: 'Utilidades de empresa', nac: 'Chilena', src: 'Cartera' },
-    { n: 'Cliente 30551', rut: '22.222.222-2', perfil: 'Moderado', proposito: 'Ahorro de largo plazo', ocupacion: 'Empleado dependiente', nacimiento: '02-11-1965', pep: 'Sí', fatca: 'No', crs: 'No', monto: '$25.000.001 a $100.000.000', origen: 'Remuneraciones', nac: 'Chilena', src: 'Cartera' },
-    { n: 'Cliente 11205', rut: '33.333.333-3', perfil: 'Moderado', proposito: 'Generar ingresos periódicos', ocupacion: 'Independiente', nacimiento: '27-06-1980', pep: 'No', fatca: 'Sí', crs: 'Sí', monto: '$25.000.001 a $100.000.000', origen: 'Venta de bienes', nac: 'Otra', src: 'Cartera' },
-    { tipo: 'PJ', n: 'Comercial Los Aromos SpA', rut: '76.543.210-3', giro: 'Comercio al por mayor de insumos', tipoSoc: 'SpA', pais: 'Chile', perfil: 'Conservador', proposito: 'Administración de excedentes de caja', monto: '$25.000.001 a $100.000.000', origen: 'Utilidades de empresa', rep: 'Valentina Soto Pérez', repRut: '15.432.876-9', facultades: true, ben: [{ n: 'Valentina Soto Pérez', rut: '15.432.876-9', p: 60, pep: false }, { n: 'Rodrigo Fuentes Lagos', rut: '12.345.678-5', p: 40, pep: false }], pep: 'No', fatca: 'No aplica', crs: 'No aplica', nac: '', src: 'Cartera' },
-    { n: 'Cliente 20917', rut: '44.444.444-4', perfil: 'Conservador', proposito: 'Jubilación', ocupacion: 'Empleado dependiente', nacimiento: '09-09-1988', pep: 'No', fatca: 'No', crs: 'No', monto: '$5.000.001 a $25.000.000', origen: 'Remuneraciones', nac: 'Chilena', src: 'Cartera' }
+    { n: 'Cliente 10482', rut: '11.111.111-1', ultMant: '2026-09-18', perfil: 'Agresivo', proposito: 'Crecimiento de patrimonio', ocupacion: 'Empresario', nacimiento: '14-03-1971', pep: 'No', fatca: 'No', crs: 'No', monto: 'Más de $100.000.000', origen: 'Utilidades de empresa', nac: 'Chilena', src: 'Cartera' },
+    { n: 'Cliente 30551', rut: '22.222.222-2', ultMant: '2026-06-03', perfil: 'Moderado', proposito: 'Ahorro de largo plazo', ocupacion: 'Empleado dependiente', nacimiento: '02-11-1965', pep: 'Sí', fatca: 'No', crs: 'No', monto: '$25.000.001 a $100.000.000', origen: 'Remuneraciones', nac: 'Chilena', src: 'Cartera' },
+    { n: 'Cliente 11205', rut: '33.333.333-3', ultMant: '2026-03-27', perfil: 'Moderado', proposito: 'Generar ingresos periódicos', ocupacion: 'Independiente', nacimiento: '27-06-1980', pep: 'No', fatca: 'Sí', crs: 'Sí', monto: '$25.000.001 a $100.000.000', origen: 'Venta de bienes', nac: 'Otra', src: 'Cartera' },
+    { tipo: 'PJ', n: 'Comercial Los Aromos SpA', rut: '76.543.210-3', ultMant: '2026-10-12', giro: 'Comercio al por mayor de insumos', tipoSoc: 'SpA', pais: 'Chile', perfil: 'Conservador', proposito: 'Administración de excedentes de caja', monto: '$25.000.001 a $100.000.000', origen: 'Utilidades de empresa', rep: 'Valentina Soto Pérez', repRut: '15.432.876-9', facultades: true, ben: [{ n: 'Valentina Soto Pérez', rut: '15.432.876-9', p: 60, pep: false }, { n: 'Rodrigo Fuentes Lagos', rut: '12.345.678-5', p: 40, pep: false }], pep: 'No', fatca: 'No aplica', crs: 'No aplica', nac: '', src: 'Cartera' },
+    { n: 'Cliente 20917', rut: '44.444.444-4', ultMant: '2025-12-15', perfil: 'Conservador', proposito: 'Jubilación', ocupacion: 'Empleado dependiente', nacimiento: '09-09-1988', pep: 'No', fatca: 'No', crs: 'No', monto: '$5.000.001 a $25.000.000', origen: 'Remuneraciones', nac: 'Chilena', src: 'Cartera' }
   ];
   /* ---------- Motor de reglas KYC/AML (persona natural «PN» y jurídica «PJ») ----------
      Bloqueo: detiene la solicitud (rechazo o antecedentes pendientes). Puntaje: suma puntos y define riesgo y diligencia. */
@@ -1117,6 +1141,188 @@ table.t tr:last-child td { border-bottom: 0; }
   }
   function clientePorRut(r) { var k = rutKey(r); return k.length >= 7 ? clients().filter(function (c) { return rutKey(c.rut) === k; })[0] || null : null; }
   window.TOBE_buscarRut = clientePorRut;
+
+  /* ---------- Malla societaria, beneficiario final y declaración jurada de partícipes ----------
+     La malla se obtiene del proveedor de datos societarios (en la demo, simulado y siempre igual para un mismo RUT).
+     vinc: { de, a, p } = «de» es dueño del p% de «a». Beneficiario final: persona natural con 10% o más efectivo en una sociedad. */
+  var MALLA_FUENTE = 'Proveedor de datos societarios (Registro de Empresas y Sociedades, Diario Oficial y SII)';
+  var MALLA_UMBRAL = 10;
+  function semillaMalla(rut) { var k = rutKey(rut), h = 7; for (var i = 0; i < k.length; i++) h = (h * 31 + k.charCodeAt(i)) % 2147483647; return function () { h = (h * 48271) % 2147483647; return h / 2147483647; }; }
+  function dvDe(b) { var s = 0, m = 2, t = String(b); for (var i = t.length - 1; i >= 0; i--) { s += +t[i] * m; m = m === 7 ? 2 : m + 1; } var x = 11 - (s % 11); return x === 11 ? '0' : x === 10 ? 'K' : String(x); }
+  var M_PN = ['Carolina Muñoz Rojas', 'Felipe Contreras Díaz', 'María José Silva Vega', 'Andrés Morales Castro', 'Daniela Reyes Torres', 'Tomás Herrera Pino', 'Constanza Álvarez Soto', 'Ignacio Vargas León', 'Josefina Navarro Ruiz', 'Matías Fuentes Araya', 'Catalina Espinoza Mella', 'Sebastián Rivas Campos'];
+  var M_PJ = ['Inversiones Cordillera SpA', 'Inmobiliaria Los Robles Ltda.', 'Agrícola Santa Elena SpA', 'Servicios Logísticos Andes SpA', 'Inversiones del Pacífico Ltda.', 'Transportes Maipo SpA', 'Asesorías Patagonia Ltda.', 'Comercializadora Valle Central SpA'];
+  function generarMalla(c, origen) {
+    var r = semillaMalla(c.rut), nodos = {}, vinc = [], usados = {};
+    var pick = function (lista) { var i = Math.floor(r() * lista.length), n = 0; while (usados[lista[i]] && n++ < lista.length) i = (i + 1) % lista.length; usados[lista[i]] = 1; return lista[i]; };
+    var rutGen = function (pj) { var b = pj ? 76000000 + Math.floor(r() * 990000) : 7000000 + Math.floor(r() * 18000000); return rutFmt(b + dvDe(b)); };
+    var nodo = function (n, rut, tipo, pep) { var k = rutKey(rut); if (!nodos[k]) nodos[k] = { n: n, rut: rut, tipo: tipo, pep: !!pep }; return k; };
+    var v = function (de, a, p) { vinc.push({ de: de, a: a, p: Math.round(p * 100) / 100 }); };
+    var raiz = nodo(c.n, c.rut, esPJ(c) ? 'PJ' : 'PN', c.pep === 'Sí');
+    if (esPJ(c)) {
+      if (rutKey(c.rut) === '765432103') { // Comercial Los Aromos: estructura conocida de la cartera
+        var vs = nodo('Valentina Soto Pérez', '15.432.876-9', 'PN'), hold = nodo('Inversiones Soto y Cía. Ltda.', '77.215.430-1', 'PJ'), rf = nodo('Rodrigo Fuentes Lagos', '12.345.678-5', 'PN');
+        v(vs, raiz, 35); v(hold, raiz, 25); v(vs, hold, 100); v(rf, raiz, 40);
+        var sub = nodo('Distribuidora Los Aromos Sur SpA', '76.981.004-2', 'PJ'), log = nodo('Logística Andina SpA', '76.310.552-8', 'PJ'), am = nodo('Ana María Lagos Ríos', '10.987.321-4', 'PN');
+        v(raiz, sub, 51); v(log, sub, 49); v(am, log, 100);
+      } else {
+        var suma = 0;
+        (c.ben || []).forEach(function (b) { var k = nodo(b.n, b.rut, 'PN', b.pep); v(k, raiz, b.p); suma += +b.p || 0; });
+        var resto = Math.max(0, 100 - suma);
+        if (resto > 0) { // el resto de la propiedad está en una sociedad de inversiones con dos socios
+          var h2 = nodo(pick(M_PJ), rutGen(true), 'PJ'); v(h2, raiz, resto);
+          var a1 = nodo(pick(M_PN), rutGen(false), 'PN'), a2 = nodo(pick(M_PN), rutGen(false), 'PN'), pa = 60 + Math.floor(r() * 4) * 10;
+          v(a1, h2, pa); v(a2, h2, 100 - pa);
+        }
+        if (r() > 0.35) { var s1 = nodo(pick(M_PJ), rutGen(true), 'PJ'), co = nodo(pick(M_PJ), rutGen(true), 'PJ'), p1 = 50 + Math.floor(r() * 5) * 10; v(raiz, s1, p1); v(co, s1, 100 - p1); v(nodo(pick(M_PN), rutGen(false), 'PN'), co, 100); }
+      }
+    } else {
+      var n = 1 + Math.floor(r() * 3);
+      for (var i = 0; i < n; i++) {
+        var soc = nodo(pick(M_PJ), rutGen(true), 'PJ'), p = i === 0 ? 50 + Math.floor(r() * 6) * 10 : 10 + Math.floor(r() * 4) * 10;
+        v(raiz, soc, p);
+        if (p < 100) v(nodo(pick(M_PN), rutGen(false), 'PN', r() > 0.9), soc, 100 - p);
+        if (i === 0 && r() > 0.3) { var hija = nodo(pick(M_PJ), rutGen(true), 'PJ'), ph = 60 + Math.floor(r() * 4) * 10; v(soc, hija, ph); v(nodo(pick(M_PN), rutGen(false), 'PN'), hija, 100 - ph); }
+      }
+    }
+    return { raiz: raiz, nodos: nodos, vinc: vinc, fecha: new Date().toISOString(), origen: origen, fuente: MALLA_FUENTE };
+  }
+  window.TOBE_generarMalla = generarMalla;
+  // Participación efectiva (directa e indirecta) de «de» en «a», en %.
+  function efectiva(m, de, a, prof) { if ((prof || 0) > 8) return 0; return m.vinc.filter(function (x) { return x.de === de; }).reduce(function (s, x) { return s + (x.a === a ? x.p : x.p / 100 * efectiva(m, x.a, a, (prof || 0) + 1)); }, 0); }
+  // Beneficiarios finales: personas naturales con participación efectiva en cada sociedad de la malla.
+  function benFinales(m, soc) { return Object.keys(m.nodos).filter(function (k) { return m.nodos[k].tipo === 'PN' && k !== soc; }).map(function (k) { return { k: k, p: efectiva(m, k, soc) }; }).filter(function (x) { return x.p > 0.001; }).sort(function (a, b) { return b.p - a.p; }); }
+  var pctTxt = function (p) { return nf(p, p % 1 ? 1 : 0) + '%'; };
+  var firmaMalla = function (m) { return m ? m.vinc.map(function (x) { return x.de + '>' + x.a + ':' + x.p; }).sort().join('|') : ''; };
+  function nodoHtml(m, k, p, extra) {
+    var n = m.nodos[k], ic = n.tipo === 'PN' ? 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0' : 'M4 21V7l8-4 8 4v14M9 21v-5h6v5M8 10h.01M12 10h.01M16 10h.01';
+    return '<div class="mn' + (k === m.raiz ? ' raiz' : '') + '"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + ic + '"/></svg>' +
+      '<span class="mn-t"><b>' + esc(n.n) + '</b><small>RUT ' + esc(n.rut) + ' · ' + (n.tipo === 'PN' ? 'Persona natural' : 'Persona jurídica') + (n.pep ? ' · PEP' : '') + (extra || '') + '</small></span>' + (p != null ? '<span class="pill p-info mn-p">' + pctTxt(p) + '</span>' : '') + '</div>';
+  }
+  // Árbol hacia arriba (dueños) o hacia abajo (participaciones).
+  function arbol(m, k, arriba, visto) {
+    visto = visto || {}; if (visto[k]) return ''; visto[k] = 1;
+    var hijos = m.vinc.filter(function (x) { return arriba ? x.a === k : x.de === k; });
+    if (!hijos.length) return '';
+    return '<ul>' + hijos.map(function (x) { var o = arriba ? x.de : x.a; return '<li>' + nodoHtml(m, o, x.p) + arbol(m, o, arriba, Object.assign({}, visto)) + '</li>'; }).join('') + '</ul>';
+  }
+  function relacion(m, k) {
+    var r = m.raiz, dir = m.vinc.filter(function (x) { return x.de === k && x.a === r; })[0], sub = m.vinc.filter(function (x) { return x.de === r && x.a === k; })[0];
+    if (dir) return 'Dueño directo';
+    if (sub) return 'Sociedad participada';
+    if (efectiva(m, k, r) > 0) return 'Dueño indirecto';
+    if (efectiva(m, r, k) > 0) return 'Sociedad participada indirecta';
+    var en = m.vinc.filter(function (x) { return x.de === k; }).map(function (x) { return m.nodos[x.a].n; });
+    return en.length ? 'Socio en ' + en.join(', ') : 'Relacionado';
+  }
+  // Relacionados ordenados: dueños, sociedades participadas y luego el resto.
+  var REL_ORDEN = ['Dueño directo', 'Dueño indirecto', 'Sociedad participada', 'Sociedad participada indirecta'];
+  function relKeys(m) { return Object.keys(m.nodos).filter(function (k) { return k !== m.raiz; }).map(function (k) { var r = relacion(m, k), i = REL_ORDEN.indexOf(r); return { k: k, o: (i < 0 ? 9 : i) * 1000 - efectiva(m, k, m.raiz) - efectiva(m, m.raiz, k) }; }).sort(function (x, y) { return x.o - y.o; }).map(function (x) { return x.k; }); }
+  function fichaMalla(c) {
+    var m = c.malla, pj = esPJ(c), dj = (c.djs || [])[0];
+    if (!m) return '<div class="box malla-off"><h3>Malla societaria no habilitada</h3><p class="bsub">Al habilitarla se consulta al proveedor de datos societarios (Registro de Empresas y Sociedades, Diario Oficial y SII) y se arma la malla con todos los relacionados del cliente, su porcentaje de participación y sus beneficiarios finales. Se actualiza sola cuando se aprueba el onboarding.</p>' +
+      '<button type="button" class="btn btn-p" id="mallaAct">Habilitar malla</button></div>' + djHtml(c, null);
+    var bf = pj ? benFinales(m, m.raiz) : [], dec = (c.ben || []).map(function (b) { return rutKey(b.rut); });
+    var socs = Object.keys(m.nodos).filter(function (k) { return m.nodos[k].tipo === 'PJ'; });
+    var nPN = Object.keys(m.nodos).filter(function (k) { return m.nodos[k].tipo === 'PN' && k !== m.raiz; }).length;
+    var html = '<div class="mod-head" style="margin-bottom:12px"><div><p class="bsub" style="margin:0">Fuente: ' + esc(m.fuente) + '<br>Actualizada el ' + new Date(m.fecha).toLocaleString('es-CL', { dateStyle: 'short', timeStyle: 'short' }) + ' · ' + esc(m.origen) + '</p></div><button type="button" class="btn btn-g" id="mallaAct">Actualizar malla</button></div>' +
+      '<div class="kpis"><div class="kpi"><span class="k">Relacionados</span><span class="v">' + (Object.keys(m.nodos).length - 1) + '</span><span class="s">' + nPN + ' personas · ' + (socs.length - (pj ? 1 : 0)) + ' sociedades</span></div>' +
+      '<div class="kpi"><span class="k">Beneficiarios finales</span><span class="v">' + (pj ? bf.filter(function (b) { return b.p >= MALLA_UMBRAL; }).length : socs.length) + '</span><span class="s">' + (pj ? 'Con ' + MALLA_UMBRAL + '% o más del cliente' : 'Sociedades donde el cliente participa') + '</span></div>' +
+      '<div class="kpi"><span class="k">PEP en la malla</span><span class="v">' + Object.keys(m.nodos).filter(function (k) { return m.nodos[k].pep; }).length + '</span></div>' +
+      '<div class="kpi ' + (dj && dj.firma === firmaMalla(m) ? '' : 'warn-k') + '"><span class="k">Declaración jurada</span><span class="v">' + (dj ? (dj.firma === firmaMalla(m) ? 'Al día' : 'Desactualizada') : 'Pendiente') + '</span><span class="s">' + (dj ? 'Firmada el ' + new Date(dj.fecha).toLocaleDateString('es-CL') : 'Sin declaración firmada') + '</span></div></div>';
+    html += '<h4 style="margin-top:24px">Malla societaria</h4><div class="malla-grid">';
+    if (pj) html += '<div class="box"><h3>Dueños</h3><p class="bsub">Quiénes son dueños del cliente, directa o indirectamente, y con qué porcentaje.</p><div class="mtree up">' + nodoHtml(m, m.raiz) + (arbol(m, m.raiz, true) || '<p class="bsub">Sin dueños informados por el proveedor.</p>') + '</div></div>';
+    html += '<div class="box"><h3>Participaciones</h3><p class="bsub">Sociedades en las que participa el cliente y sus socios.</p><div class="mtree">' + nodoHtml(m, m.raiz) + (arbol(m, m.raiz, false) || '<p class="bsub">No participa en otras sociedades.</p>') + '</div></div></div>';
+    // Beneficiario final
+    html += '<h4 style="margin-top:24px">Beneficiario final</h4>';
+    if (pj) {
+      var noDecl = bf.filter(function (b) { return b.p >= MALLA_UMBRAL && dec.indexOf(b.k) < 0; }), sobra = (c.ben || []).filter(function (b) { return !bf.some(function (x) { return x.k === rutKey(b.rut) && x.p >= MALLA_UMBRAL; }); });
+      html += '<p class="bsub">Personas naturales dentro de la malla con su participación efectiva (directa más indirecta) en ' + esc(c.n) + '. Desde ' + MALLA_UMBRAL + '% son beneficiarios finales.</p>' +
+        '<div class="tw"><table class="t"><tr><th>Persona natural</th><th>RUN</th><th>Vía</th><th class="n">Participación efectiva</th><th>Beneficiario final</th><th>Declarado en el onboarding</th></tr>' +
+        (bf.length ? bf.map(function (b) {
+          var n = m.nodos[b.k], d = efectiva({ vinc: m.vinc.filter(function (x) { return x.de === b.k && x.a === m.raiz; }) }, b.k, m.raiz), ind = b.p - d;
+          return '<tr><td>' + esc(n.n) + (n.pep ? ' <span class="pill p-warn">PEP</span>' : '') + '</td><td>' + esc(n.rut) + '</td><td>' + [d ? 'directa ' + pctTxt(d) : '', ind > 0.001 ? 'indirecta ' + pctTxt(ind) : ''].filter(Boolean).join(' · ') + '</td><td class="n"><b>' + pctTxt(b.p) + '</b></td><td>' + (b.p >= MALLA_UMBRAL ? '<span class="pill p-ok">Sí</span>' : '<span class="pill p-mute">No (menos de ' + MALLA_UMBRAL + '%)</span>') + '</td><td>' + (dec.indexOf(b.k) >= 0 ? 'Sí' : b.p >= MALLA_UMBRAL ? '<span class="pill p-err">No declarado</span>' : '—') + '</td></tr>';
+        }).join('') : '<tr><td colspan="6" class="empty">El proveedor no informa personas naturales.</td></tr>') + '</table></div>' +
+        (noDecl.length || sobra.length ? '<div class="note">' + (noDecl.length ? 'La malla muestra beneficiarios finales que no se declararon en el onboarding: <b>' + esc(noDecl.map(function (b) { return m.nodos[b.k].n; }).join(', ')) + '</b>. ' : '') + (sobra.length ? 'Declarados que no aparecen como beneficiarios finales en la malla: <b>' + esc(sobra.map(function (b) { return b.n; }).join(', ')) + '</b>. ' : '') + 'Actualice los beneficiarios en «Mantener» o pida aclaración en la declaración jurada.</div>' : '');
+    }
+    var otras = socs.filter(function (k) { return k !== m.raiz; });
+    if (otras.length) html += (pj ? '<p class="bsub" style="margin-top:16px">Beneficiarios finales de las demás sociedades de la malla:</p>' : '<p class="bsub">Personas naturales que son beneficiarios finales de cada sociedad de la malla (' + MALLA_UMBRAL + '% o más efectivo).</p>') +
+      '<div class="tw"><table class="t"><tr><th>Sociedad</th><th>Beneficiarios finales</th></tr>' + otras.map(function (k) {
+        var l = benFinales(m, k).filter(function (b) { return b.p >= MALLA_UMBRAL; });
+        return '<tr><td>' + esc(m.nodos[k].n) + '<br><small class="bsub">RUT ' + esc(m.nodos[k].rut) + '</small></td><td>' + (l.length ? l.map(function (b) { return esc(m.nodos[b.k].n) + ' <b>' + pctTxt(b.p) + '</b>'; }).join(' · ') : '—') + '</td></tr>';
+      }).join('') + '</table></div>';
+    // Relacionados
+    html += '<h4 style="margin-top:24px">Relacionados</h4><div class="tw"><table class="t"><tr><th>Nombre</th><th>RUT</th><th>Tipo</th><th>Relación con el cliente</th><th class="n">Participación directa</th><th class="n">% efectivo en el cliente</th></tr>' +
+      relKeys(m).map(function (k) {
+        var n = m.nodos[k], dir = m.vinc.filter(function (x) { return (x.de === k && x.a === m.raiz) || (x.de === m.raiz && x.a === k); })[0], ef = efectiva(m, k, m.raiz);
+        return '<tr><td>' + esc(n.n) + (n.pep ? ' <span class="pill p-warn">PEP</span>' : '') + '</td><td>' + esc(n.rut) + '</td><td>' + (n.tipo === 'PN' ? 'Natural' : 'Jurídica') + '</td><td>' + esc(relacion(m, k)) + '</td><td class="n">' + (dir ? pctTxt(dir.p) : '—') + '</td><td class="n">' + (ef > 0.001 ? pctTxt(ef) : '—') + '</td></tr>';
+      }).join('') + '</table></div>';
+    html += '<h4 style="margin-top:24px">Historial de actualizaciones</h4><div class="tw"><table class="t"><tr><th>Fecha</th><th>Origen</th><th>Relacionados</th><th>Cambios</th></tr>' + (c.mallaHist || []).map(function (h) { return '<tr><td>' + new Date(h.fecha).toLocaleString('es-CL', { dateStyle: 'short', timeStyle: 'short' }) + '</td><td>' + esc(h.origen) + '</td><td>' + h.n + '</td><td>' + esc(h.cambios) + '</td></tr>'; }).join('') + '</table></div>';
+    return html + djHtml(c, m);
+  }
+  // Declaración jurada de partícipes, socios y relacionados.
+  var djExtra = [];
+  function djHtml(c, m) {
+    var pj = esPJ(c), djs = c.djs || [], ult = djs[0];
+    var h = '<h4 style="margin-top:28px">Declaración jurada de partícipes, socios y relacionados</h4>';
+    if (ult) h += '<div class="box cli-card" style="margin-bottom:14px"><div><h3>' + esc(ult.folio) + ' <span class="pill ' + (m && ult.firma === firmaMalla(m) ? 'p-ok">Al día' : 'p-warn">La malla cambió después de firmar') + '</span></h3><p>Firmada el ' + new Date(ult.fecha).toLocaleString('es-CL', { dateStyle: 'short', timeStyle: 'short' }) + ' por ' + esc(ult.declarante) + ' (' + esc(ult.calidad.toLowerCase()) + ') · ' + ult.items.length + ' partícipes y relacionados declarados</p></div><span class="acts" style="gap:10px"><button type="button" class="btn btn-g" data-dj-ver="0">Ver e imprimir</button></span></div>';
+    if (!m) return h + '<p class="bsub">Habilite la malla para precargar los partícipes. También puede declararlos a mano.</p>' + djForm(c, []);
+    var items = relKeys(m).map(function (k) { var n = m.nodos[k], d = m.vinc.filter(function (x) { return x.de === k && x.a === m.raiz; })[0]; return { k: k, n: n.n, rut: n.rut, tipo: n.tipo, rel: relacion(m, k), p: d ? d.p : null, ef: efectiva(m, k, m.raiz) }; });
+    return h + djForm(c, items);
+  }
+  function djForm(c, items) {
+    var pj = esPJ(c);
+    return '<div class="box" id="djBox"><p class="bsub">' + (pj ? 'El representante legal declara' : 'El cliente declara') + ' bajo juramento quiénes son los partícipes, socios y relacionados. Los datos de la malla vienen precargados: confirme cada uno y agregue los relacionados que el proveedor no informa (cónyuge, parientes, controladores, mandatarios).</p>' +
+      (items.length ? '<div class="tw"><table class="t" id="djTbl"><tr><th>Confirma</th><th>Nombre</th><th>RUT</th><th>Relación</th><th class="n">% directo</th><th class="n">% efectivo</th></tr>' + items.map(function (it, i) {
+        return '<tr><td><input type="checkbox" data-dj-ok="' + i + '" checked aria-label="Confirma ' + esc(it.n) + '"></td><td>' + esc(it.n) + '</td><td>' + esc(it.rut) + '</td><td>' + esc(it.rel) + '</td><td class="n">' + (it.p != null ? pctTxt(it.p) : '—') + '</td><td class="n">' + (it.ef > 0.001 ? pctTxt(it.ef) : '—') + '</td></tr>';
+      }).join('') + '</table></div>' : '') +
+      '<h3 style="margin-top:18px;font-size:15px">Otros relacionados</h3><div class="tw"><table class="t" id="djExtra"></table></div><button type="button" class="mini" id="djAdd">+ Agregar relacionado</button>' +
+      '<div class="grid" style="margin-top:14px"><div class="f"><label for="djNom">Declarante</label><input type="text" id="djNom" value="' + esc(pj ? c.rep || '' : c.n) + '"></div><div class="f"><label for="djRut">RUN del declarante</label><input type="text" id="djRut" value="' + esc(pj ? c.repRut || '' : c.rut) + '"></div>' +
+      '<div class="f full"><label class="lbl"><input type="checkbox" id="djJura"> Declaro bajo juramento que la información sobre partícipes, socios y relacionados es completa y verdadera, y que informaré cualquier cambio.</label></div></div>' +
+      '<div class="alert" id="djAlert" hidden></div><div class="acts" style="margin-top:14px"><button type="button" class="btn btn-p" id="djFirmar">Firmar declaración jurada</button></div></div>';
+  }
+  var DJ_REL = ['Cónyuge o conviviente civil', 'Pariente hasta segundo grado', 'Socio o partícipe', 'Controlador', 'Mandatario o apoderado', 'Otro'];
+  function renderDjExtra() {
+    var t = $('djExtra'); if (!t) return;
+    t.innerHTML = djExtra.length ? '<tr><th>Nombre</th><th>RUT</th><th>Relación</th><th class="n">%</th><th></th></tr>' + djExtra.map(function (x, i) {
+      return '<tr><td><input class="fld" data-dx="' + i + '" data-k="n" value="' + esc(x.n) + '"></td><td><input class="fld" data-dx="' + i + '" data-k="rut" value="' + esc(x.rut) + '"></td><td><select class="fld" data-dx="' + i + '" data-k="rel">' + DJ_REL.map(function (o) { return '<option' + (o === x.rel ? ' selected' : '') + '>' + o + '</option>'; }).join('') + '</select></td><td class="n"><input class="fld num" data-dx="' + i + '" data-k="p" value="' + esc(x.p) + '" inputmode="decimal"></td><td><button type="button" class="mini dang" data-dx-quitar="' + i + '">Quitar</button></td></tr>';
+    }).join('') : '<tr><td class="empty">Sin otros relacionados.</td></tr>';
+  }
+  function firmarDj(c) {
+    var m = c.malla, err = '', items = [];
+    if (m) relKeys(m).forEach(function (k, i) {
+      var ok = document.querySelector('[data-dj-ok="' + i + '"]'), n = m.nodos[k], d = m.vinc.filter(function (x) { return x.de === k && x.a === m.raiz; })[0];
+      items.push({ n: n.n, rut: n.rut, rel: relacion(m, k), p: d ? d.p : null, ef: Math.round(efectiva(m, k, m.raiz) * 100) / 100, confirma: !ok || ok.checked, fuente: 'Malla' });
+    });
+    djExtra.forEach(function (x, i) { if (!err && (!String(x.n).trim() || !rutOk(x.rut))) err = 'Relacionado ' + (i + 1) + ': revise el nombre y el RUT.'; else items.push({ n: String(x.n).trim(), rut: rutFmt(x.rut), rel: x.rel, p: x.p === '' ? null : Number(String(x.p).replace(',', '.')), ef: null, confirma: true, fuente: 'Declarado' }); });
+    var nom = $('djNom').value.trim(), rut = $('djRut').value.trim();
+    if (!err && nom.length < 3) err = 'Ingrese el nombre del declarante.';
+    else if (!err && !rutOk(rut)) err = 'El RUN del declarante no es válido.';
+    else if (!err && !items.length) err = 'No hay partícipes ni relacionados que declarar: habilite la malla o agregue relacionados.';
+    else if (!err && !$('djJura').checked) err = 'Marque la declaración bajo juramento.';
+    $('djAlert').hidden = !err; $('djAlert').textContent = err; if (err) return;
+    var f = new Date(), dj = { folio: 'DJ-' + rutKey(c.rut) + '-' + f.toISOString().slice(0, 10).replace(/-/g, '') + '-' + ((c.djs || []).length + 1), fecha: f.toISOString(), declarante: nom, rutDeclarante: rutFmt(rut), calidad: esPJ(c) ? 'Representante legal' : 'Titular', items: items, firma: firmaMalla(m) };
+    var nuevo = JSON.parse(JSON.stringify(c)); nuevo.djs = [dj].concat(c.djs || []); guardarCliente(nuevo); djExtra = [];
+    toast('Declaración jurada firmada: ' + dj.folio); renderFicha();
+  }
+  function verDj(c, i) {
+    var dj = (c.djs || [])[i]; if (!dj) return;
+    var w = window.open('', '_blank'); if (!w) { toast('Permita las ventanas emergentes para ver la declaración'); return; }
+    w.document.write('<!doctype html><html lang="es"><head><meta charset="utf-8"><title>' + esc(dj.folio) + '</title><style>body{font:14px/1.55 Arial,sans-serif;color:#1D1D1B;max-width:780px;margin:40px auto;padding:0 24px}h1{font-size:20px;text-align:center;margin:0 0 4px}p.c{text-align:center;color:#555;margin:0 0 24px}table{width:100%;border-collapse:collapse;margin:16px 0}th,td{border:1px solid #CCC;padding:6px 8px;text-align:left;font-size:13px}th{background:#F2F2F2}.n{text-align:right}.firma{margin-top:60px;text-align:center}.firma div{border-top:1px solid #333;width:300px;margin:0 auto;padding-top:6px}@media print{button{display:none}}</style></head><body>' +
+      '<h1>Declaración jurada de partícipes, socios y relacionados</h1><p class="c">Folio ' + esc(dj.folio) + ' · ' + new Date(dj.fecha).toLocaleString('es-CL', { dateStyle: 'long', timeStyle: 'short' }) + '</p>' +
+      '<p>Yo, <b>' + esc(dj.declarante) + '</b>, RUN ' + esc(dj.rutDeclarante) + ', en calidad de ' + esc(dj.calidad.toLowerCase()) + ' de <b>' + esc(c.n) + '</b>, RUT ' + esc(c.rut) + ', declaro bajo juramento que los partícipes, socios y personas relacionadas son los que se indican a continuación, que la información es completa y verdadera, y que informaré oportunamente cualquier cambio.</p>' +
+      '<table><tr><th>Nombre o razón social</th><th>RUT</th><th>Relación</th><th class="n">% directo</th><th class="n">% efectivo</th><th>Fuente</th><th>Confirmado</th></tr>' + dj.items.map(function (x) { return '<tr><td>' + esc(x.n) + '</td><td>' + esc(x.rut) + '</td><td>' + esc(x.rel) + '</td><td class="n">' + (x.p != null ? pctTxt(x.p) : '—') + '</td><td class="n">' + (x.ef ? pctTxt(x.ef) : '—') + '</td><td>' + (x.fuente === 'Malla' ? 'Malla societaria' : 'Declarado') + '</td><td>' + (x.confirma ? 'Sí' : 'Con observación') + '</td></tr>'; }).join('') + '</table>' +
+      '<p style="font-size:12px;color:#555">Malla societaria obtenida de: ' + esc(MALLA_FUENTE) + '. Documento generado en una demostración: no tiene validez legal.</p>' +
+      '<div class="firma"><div>' + esc(dj.declarante) + '<br>RUN ' + esc(dj.rutDeclarante) + '</div></div><p style="text-align:center;margin-top:30px"><button onclick="print()">Imprimir</button></p></body></html>');
+    w.document.close();
+  }
+  // Consulta al proveedor (simulada) y guarda la malla con su historial.
+  function actualizarMalla(c, origen) {
+    var m = generarMalla(c, origen), nuevo = JSON.parse(JSON.stringify(c)), antes = c.malla;
+    var cambios = !antes ? 'Malla habilitada' : firmaMalla(antes) === firmaMalla(m) ? 'Sin cambios' : 'Cambió la composición';
+    nuevo.malla = m; nuevo.mallaHist = [{ fecha: m.fecha, origen: origen, n: Object.keys(m.nodos).length - 1, cambios: cambios }].concat(c.mallaHist || []);
+    return { c: nuevo, cambios: cambios };
+  }
+  window.TOBE_actualizarMalla = actualizarMalla;
   function renderAml() {
     var cl = clients().map(function (c) { return Object.assign({}, c, score(c)); });
     var cnt = function (s) { return ALERTS.filter(function (a) { return a.s === s; }).length; };
@@ -1141,7 +1347,9 @@ table.t tr:last-child td { border-bottom: 0; }
   $('amlFilters').addEventListener('click', function (e) { var b = e.target.closest('button[data-f]'); if (!b) return; amlFilter = b.dataset.f; renderAml(); });
   $('amlTbl').addEventListener('click', function (e) { var b = e.target.closest('button[data-al]'); if (!b) return; var a = ALERTS[+b.dataset.i]; a.s = b.dataset.al; toast(a.id + ': ' + (a.s === 'Escalada' ? 'escalada al oficial de cumplimiento' : a.s === 'Cerrada' ? 'descartada' : 'en revisión')); renderAml(); });
   window.TOBE_addClient = function (c) { var k = function (x) { return String(x.rut || '').replace(/[^0-9kK]/g, '').toUpperCase(); };
-    var list = (store('tobe-onb-clients') || []).filter(function (x) { return !k(c) || k(x) !== k(c); }); c.src = 'Onboarding'; list.unshift(c); if (window.TOBE_fijarActivo) setTimeout(function () { window.TOBE_fijarActivo(c); }, 0); store('tobe-onb-clients', list.slice(0, 50)); };
+    var list = (store('tobe-onb-clients') || []).filter(function (x) { return !k(c) || k(x) !== k(c); }); c.src = 'Onboarding';
+    if (score(c).dec === 'Aprobada') { var mr = actualizarMalla(c, 'Automática al aprobar el onboarding'); c.malla = mr.c.malla; c.mallaHist = mr.c.mallaHist; }
+    list.unshift(c); if (window.TOBE_fijarActivo) setTimeout(function () { window.TOBE_fijarActivo(c); }, 0); store('tobe-onb-clients', list.slice(0, 50)); };
 
   /* ---------- Regulatorio ---------- */
   var REG_KEY = 'tobe-demo-regulatorio';
@@ -1383,6 +1591,9 @@ table.t tr:last-child td { border-bottom: 0; }
   var mant = null, mBen = [];
   var normal = function (s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); };
   function guardarCliente(c) { var list = (store('tobe-onb-clients') || []).filter(function (x) { return rutKey(x.rut) !== rutKey(c.rut); }); list.unshift(c); store('tobe-onb-clients', list.slice(0, 50)); }
+  var RIESGO_PILL = { Alto: 'p-err', Medio: 'p-warn', Bajo: 'p-ok' };
+  // Última mantención: la del historial; si no hay, la fecha de ejemplo de la cartera.
+  function fechaMant(c) { var h = (c.historial || [])[0], f = h ? h.fecha : c.ultMant; return f ? new Date(f.length === 10 ? f + 'T12:00:00' : f).toLocaleDateString('es-CL') : '—'; }
   var decPill = function (d) { return d === 'Aprobada' ? 'p-ok' : d === 'Rechazada' ? 'p-err' : 'p-warn'; };
   function tarjetaCliente(c) {
     var r = score(c), h = (c.historial || [])[0];
@@ -1448,7 +1659,7 @@ table.t tr:last-child td { border-bottom: 0; }
 
   /* Ficha del cliente: Datos, Reglas KYC/AML, AML y Mantener. */
   var cliSel = '', cliPest = 'datos';
-  var PESTANAS = [['datos', 'Datos'], ['reglas', 'Reglas KYC/AML'], ['aml', 'AML'], ['mantener', 'Mantener'], ['documentos', 'Documentos y APIs']];
+  var PESTANAS = [['datos', 'Datos'], ['reglas', 'Reglas KYC/AML'], ['aml', 'AML'], ['malla', 'Malla societaria'], ['mantener', 'Mantener'], ['documentos', 'Documentos y APIs']];
   function abrirCliente(c, pest) {
     cliSel = rutKey(c.rut); cliPest = pest || 'datos'; fijarActivo(c); renderFicha();
     $('cliMant').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -1463,13 +1674,14 @@ table.t tr:last-child td { border-bottom: 0; }
       '<div id="cliTab" class="ficha" role="tabpanel"></div>';
     if (cliPest === 'mantener') { abrirMant(c); return; }
     mant = null;
-    $('cliTab').innerHTML = cliPest === 'reglas' ? fichaReglas(c, r) : cliPest === 'aml' ? fichaAml(c, r) : cliPest === 'documentos' ? fichaDocs(c) : fichaDatos(c);
+    $('cliTab').innerHTML = cliPest === 'reglas' ? fichaReglas(c, r) : cliPest === 'aml' ? fichaAml(c, r) : cliPest === 'documentos' ? fichaDocs(c) : cliPest === 'malla' ? fichaMalla(c) : fichaDatos(c);
+    if (cliPest === 'malla') renderDjExtra();
   }
   var dd = function (k, v) { return '<dt>' + k + '</dt><dd>' + esc(v == null || v === '' ? '—' : v) + '</dd>'; };
   function fichaDatos(c) {
     var h = (c.historial || [])[0];
     var rel = dd('Origen', c.src === 'Onboarding' ? 'Alta por onboarding' : 'Cartera') + dd('Perfil de inversionista', c.perfil) + dd('Propósito de la cuenta', c.proposito) + dd('Monto estimado', c.monto) + dd('Origen de los fondos', c.origen) +
-      dd('Última mantención', h ? new Date(h.fecha).toLocaleString('es-CL', { dateStyle: 'short', timeStyle: 'short' }) : 'Sin mantenciones');
+      dd('Última mantención', h ? new Date(h.fecha).toLocaleString('es-CL', { dateStyle: 'short', timeStyle: 'short' }) : c.ultMant ? fechaMant(c) : 'Sin mantenciones');
     if (esPJ(c)) return '<h4>Empresa</h4><dl>' + dd('Razón social', c.n) + dd('RUT', c.rut) + dd('Tipo de sociedad', c.tipoSoc) + dd('Giro', c.giro) + dd('País de constitución', c.pais) + '</dl>' +
       '<h4>Representante legal</h4><dl>' + dd('Nombre', c.rep) + dd('RUN', c.repRut) + dd('Facultades', c.facultades ? 'Verificadas' : 'Sin verificar') + '</dl>' +
       '<h4>Beneficiarios finales</h4>' + ((c.ben || []).length ? '<div class="tw"><table class="t"><tr><th>Nombre</th><th>RUN</th><th class="n">Participación</th><th>PEP</th></tr>' + c.ben.map(function (b) { return '<tr><td>' + esc(b.n) + '</td><td>' + esc(b.rut) + '</td><td class="n">' + b.p + '%</td><td>' + (b.pep ? 'Sí' : 'No') + '</td></tr>'; }).join('') + '</table></div>' : '<p class="bsub">Sin beneficiarios finales identificados.</p>') +
@@ -1539,6 +1751,7 @@ table.t tr:last-child td { border-bottom: 0; }
     var despues = score(nuevo);
     nuevo.historial = [{ fecha: new Date().toISOString(), cambios: cambios, antes: { lvl: antes.lvl, dec: antes.dec }, despues: { lvl: despues.lvl, dec: despues.dec } }].concat(c.historial || []);
     nuevo.actualizado = nuevo.historial[0].fecha;
+    if (despues.dec === 'Aprobada' && antes.dec !== 'Aprobada') { var mr = actualizarMalla(nuevo, 'Automática al aprobar el cliente'); nuevo.malla = mr.c.malla; nuevo.mallaHist = mr.c.mallaHist; }
     guardarCliente(nuevo);
     toast('Cliente actualizado: ' + nuevo.n + (antes.lvl !== despues.lvl ? ' · riesgo ' + antes.lvl.toLowerCase() + ' → ' + despues.lvl.toLowerCase() : ''));
     $('cliRes').innerHTML = tarjetaCliente(nuevo); abrirCliente(nuevo, 'mantener'); renderCliTbl();
@@ -1546,7 +1759,7 @@ table.t tr:last-child td { border-bottom: 0; }
   function renderCliTbl() {
     $('cliTbl').innerHTML = '<tr><th>Cliente</th><th>RUT</th><th>Tipo</th><th>Origen</th><th>Riesgo</th><th>Decisión</th><th>Última mantención</th><th></th></tr>' + clients().map(function (c) {
       var r = score(c), h = (c.historial || [])[0];
-      return '<tr><td>' + esc(c.n) + '</td><td>' + esc(c.rut) + '</td><td>' + (esPJ(c) ? 'Jurídica' : 'Natural') + '</td><td>' + (c.src === 'Onboarding' ? 'Onboarding' : 'Cartera') + '</td><td>' + r.lvl + '</td><td><span class="pill ' + decPill(r.dec) + '">' + r.dec + '</span></td><td>' + (h ? new Date(h.fecha).toLocaleDateString('es-CL') : '—') + '</td><td class="acts"><button type="button" class="mini" data-ver="' + esc(c.rut) + '">Ver</button><button type="button" class="mini" data-mant="' + esc(c.rut) + '">Mantener</button></td></tr>';
+      return '<tr><td>' + esc(c.n) + '</td><td>' + esc(c.rut) + '</td><td>' + (esPJ(c) ? 'Jurídica' : 'Natural') + '</td><td>' + (c.src === 'Onboarding' ? 'Onboarding' : 'Cartera') + '</td><td><span class="pill ' + RIESGO_PILL[r.lvl] + '">' + r.lvl + '</span></td><td><span class="pill ' + decPill(r.dec) + '">' + r.dec + '</span></td><td>' + fechaMant(c) + '</td><td class="acts"><button type="button" class="mini neutro" data-ver="' + esc(c.rut) + '">Ver</button><button type="button" class="mini neutro" data-mant="' + esc(c.rut) + '">Mantener</button></td></tr>';
     }).join('');
   }
   function renderCli() {
@@ -1558,7 +1771,13 @@ table.t tr:last-child td { border-bottom: 0; }
   $('v-cli').addEventListener('click', function (e) {
     var m = e.target.closest('[data-mant]'); if (m) { var c = clientePorRut(m.dataset.mant); if (c) abrirCliente(c, 'mantener'); return; }
     var v = e.target.closest('[data-ver]'); if (v) { var cv = clientePorRut(v.dataset.ver); if (cv) abrirCliente(cv, 'datos'); return; }
-    var pe = e.target.closest('[data-pest]'); if (pe) { cliPest = pe.dataset.pest; renderFicha(); return; }
+    var pe = e.target.closest('[data-pest]'); if (pe) { cliPest = pe.dataset.pest; djExtra = []; renderFicha(); return; }
+    if (e.target.id === 'mallaAct') { var bm = e.target, cm = clientePorRut(cliSel); if (!cm) return; bm.disabled = true; bm.textContent = 'Consultando al proveedor de datos…';
+      setTimeout(function () { var res = actualizarMalla(clientePorRut(cliSel), cm.malla ? 'Actualización manual' : 'Habilitación manual'); guardarCliente(res.c); toast('Malla societaria: ' + res.cambios.toLowerCase()); renderFicha(); renderCliTbl(); }, 1200); return; }
+    if (e.target.id === 'djAdd') { djExtra.push({ n: '', rut: '', rel: DJ_REL[0], p: '' }); renderDjExtra(); return; }
+    var dq = e.target.closest('[data-dx-quitar]'); if (dq) { djExtra.splice(+dq.dataset.dxQuitar, 1); renderDjExtra(); return; }
+    if (e.target.id === 'djFirmar') { firmarDj(clientePorRut(cliSel)); return; }
+    var dv = e.target.closest('[data-dj-ver]'); if (dv) { verDj(clientePorRut(cliSel), +dv.dataset.djVer); return; }
     if (e.target.closest('[data-ir-aml]')) { show('v-aml'); return; }
     var a = e.target.closest('[data-alta]');
     if (a) {
@@ -1571,7 +1790,8 @@ table.t tr:last-child td { border-bottom: 0; }
     if (e.target.id === 'mAddBen') { mBen.push({ n: '', rut: '', p: '', pep: false }); renderMBen(); return; }
     var q = e.target.closest('[data-mb-quitar]'); if (q) { mBen.splice(+q.dataset.mbQuitar, 1); renderMBen(); }
   });
-  $('v-cli').addEventListener('change', function (e) { if (/^mq\d+$/.test(e.target.name || '')) mPerfilTxt(); if (e.target.id === 'm_region') window.TOBE_llenarComunas($('m_comuna'), e.target.value, ''); });
+  $('v-cli').addEventListener('input', function (e) { var x = e.target.closest('[data-dx]'); if (x && djExtra[+x.dataset.dx]) djExtra[+x.dataset.dx][x.dataset.k] = x.value; });
+  $('v-cli').addEventListener('change', function (e) { var x = e.target.closest('[data-dx]'); if (x && djExtra[+x.dataset.dx]) djExtra[+x.dataset.dx][x.dataset.k] = x.value; if (/^mq\d+$/.test(e.target.name || '')) mPerfilTxt(); if (e.target.id === 'm_region') window.TOBE_llenarComunas($('m_comuna'), e.target.value, ''); });
   $('v-cli').addEventListener('input', function (e) { var t = e.target; if (t.dataset.mb === undefined) return; mBen[+t.dataset.mb][t.dataset.k] = t.type === 'checkbox' ? t.checked : t.value; });
   /* En las altas: si el RUT ya es cliente, se avisa y se ofrece mantenerlo. */
   window.TOBE_mantener = function (rut) { var c = clientePorRut(rut); if (!c) return; show('v-cli'); $('cliQ').value = c.rut; $('cliRes').innerHTML = tarjetaCliente(c); abrirCliente(c, 'mantener'); };
