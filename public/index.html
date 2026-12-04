@@ -381,6 +381,15 @@ table.t tr:last-child td { border-bottom: 0; }
 .btn-g:hover { background: var(--ink); color: #FFFFFF; border-color: var(--ink); }
 @media (max-width: 560px) { .modnav li { min-width: 0; } .modnav .grp { font-size: 12px; padding: 10px 2px; white-space: normal; line-height: 1.2; text-align: center; } }
 
+/* Buscador de clientes en el encabezado */
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.hdr-buscar { display: flex; align-items: center; gap: 6px; flex: 0 1 440px; min-width: 0; background: var(--bg); border: 1px solid #CFC9C1; border-radius: 999px; padding: 4px 4px 4px 14px; color: var(--muted); }
+.hdr-buscar:focus-within { border-color: var(--ink); box-shadow: 0 0 0 3px rgba(176,52,64,.14); background: #FFFFFF; }
+.hdr-buscar svg { flex: none; }
+.hdr-buscar input { flex: 1; min-width: 0; border: 0; background: transparent; padding: 8px 4px; font: inherit; font-size: 14px; color: var(--fg); outline: none; }
+.hdr-buscar input::-webkit-search-cancel-button { cursor: pointer; }
+.hdr-buscar .btn { padding: 8px 18px; font-size: 13px; }
+@media (max-width: 760px) { .app-top { flex-wrap: wrap; } .hdr-buscar { flex: 1 1 100%; order: 3; } }
 /* Wealth 360 · posición del grupo */
 #wGrupoWrap:empty { display: none; }
 #wGrupo tr.g-sel td { background: var(--soft); }
@@ -458,6 +467,12 @@ html, body { overflow-x: clip; }
 .modnav .menu button { border-radius: 8px; }
 .cli-activo { margin-top: 18px; }
 .cli-activo > div { background: #FFFFFF; border-color: var(--line); border-left-color: var(--blue); }
+/* Barra del cliente en curso: datos a la izquierda (pueden partirse en líneas) y accesos en una sola fila a la derecha */
+.cli-activo > div { flex-wrap: nowrap; align-items: center; }
+.cli-activo > div > span:first-child { flex: 1 1 auto; min-width: 0; }
+.cli-activo .acts { flex: none; flex-wrap: nowrap; gap: 2px; margin-left: 12px; }
+.cli-activo .acts .mini { padding: 5px 9px; font-size: 13px; }
+@media (max-width: 760px) { .cli-activo > div { flex-wrap: wrap; } .cli-activo .acts { margin-left: -9px; flex-wrap: wrap; } }
 
 /* Títulos */
 .mod-head h2, .card h2 { font-weight: 600; letter-spacing: -.02em; color: var(--ink); }
@@ -530,6 +545,12 @@ table.t td.acts .mini { margin-right: 2px; }
       <img class="logo-cliente" src="./vantrust-logo.png" width="340" height="96" alt="Vantrust Capital"><span class="sep" aria-hidden="true"></span>
       <div class="firm">Finance <small><span id="modTitle">Onboarding</span> · Vantrust Capital</small></div>
     </div>
+    <form class="hdr-buscar" id="cliBuscar" role="search" novalidate>
+      <label for="cliQ" class="sr-only">Buscar cliente por RUT o nombre</label>
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input type="search" id="cliQ" placeholder="Buscar cliente: RUT o nombre" autocomplete="off">
+      <button type="submit" class="btn btn-p">Buscar</button>
+    </form>
 
   </header>
 <nav class="modnav" id="modnav" aria-label="Módulos"></nav>
@@ -762,12 +783,8 @@ table.t td.acts .mini { margin-right: 2px; }
 </section>
 
 <!-- Onboarding · Buscar y mantener clientes -->
-<section class="view mod" id="v-cli" data-title="Buscar cliente">
-  <div class="mod-head"><div><p class="eyebrow">Clientes</p><h2>Buscar cliente</h2><p class="sub">Busque por RUT o nombre. Si ya es cliente, vea sus datos, el resultado de las reglas KYC/AML y su situación AML, o mantenga sus datos. Si no existe, inicie el onboarding.</p></div><span class="tag-demo">Demostración</span></div>
-  <form class="box gen-params" id="cliBuscar" novalidate>
-    <div class="f"><label for="cliQ">RUT o nombre</label><input type="text" id="cliQ" placeholder="76.543.210-3 o Comercial Los Aromos" autocomplete="off"></div>
-    <button type="submit" class="btn btn-p">Buscar</button>
-  </form>
+<section class="view mod" id="v-cli" data-title="Cartera de clientes">
+  <div class="mod-head"><div><p class="eyebrow">Clientes</p><h2>Cartera de clientes</h2><p class="sub">Fichas, reglas KYC/AML, malla societaria y documentos de cada cliente. Para encontrar uno use el buscador de arriba; si no existe, inicie el onboarding desde el resultado.</p></div></div>
   <div id="cliRes"></div>
   <div class="box" id="cliMant" hidden></div>
   <div class="box"><h3>Cartera de clientes</h3><p class="bsub">Clientes de la cartera y los que entraron por el onboarding.</p><div class="tw"><table class="t" id="cliTbl"></table></div></div>
@@ -1836,6 +1853,8 @@ table.t td.acts .mini { margin-right: 2px; }
     if (k.length >= 7 && /\d{6}/.test(k)) return clients().filter(function (c) { return rutKey(c.rut) === k || (k.length < 8 && rutKey(c.rut).indexOf(k) === 0); });
     return n.length >= 2 ? clients().filter(function (c) { return normal(c.n).indexOf(n) >= 0; }) : [];
   }
+  // El buscador está en el encabezado: desde cualquier pantalla, primero lleva a Clientes (captura, antes de mostrar el resultado).
+  document.addEventListener('submit', function (e) { if (e.target.id === 'cliBuscar' && !$('v-cli').classList.contains('on')) show('v-cli'); }, true);
   $('cliBuscar').addEventListener('submit', function (e) {
     e.preventDefault();
     var q = $('cliQ').value.trim(); if (!q) { $('cliQ').focus(); return; }
@@ -2956,7 +2975,7 @@ table.t td.acts .mini { margin-right: 2px; }
   window.TOBE_fijarActivo = fijarActivo;
   function renderActivo() {
     var a = activo();
-    if (!a) { $('cliActivo').innerHTML = '<div class="vacio">Sin cliente en curso. Busque un RUT en <button type="button" class="mini" data-act="buscar">Clientes › Buscar cliente</button> para seguirlo en Open Finance y Wealth 360.</div>'; return; }
+    if (!a) { $('cliActivo').innerHTML = '<div class="vacio">Sin cliente en curso. <button type="button" class="mini" data-act="buscar">Busque un RUT o nombre</button> en el buscador de arriba para seguirlo en Open Finance y Wealth 360.</div>'; return; }
     var c = clientePorRut(a.rut), r = c ? score(c) : null, rec = ofCons(a.rut).some(vigente);
     $('cliActivo').innerHTML = '<div><span>Cliente en curso: <b>' + esc(a.n) + '</b> · RUT ' + esc(a.rut) + (r ? ' · riesgo ' + r.lvl.toLowerCase() : '') + (rec ? ' · <span class="pill p-info">Open Finance autorizado</span>' : '') + '</span>' +
       '<span class="acts"><button type="button" class="mini" data-act="dash">Dashboard</button><button type="button" class="mini" data-act="ficha">Ficha</button><button type="button" class="mini" data-act="of">Open Finance</button><button type="button" class="mini" data-act="w360">Wealth 360</button><button type="button" class="mini dang" data-act="quitar">Quitar</button></span></div>';
@@ -2978,7 +2997,7 @@ table.t td.acts .mini { margin-right: 2px; }
   }
   function renderOfLink(c) { $('wOf').innerHTML = htmlOf(c); }
   document.addEventListener('click', function (e) {
-    var ir = e.target.closest('[data-act-ir]'); if (ir) { var dest = ir.dataset.actIr; if (dest === 'ficha' || dest === 'documentos') { var af = activo(), cf = af && clientePorRut(af.rut); show('v-cli'); if (cf) abrirCliente(cf, dest === 'documentos' ? 'documentos' : 'datos'); return; } show(dest === 'w360' ? 'v-w360' : dest === 'ofapp' ? 'v-ofapp' : dest === 'dash' ? 'v-dash' : 'v-cli'); return; }
+    var ir = e.target.closest('[data-act-ir]'); if (ir) { var dest = ir.dataset.actIr; if (dest === 'ficha' || dest === 'documentos') { var af = activo(), cf = af && clientePorRut(af.rut); show('v-cli'); if (cf) abrirCliente(cf, dest === 'documentos' ? 'documentos' : 'datos'); return; } show(dest === 'w360' ? 'v-w360' : dest === 'ofapp' ? 'v-ofapp' : dest === 'dash' ? 'v-dash' : 'v-cli'); if (dest === 'buscar') $('cliQ').focus(); return; }
   });
 
   function renderOfApp() { renderOf(); }
@@ -3092,7 +3111,7 @@ table.t td.acts .mini { margin-right: 2px; }
   $('wCli').addEventListener('click', function (e) { var b = e.target.closest('button[data-w]'); if (!b) return; wSel = +b.dataset.w; var c = wClientes()[wSel]; store(ACT_KEY, { rut: c.rut, n: c.n, pj: !!c.pj }); renderActivo(); renderW360(); });
 
   /* ---------- Navegación entre módulos ---------- */
-  var VIEWS = [['v-onb', 'Onboarding', 'M5 12.5l4.5 4.5L19 7.5'], ['v-mkt', 'Riesgo de mercado', 'M4 20V4M4 20h16M7 15l4-4 3 3 5-6'], ['v-cred', 'Riesgo de crédito', 'M3 7h18v12H3zM3 11h18M7 15h4'], ['v-rep', 'Reportes', 'M6 3h8l4 4v14H6zM9 12h6M9 16h6'], ['v-comp', 'Compliance', 'M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3zM8.5 12l2.5 2.5 4.5-5'], ['v-aml', 'AML', 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4'], ['v-reg', 'Regulatorio', 'M4 5h16v15H4zM4 9h16M8 3v4M16 3v4'], ['v-gen', 'Información regulatoria', 'M6 3h8l4 4v14H6zM14 3v4h4M12 11v6M9 14l3 3 3-3'], ['v-onbj', 'Onboarding persona jurídica', ''], ['v-cli', 'Buscar cliente', ''], ['v-kyc', 'Reglas KYC/AML', ''], ['v-w360', 'Wealth 360', ''], ['v-ofapp', 'Open Finance', ''], ['v-dash', 'Dashboard del cliente', '']];
+  var VIEWS = [['v-onb', 'Onboarding', 'M5 12.5l4.5 4.5L19 7.5'], ['v-mkt', 'Riesgo de mercado', 'M4 20V4M4 20h16M7 15l4-4 3 3 5-6'], ['v-cred', 'Riesgo de crédito', 'M3 7h18v12H3zM3 11h18M7 15h4'], ['v-rep', 'Reportes', 'M6 3h8l4 4v14H6zM9 12h6M9 16h6'], ['v-comp', 'Compliance', 'M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3zM8.5 12l2.5 2.5 4.5-5'], ['v-aml', 'AML', 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4'], ['v-reg', 'Regulatorio', 'M4 5h16v15H4zM4 9h16M8 3v4M16 3v4'], ['v-gen', 'Información regulatoria', 'M6 3h8l4 4v14H6zM14 3v4h4M12 11v6M9 14l3 3 3-3'], ['v-onbj', 'Onboarding persona jurídica', ''], ['v-cli', 'Cartera de clientes', ''], ['v-kyc', 'Reglas KYC/AML', ''], ['v-w360', 'Wealth 360', ''], ['v-ofapp', 'Open Finance', ''], ['v-dash', 'Dashboard del cliente', '']];
   var RENDER = { 'v-mkt': renderMkt, 'v-cred': renderCred, 'v-rep': renderRep, 'v-comp': renderComp, 'v-aml': renderAml, 'v-reg': renderReg, 'v-gen': renderGen, 'v-kyc': renderKyc, 'v-cli': renderCli, 'v-ofapp': renderOfApp, 'v-dash': renderDash, 'v-w360': renderW360 };
   /* Las tres líneas de TO BE Finance: Clientes (búsqueda, onboarding, reglas KYC/AML y AML), Open Finance y Wealth 360; aparte, los módulos de soporte. */
   var GROUPS = [
