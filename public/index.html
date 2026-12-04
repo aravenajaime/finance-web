@@ -430,9 +430,14 @@ body { background: var(--bg); color: var(--fg); font-family: var(--body); }
 
 /* Franja de demostración y encabezado blanco de ancho completo */
 .demo-bar { background: var(--ink); color: #E4E1DC; border-bottom: 0; font-weight: 500; font-size: 12px; }
-.app-top, .modnav { background: #FFFFFF; box-shadow: 0 0 0 100vmax #FFFFFF; clip-path: inset(0 -100vmax); }
+/* Fondo blanco de ancho completo con un pseudo-elemento: no recorta los menús desplegables (clip-path sí los cortaba). */
+.app-top, .modnav { position: relative; background: #FFFFFF; }
+.app-top::before, .modnav::before { content: ""; position: absolute; top: 0; bottom: 0; left: 50%; width: 100vw; transform: translateX(-50%); background: #FFFFFF; z-index: -1; pointer-events: none; }
+.modnav::before { border-bottom: 1px solid var(--line); }
+html, body { overflow-x: clip; }
 .app-top { padding-top: 18px; padding-bottom: 6px; border-bottom: 0; }
-.modnav { margin-top: 0; padding-top: 10px; padding-bottom: 12px; box-shadow: 0 0 0 100vmax #FFFFFF, 0 1px 0 100vmax var(--line); clip-path: inset(0 -100vmax -1px); position: relative; z-index: 5; }
+.modnav { margin-top: 0; padding-top: 10px; padding-bottom: 12px; z-index: 30; }
+.app-top { z-index: 31; }
 .brand .logo-cliente { height: 36px; width: auto; display: block; }
 @media (max-width: 600px) { .brand .logo-cliente { height: 28px; } }
 .brand .firm { font-weight: 700; font-size: 22px; letter-spacing: -.01em; color: var(--ink); }
