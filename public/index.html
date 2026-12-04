@@ -381,6 +381,15 @@ table.t tr:last-child td { border-bottom: 0; }
 .btn-g:hover { background: var(--ink); color: #FFFFFF; border-color: var(--ink); }
 @media (max-width: 560px) { .modnav li { min-width: 0; } .modnav .grp { font-size: 12px; padding: 10px 2px; white-space: normal; line-height: 1.2; text-align: center; } }
 
+/* Wealth 360 · posición del grupo */
+#wGrupoWrap:empty { display: none; }
+#wGrupo tr.g-sel td { background: var(--soft); }
+#wGrupo tr.g-det > td { background: var(--bg-2); padding: 16px 18px; }
+#wGrupo tr.g-det:hover > td { background: var(--bg-2); }
+#wGrupo tr.g-tot td { border-top: 2px solid var(--line); background: var(--bg-2); }
+.g-detalle h4 { font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--blue); margin: 0 0 8px; }
+.g-detalle .two { gap: 18px; }
+.g-detalle table.t { min-width: 0; font-size: 13px; }
 /* Documentos de ejemplo */
 .ej-box { display: flex; justify-content: space-between; align-items: center; gap: 12px 20px; flex-wrap: wrap; background: var(--bg-2); }
 /* Relaciones */
@@ -823,6 +832,7 @@ table.t td.acts .mini { margin-right: 2px; }
   <div class="filters" id="wCli"></div>
   <div class="box of-link" id="wOf"></div>
   <div class="kpis" id="wKpis"></div>
+  <div id="wGrupoWrap"></div>
   <div class="two">
     <div class="box"><h3>Por clase de activo</h3><p class="bsub">Millones de pesos (MM$).</p><div class="bars" id="wClase"></div></div>
     <div class="box"><h3>Por institución</h3><p class="bsub">Millones de pesos (MM$).</p><div class="bars" id="wInst"></div></div>
@@ -2980,6 +2990,7 @@ table.t td.acts .mini { margin-right: 2px; }
     renderOfLink(W[wSel]);
     $('wCli').innerHTML = W.map(function (c, i) { return '<button type="button" class="' + (i === wSel ? 'on' : '') + '" data-w="' + i + '">' + esc(c.n) + (c.pj ? ' · empresa' : '') + (c.live ? ' · en vivo' : '') + '</button>'; }).join('');
     var c = W[wSel];
+    $('wGrupoWrap').innerHTML = grupoHtml(c);
     var pos = c.pos.map(function (p) { return { ins: p[0], inst: p[1], org: p[2], cl: p[3], mon: p[4], monto: p[5], clp: p[4] === 'USD' ? p[5] * USD : p[5], rent: p[6], fecha: p[7], con: p[8] }; });
     if (!pos.length) { $('wKpis').innerHTML = ''; ['wClase', 'wInst'].forEach(function (id) { $(id).innerHTML = '<p class="empty">Sin posiciones.</p>'; }); $('wPerf').innerHTML = ''; $('wPos').innerHTML = '<tr><td class="empty">Este cliente aún no tiene posiciones en Wealth 360. Conecte sus cuentas con Open Finance (arriba).</td></tr>'; return; }
     var tot = pos.reduce(function (a, p) { return a + p.clp; }, 0);
@@ -3009,6 +3020,75 @@ table.t td.acts .mini { margin-right: 2px; }
       return '<tr><td>' + esc(p.ins) + '</td><td>' + esc(p.inst) + '</td><td><span class="pill ' + op[p.org] + '">' + p.org + '</span></td><td>' + CLASES[p.cl].replace(' y liquidez', '') + '</td><td class="n">' + (p.mon === 'USD' ? 'US$' + nf(p.monto) : clp(p.monto)) + '</td><td class="n">' + clp(p.clp) + '</td><td class="n">' + nf(p.rent, 1) + '%</td><td>' + (p.con ? dPlus(0) + '<br><small style="color:var(--faint)">' + esc(p.con) + '</small>' : p.fecha ? fechaCl(p.fecha) : p.org === 'Declarado' ? dPlus(-30) : p.org === 'Open Finance' ? dPlus(-1) : dPlus(0)) + '</td></tr>';
     }).join('');
   }
+
+  /* ---------- Wealth 360 · Posición del grupo según la malla societaria ----------
+     El grupo es la malla de la empresa cabeza: la del propio cliente si la consultó al proveedor, o la malla donde aparece.
+     Cada integrante muestra sus activos (custodia TO BE, Open Finance y cartolas), pasivos (Informe de Deudas CMF) y patrimonio neto. */
+  var wGrupoAbierto = {};
+  function grupoDe(rut) {
+    var k = rutKey(rut);
+    var cands = clients().filter(function (o) { return o.malla && o.malla.nodos && o.malla.nodos[k]; });
+    cands.sort(function (a, b) { return (a.src === 'Malla societaria') - (b.src === 'Malla societaria') || Object.keys(b.malla.nodos).length - Object.keys(a.malla.nodos).length; });
+    return cands[0] ? { m: cands[0].malla, cab: cands[0] } : null;
+  }
+  function posicionDe(rut) {
+    var k = digitos(rut), base = W360.filter(function (c) { return digitos(c.rut) === k; })[0], cli = clientePorRut(rut);
+    var pj = base ? !!base.pj : cli ? esPJ(cli) : false;
+    var pos = base ? base.pos.filter(function (p) { return p[2] !== 'Open Finance'; }).map(function (p) { return { ins: p[0], inst: p[1], org: p[2], mon: p[4], monto: p[5], clp: p[4] === 'USD' ? p[5] * USD : p[5] }; }) : [];
+    var r = ofResumen(rut, pj);
+    r.act.forEach(function (x) { pos.push({ ins: x.prod, inst: x.inst, org: x.cart ? 'Declarado' : 'Open Finance', mon: x.mon, monto: x.saldo, clp: x.clp }); });
+    var act = pos.reduce(function (t, p) { return t + p.clp; }, 0);
+    return { pos: pos, pas: r.pas, activos: act, pasivos: r.pasivos, neto: act - r.pasivos, cmf: !!r.cmf, indirecta: r.indirecta, mora: r.mora, datos: pos.length > 0 || !!r.cmf };
+  }
+  function grupoHtml(c) {
+    var g = grupoDe(c.rut);
+    if (!g) return '';
+    var m = g.m, raiz = m.raiz, ks = [raiz].concat(relKeys(m)), sel = rutKey(c.rut);
+    var filas = ks.map(function (k) { var n = m.nodos[k]; return { k: k, n: n, p: posicionDe(n.rut), cli: clientePorRut(n.rut) }; });
+    var conDatos = filas.filter(function (f) { return f.p.datos; });
+    var T = conDatos.reduce(function (t, f) { t.a += f.p.activos; t.p += f.p.pasivos; return t; }, { a: 0, p: 0 });
+    var partTxt = function (k) {
+      if (k === raiz) return 'Empresa cabeza del grupo';
+      var rel = relacion(m, k), dueno = efectiva(m, k, raiz), part = efectiva(m, raiz, k);
+      return rel + (dueno > 0.001 ? ' · ' + pctTxt(dueno) + ' de ' + m.nodos[raiz].n : part > 0.001 ? ' · ' + m.nodos[raiz].n + ' tiene ' + pctTxt(part) : '');
+    };
+    var h = '<div class="box" id="wGrupoBox"><div class="rel-head"><div><h3>Posición del grupo · ' + esc(m.nodos[raiz].n) + '</h3><p class="bsub">Integrantes según la malla societaria (actualizada el ' + new Date(m.fecha).toLocaleDateString('es-CL') + '). Activos de custodia TO BE, Open Finance y cartolas; pasivos del Informe de Deudas CMF. Cada integrante se suma una vez: las participaciones entre sociedades del grupo no se vuelven a contar.</p></div>' +
+      '<button type="button" class="btn btn-g" data-malla="' + esc(m.nodos[raiz].rut) + '">Ver malla</button></div>' +
+      '<div class="kpis" style="margin-bottom:14px"><div class="kpi"><span class="k">Patrimonio neto del grupo</span><span class="v">' + mmTxt(T.a - T.p) + ' MM</span><span class="s">' + clp(T.a - T.p) + '</span></div>' +
+      '<div class="kpi"><span class="k">Activos</span><span class="v">' + mmTxt(T.a) + ' MM</span><span class="s">Custodia, Open Finance y cartolas</span></div>' +
+      '<div class="kpi"><span class="k">Pasivos</span><span class="v">' + mmTxt(T.p) + ' MM</span><span class="s">Deuda directa CMF</span></div>' +
+      '<div class="kpi ' + (conDatos.length < filas.length ? 'warn-k' : '') + '"><span class="k">Integrantes con información</span><span class="v">' + conDatos.length + ' de ' + filas.length + '</span><span class="s">' + (conDatos.length < filas.length ? 'Faltan documentos o autorizaciones' : 'Grupo completo') + '</span></div></div>' +
+      '<div class="tw"><table class="t" id="wGrupo"><tr><th>Integrante</th><th>Relación en el grupo</th><th class="n">Activos</th><th class="n">Pasivos</th><th class="n">Patrimonio neto</th><th class="n">% del grupo</th><th></th></tr>';
+    filas.forEach(function (f) {
+      var abierto = wGrupoAbierto[f.k], neto = T.a - T.p, esSel = f.k === sel;
+      h += '<tr' + (esSel ? ' class="g-sel"' : '') + '><td><b>' + esc(f.n.n) + '</b>' + (esSel ? ' <span class="pill p-info">En curso</span>' : '') + '<br><small class="bsub">RUT ' + esc(f.n.rut) + ' · ' + (f.n.tipo === 'PJ' ? 'Persona jurídica' : 'Persona natural') + '</small></td>' +
+        '<td>' + esc(partTxt(f.k)) + '</td>' +
+        (f.p.datos ? '<td class="n">' + clp(f.p.activos) + '</td><td class="n">' + (f.p.cmf ? clp(f.p.pasivos) : '—') + (f.p.mora ? '<br><span class="pill p-err">mora ' + clp(f.p.mora) + '</span>' : '') + '</td><td class="n"><b>' + clp(f.p.neto) + '</b></td><td class="n">' + (neto > 0 ? nf(f.p.neto / neto * 100, 1) + '%' : '—') + '</td>'
+          : '<td colspan="4" class="n"><span class="pill p-mute">Sin información</span></td>') +
+        '<td class="acts"><button type="button" class="mini neutro" data-gdet="' + f.k + '" aria-expanded="' + !!abierto + '">' + (abierto ? 'Ocultar detalle' : 'Detalle') + '</button></td></tr>';
+      if (abierto) h += '<tr class="g-det"><td colspan="7">' + detalleIntegrante(f, m) + '</td></tr>';
+    });
+    h += '<tr class="g-tot"><td colspan="2"><b>Total del grupo</b></td><td class="n"><b>' + clp(T.a) + '</b></td><td class="n"><b>' + clp(T.p) + '</b></td><td class="n"><b>' + clp(T.a - T.p) + '</b></td><td class="n">100%</td><td></td></tr></table></div></div>';
+    return h;
+  }
+  function detalleIntegrante(f, m) {
+    var p = f.p, op = { 'Custodia TO BE': 'p-ok', 'Open Finance': 'p-info', 'Declarado': 'p-mute' };
+    var acc = '<div class="acts" style="gap:10px;margin-top:12px">' + (f.cli ? '<button type="button" class="btn btn-p" data-gver="' + esc(f.n.rut) + '">Ver su Wealth 360</button><button type="button" class="btn btn-g" data-gdocs="' + esc(f.n.rut) + '">Documentos y APIs</button>' : '') + (f.n.tipo === 'PJ' && f.cli ? '<button type="button" class="btn btn-g" data-malla="' + esc(f.n.rut) + '">Malla societaria</button>' : '') + '</div>';
+    if (!p.datos) return '<div class="g-detalle"><p class="bsub" style="margin:0">' + esc(f.n.n) + ' no tiene posiciones ni informe de deudas cargados. Para incluirlo en el grupo, autorice Open Finance o cargue sus cartolas e Informe de Deudas CMF.</p>' + acc + '</div>';
+    var act = p.pos.length ? '<div class="tw"><table class="t"><tr><th>Instrumento</th><th>Institución</th><th>Origen</th><th class="n">Monto</th><th class="n">En pesos</th></tr>' + p.pos.slice().sort(function (a, b) { return b.clp - a.clp; }).map(function (x) {
+      return '<tr><td>' + esc(x.ins) + '</td><td>' + esc(x.inst) + '</td><td><span class="pill ' + (op[x.org] || 'p-mute') + '">' + x.org + '</span></td><td class="n">' + (x.mon === 'USD' ? 'US$' + nf(x.monto, 2) : clp(x.monto)) + '</td><td class="n">' + clp(x.clp) + '</td></tr>';
+    }).join('') + '</table></div>' : '<p class="bsub">Sin activos cargados.</p>';
+    var pas = p.cmf ? (p.pas.length ? '<div class="tw"><table class="t"><tr><th>Institución</th><th>Tipo de crédito</th><th class="n">Deuda</th><th class="n">En mora</th></tr>' + p.pas.map(function (x) {
+      return '<tr><td>' + esc(x.inst) + '</td><td>' + esc(x.credito || '—') + '</td><td class="n">' + clp(x.saldo) + '</td><td class="n">' + (x.mora ? clp(x.mora) : '—') + '</td></tr>';
+    }).join('') + '</table></div>' : '<p class="bsub">Sin deuda directa en el sistema financiero.</p>') + (p.indirecta ? '<p class="bsub" style="margin-top:8px">Además es aval o codeudor por ' + clp(p.indirecta) + ' (deuda indirecta, no se suma).</p>' : '') : '<p class="bsub">Sin Informe de Deudas CMF: los pasivos no se conocen.</p>';
+    return '<div class="g-detalle"><div class="two"><div><h4>Activos · ' + clp(p.activos) + '</h4>' + act + '</div><div><h4>Pasivos · ' + (p.cmf ? clp(p.pasivos) : 'sin informe') + '</h4>' + pas + '</div></div>' + acc + '</div>';
+  }
+  $('v-w360').addEventListener('click', function (e) {
+    var d = e.target.closest('[data-gdet]'); if (d) { wGrupoAbierto[d.dataset.gdet] = !wGrupoAbierto[d.dataset.gdet]; renderW360(); return; }
+    var v = e.target.closest('[data-gver]'); if (v) { var c = clientePorRut(v.dataset.gver); if (!c) return; fijarActivo(c); wGrupoAbierto = {}; renderW360(); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+    var dc = e.target.closest('[data-gdocs]'); if (dc) { var cd = clientePorRut(dc.dataset.gdocs); if (cd) { show('v-cli'); abrirCliente(cd, 'documentos'); } return; }
+    var ml = e.target.closest('[data-malla]'); if (ml) { var cm = clientePorRut(ml.dataset.malla); if (cm) { show('v-cli'); abrirCliente(cm, 'malla'); } }
+  });
   $('wCli').addEventListener('click', function (e) { var b = e.target.closest('button[data-w]'); if (!b) return; wSel = +b.dataset.w; var c = wClientes()[wSel]; store(ACT_KEY, { rut: c.rut, n: c.n, pj: !!c.pj }); renderActivo(); renderW360(); });
 
   /* ---------- Navegación entre módulos ---------- */
