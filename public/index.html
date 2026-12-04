@@ -6,7 +6,7 @@
 <title>Finance</title>
 <meta name="description" content="Finance by TO BE · Onboarding, riesgo y cumplimiento">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#FFFFFF">
+<meta name="theme-color" content="#0E2240">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Finance">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -15,7 +15,7 @@
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:ital,wght@0,400;0,500;0,600;0,700;0,800;1,700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:ital,wght@0,400;0,500;0,600;0,700;0,800;1,700&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&display=swap">
 <style>
 /* Layout: a fixed step rail on the left (top bar on phones) and one focused form card per step.
    Paleta clara: fondo blanco, texto casi negro, rojo #BA3B42 como acento, negro para lo activo y píldoras rosadas.
@@ -413,6 +413,96 @@ table.t tr:last-child td { border-bottom: 0; }
 #djExtra .fld { width: 100%; background: var(--field); border: 1.5px solid var(--line); border-radius: 10px; padding: 8px 10px; color: var(--fg); font: inherit; font-size: 14px; }
 #djExtra .num { text-align: right; max-width: 80px; }
 #djTbl input[type=checkbox], #djBox .lbl input { width: 18px; height: 18px; accent-color: var(--blue); vertical-align: middle; margin-right: 6px; }
+
+/* ===== Look financiero =====
+   Azul marino como color principal, dorado para acentos, títulos y cifras en serif, fondo gris azulado con tarjetas blancas.
+   Toda la paleta vive en estas variables: cambiar aquí cambia la app completa. */
+:root {
+  --bg: #F3F5F8; --bg-2: #F8FAFC; --card: #FFFFFF; --field: #FFFFFF;
+  --line: #DCE2EA; --line-2: #EAEEF3;
+  --blue: #14325C; --cyan: #14325C; --ink: #0E2240;
+  --soft: #EAF0F7; --soft-line: #C9D5E5;
+  --fg: #172033; --muted: #4A5567; --faint: #687385;
+  --gold: #9A7B45;
+  --serif: 'Source Serif 4', Georgia, 'Times New Roman', serif;
+}
+body { background: var(--bg); color: var(--fg); }
+::selection { background: #CFDDF0; }
+
+/* Franja de demostración y encabezado blanco de ancho completo */
+.demo-bar { background: var(--ink); color: #D5DEEA; border-bottom: 0; font-weight: 500; font-size: 12px; letter-spacing: .01em; }
+.app-top, .modnav { background: #FFFFFF; box-shadow: 0 0 0 100vmax #FFFFFF; clip-path: inset(0 -100vmax); }
+.app-top { padding-top: 18px; padding-bottom: 6px; border-bottom: 0; }
+.modnav { margin-top: 0; padding-top: 10px; padding-bottom: 12px; box-shadow: 0 0 0 100vmax #FFFFFF, 0 1px 0 100vmax var(--line); clip-path: inset(0 -100vmax -1px); position: relative; z-index: 5; }
+.brand .firm { font-family: var(--serif); font-weight: 600; font-size: 23px; letter-spacing: -.01em; color: var(--ink); }
+.brand .firm small { font-family: var(--body); letter-spacing: 0; }
+.modnav ul { background: transparent; border: 0; padding: 0; gap: 2px; }
+.modnav button { border-radius: 8px; color: var(--muted); }
+.modnav button:hover { background: var(--bg); color: var(--ink); }
+.modnav button[aria-current="page"] { background: var(--ink); color: #FFFFFF; }
+.modnav .menu { border-color: var(--line); border-radius: 10px; box-shadow: 0 18px 40px rgba(14,34,64,.14); }
+.cli-activo { margin-top: 18px; }
+.cli-activo > div { background: #FFFFFF; border-color: var(--line); border-left-color: var(--gold); }
+
+/* Títulos */
+.mod-head h2, .card h2 { font-family: var(--serif); font-weight: 600; letter-spacing: -.015em; color: var(--ink); }
+.mod-head .eyebrow, .card .eyebrow { color: var(--gold); letter-spacing: .18em; }
+.ficha h4 { color: var(--gold); letter-spacing: .14em; }
+.box h3, .cli-card h3, #cliMant h3 { color: var(--ink); letter-spacing: -.005em; }
+
+/* Tarjetas */
+.box, .kpi, .card { border-color: var(--line); box-shadow: 0 1px 2px rgba(14,34,64,.04), 0 4px 12px rgba(14,34,64,.04); }
+.box { border-radius: 14px; }
+.card { border-radius: 16px; }
+.rail { background: #FFFFFF; border-color: var(--line); border-radius: 14px; }
+.kpi { border-radius: 12px; padding: 16px 18px; }
+.kpi .k { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: var(--faint); }
+.kpi .v { font-family: var(--serif); font-weight: 600; letter-spacing: -.01em; color: var(--ink); }
+.kpi.alert-k { border-color: var(--line); box-shadow: inset 3px 0 0 var(--err), 0 1px 2px rgba(14,34,64,.04); }
+.kpi.warn-k { border-color: var(--line); box-shadow: inset 3px 0 0 #C98A1B, 0 1px 2px rgba(14,34,64,.04); }
+
+/* Botones */
+.btn { border-radius: 10px; padding: 11px 20px; font-size: 14px; font-weight: 600; letter-spacing: .005em; }
+.btn-p { background: var(--ink); color: #FFFFFF; }
+.btn-p:hover { background: #1D3D6B; transform: none; }
+.btn-g { background: #FFFFFF; border: 1px solid #C9D2DE; color: var(--ink); }
+.btn-g:hover { border-color: var(--ink); background: var(--bg-2); }
+.btn:disabled { opacity: .6; cursor: default; }
+.mini { color: var(--blue); }
+.mini:hover { background: var(--soft); }
+
+/* Formularios */
+.f input[type=text], .f input[type=email], .f input[type=tel], .f input[type=date], .f input[type=number], .f select, .f textarea { border: 1px solid #C9D2DE; border-radius: 8px; }
+.f input:focus, .f select:focus, .f textarea:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(20,50,92,.12); outline: none; }
+.opt { border-width: 1px; border-color: #C9D2DE; border-radius: 10px; }
+.opt:has(input:checked) { border-color: var(--blue); background: var(--soft); }
+:focus-visible { outline-color: var(--blue); }
+
+/* Tablas */
+table.t th { background: var(--bg-2); color: var(--faint); font-size: 11px; letter-spacing: .08em; border-bottom: 1px solid var(--line); }
+table.t td { border-bottom-color: var(--line-2); font-variant-numeric: tabular-nums; }
+table.t tr:hover td { background: #F8FAFD; }
+table.t td.acts { display: table-cell; white-space: nowrap; }
+table.t td.acts .mini { margin-right: 2px; }
+#cliTbl td:nth-child(2), #relTbl small { white-space: nowrap; }
+
+/* Píldoras y pestañas */
+.pill { padding: 3px 9px; }
+.p-info { color: var(--blue); background: var(--soft); }
+.filters button { border-radius: 8px; border-color: #C9D2DE; }
+.filters button.on { background: var(--ink); border-color: var(--ink); }
+.ficha-tabs { gap: 2px; border-bottom: 1px solid var(--line); }
+.ficha-tabs button { border: 0; border-radius: 0; background: transparent; padding: 10px 14px; margin-bottom: -1px; border-bottom: 2px solid transparent; color: var(--muted); font-size: 14px; font-weight: 600; }
+.ficha-tabs button:hover { color: var(--ink); }
+.ficha-tabs button.on { background: transparent; color: var(--ink); border-bottom-color: var(--ink); }
+
+/* Detalles */
+.steps li.done .n { background: var(--ink); border-color: var(--ink); }
+.mn.raiz { background: var(--ink); border-color: var(--ink); }
+.rel-head > div { flex: 1 1 480px; }
+.ej-box { background: linear-gradient(0deg, var(--bg-2), var(--bg-2)); border-style: dashed; }
+.pie { border-top-color: var(--line); }
+@media (max-width: 600px) { .ficha-tabs { overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; } .ficha-tabs button { white-space: nowrap; } }
 </style>
 </head>
 <body>
