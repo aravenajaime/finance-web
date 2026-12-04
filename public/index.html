@@ -393,6 +393,33 @@ table.t tr:last-child td { border-bottom: 0; }
 .hdr-buscar input::-webkit-search-cancel-button { cursor: pointer; }
 .hdr-buscar .btn { padding: 8px 18px; font-size: 13px; }
 @media (max-width: 760px) { .app-top { flex-wrap: wrap; } .hdr-buscar { flex: 1 1 100%; order: 3; } }
+/* CRM */
+.crm select.fld { background: var(--field); border: 1px solid #CFC9C1; border-radius: 8px; padding: 6px 8px; font: inherit; font-size: 13px; color: var(--fg); max-width: 190px; }
+.crm .crm-ver { padding: 0; text-align: left; white-space: normal; font-weight: 600; }
+.ej-card { cursor: pointer; transition: border-color .15s; }
+.ej-card:hover, .ej-card.on { border-color: var(--ink); }
+.ej-card.on { box-shadow: inset 0 -3px 0 var(--blue), 0 1px 2px rgba(29,29,27,.04); }
+.ej-card .ej-n { font-size: clamp(17px, 1.8vw, 20px); }
+.kanban { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(172px, 1fr); gap: 12px; overflow-x: auto; padding-bottom: 6px; align-items: start; }
+.kcol { background: var(--bg-2); border: 1px solid var(--line); border-radius: 12px; padding: 10px; min-height: 120px; }
+.kcol.k-gan { background: #F1F8F3; } .kcol.k-per { background: #FBF3F3; }
+.khead { display: grid; gap: 2px; padding: 2px 4px 6px; border-bottom: 1px solid var(--line); }
+.khead span { font-size: 13px; color: var(--muted); } .khead small { font-size: 11px; color: var(--faint); }
+.kcard { background: #FFFFFF; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-top: 8px; display: grid; gap: 3px; font-size: 13px; box-shadow: 0 1px 2px rgba(29,29,27,.04); }
+.kc-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; } .kc-id { font-size: 11px; color: var(--faint); letter-spacing: .04em; }
+.kc-prod { color: var(--muted); } .kc-monto { font-weight: 700; font-size: 15px; color: var(--ink); font-variant-numeric: tabular-nums; }
+.kc-acts { display: flex; flex-wrap: wrap; gap: 2px; margin-top: 4px; }
+.tl { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 0; max-height: 640px; overflow: auto; }
+.tl li { display: grid; grid-template-columns: 86px minmax(0, 1fr); gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line-2); }
+.tl li:last-child { border-bottom: 0; }
+.tl .tl-f { font-size: 12px; color: var(--faint); font-variant-numeric: tabular-nums; padding-top: 3px; }
+.tl p { margin: 4px 0 0; font-size: 14px; }
+.hc-col { display: grid; gap: 22px; align-content: start; }
+.spark { display: grid; grid-template-columns: repeat(12, 1fr); gap: 6px; height: 140px; align-items: end; margin-top: 12px; }
+.spark span { display: grid; grid-template-rows: 1fr auto; height: 100%; align-items: end; text-align: center; }
+.spark i { display: block; background: #3D3A36; border-radius: 4px 4px 0 0; }
+.spark span:last-child i { background: var(--blue); }
+.spark small { font-size: 10px; color: var(--faint); margin-top: 4px; text-transform: uppercase; }
 /* Wealth 360 · posición del grupo */
 #wGrupoWrap:empty { display: none; }
 #wGrupo tr.g-sel td { background: var(--soft); }
@@ -859,6 +886,84 @@ table.t td.acts .mini { margin-right: 2px; }
   </div>
   <div class="box"><h3>Cartera frente al perfil de inversionista</h3><p class="bsub" id="wPerfSub"></p><div class="tw"><table class="t" id="wPerf"></table></div></div>
   <div class="box"><h3>Posiciones</h3><p class="bsub">Cada posición indica su origen y la fecha del dato.</p><div class="tw"><table class="t" id="wPos"></table></div></div>
+</section>
+
+<section class="view mod crm" id="v-crm-intel" data-title="Inteligencia comercial">
+  <div class="mod-head"><div><p class="eyebrow">CRM</p><h2>Inteligencia comercial</h2><p class="sub">Dónde está el negocio: patrimonio en Vantrust y fuera de Vantrust, share of wallet, tubo ponderado y la próxima mejor acción para cada cliente, calculada con su posición, su perfil y su riesgo.</p></div></div>
+  <div class="kpis" id="ciKpis"></div>
+  <div class="two">
+    <div class="box"><h3>Patrimonio en Vantrust por segmento</h3><p class="bsub">Millones de pesos (MM$).</p><div class="bars" id="ciSeg"></div></div>
+    <div class="box"><h3>Patrimonio en la competencia</h3><p class="bsub">Lo que los clientes tienen en otras instituciones (MM$), según Open Finance y cartolas.</p><div class="bars" id="ciComp"></div></div>
+  </div>
+  <div class="box"><h3>Próxima mejor acción</h3><p class="bsub">Sugerencias ordenadas por potencial. Los clientes con mora en el sistema financiero aparecen al final y marcados. «Crear oportunidad» la deja en el tubo de negocios del ejecutivo asignado.</p><div class="tw"><table class="t" id="ciSug"></table></div></div>
+  <div class="box"><h3>Clientes a contactar</h3><p class="bsub">Con patrimonio y sin interacción registrada en los últimos 60 días.</p><div class="tw"><table class="t" id="ciSin"></table></div></div>
+</section>
+
+<section class="view mod crm" id="v-crm-cart" data-title="Asignación de cartera">
+  <div class="mod-head"><div><p class="eyebrow">CRM</p><h2>Asignación de cartera</h2><p class="sub">Cada cliente tiene un ejecutivo. Por defecto se asigna según el segmento (Banca Privada desde $150 MM, Patrimonial desde $40 MM, Personas y Empresas); se puede reasignar uno a uno y queda en el historial del cliente.</p></div><button type="button" class="btn btn-g" id="acReset">Reasignar todo por segmento</button></div>
+  <div class="kpis" id="acEjec"></div>
+  <div class="box"><div class="filters" id="acFil"></div><div class="tw" style="margin-top:14px"><table class="t" id="acTbl"></table></div></div>
+</section>
+
+<section class="view mod crm" id="v-crm-tubo" data-title="Tubo de negocios">
+  <div class="mod-head"><div><p class="eyebrow">CRM</p><h2>Tubo de negocios</h2><p class="sub">Oportunidades por etapa, desde el prospecto hasta el cierre. Cada etapa tiene su probabilidad para el tubo ponderado. Las oportunidades llegan del ejecutivo, de la inteligencia comercial o de las campañas.</p></div></div>
+  <div class="kpis" id="tbKpis"></div>
+  <div class="filters" id="tbFil"></div>
+  <div class="kanban" id="tbKanban"></div>
+  <form class="box" id="tbForm" novalidate><h3>Nueva oportunidad</h3>
+    <div class="grid" style="margin-top:12px">
+      <div class="f"><label for="tbCli">Cliente</label><select id="tbCli"></select></div>
+      <div class="f"><label for="tbProd">Producto</label><select id="tbProd"></select></div>
+      <div class="f"><label for="tbMonto">Monto (CLP)</label><input type="text" id="tbMonto" inputmode="numeric" placeholder="25.000.000"></div>
+      <div class="f"><label for="tbCierre">Cierre estimado</label><input type="date" id="tbCierre"></div>
+    </div>
+    <div class="acts" style="margin-top:14px"><button type="submit" class="btn btn-p">Agregar al tubo</button></div>
+  </form>
+</section>
+
+<section class="view mod crm" id="v-crm-prod" data-title="Comportamiento de productos">
+  <div class="mod-head"><div><p class="eyebrow">CRM</p><h2>Análisis de comportamiento de productos</h2><p class="sub">Qué productos tienen los clientes, cuánto está en Vantrust y cuánto en otras instituciones, cómo se mueven los saldos y cuál es el siguiente producto para cada cliente.</p></div></div>
+  <div class="kpis" id="cpKpis"></div>
+  <div class="box"><h3>Productos: Vantrust frente a otras instituciones</h3><p class="bsub">Penetración: porcentaje de clientes con posiciones que tienen el producto en Vantrust.</p><div class="tw"><table class="t" id="cpTbl"></table></div></div>
+  <div class="two">
+    <div class="box"><h3>Aportes y rescates</h3><p class="bsub">Últimos 6 meses en Vantrust, por producto (estimación de la demo).</p><div class="tw"><table class="t" id="cpFlu"></table></div></div>
+    <div class="box"><h3>Venta cruzada</h3><p class="bsub">Clientes con custodia en Vantrust, de menos a más productos.</p><div class="tw"><table class="t" id="cpCross"></table></div></div>
+  </div>
+</section>
+
+<section class="view mod crm" id="v-crm-hist" data-title="Historial de clientes">
+  <div class="mod-head"><div><p class="eyebrow">CRM</p><h2>Inteligencia de historial de clientes</h2><p class="sub">Todo lo que pasó con el cliente en una línea de tiempo: contactos del ejecutivo, mantenciones, malla, declaraciones, documentos, oportunidades y alertas, con señales de fuga y propensión.</p></div></div>
+  <div class="box hc-sel"><div class="f" style="max-width:520px"><label for="hcCli">Cliente</label><select id="hcCli"></select></div><p id="hcTit" style="margin:10px 0 0"></p></div>
+  <div class="kpis" id="hcKpis"></div>
+  <div class="two">
+    <div class="box"><h3>Línea de tiempo</h3><ul class="tl" id="hcTl"></ul></div>
+    <div class="hc-col">
+      <div class="box"><h3>Patrimonio en Vantrust · 12 meses</h3><div id="hcSerie"></div></div>
+      <form class="box" id="hcForm" novalidate><h3>Registrar interacción</h3>
+        <div class="f" style="margin-top:10px"><label for="hcTipo">Tipo</label><select id="hcTipo"></select></div>
+        <div class="f" style="margin-top:10px"><label for="hcNota">Detalle</label><textarea id="hcNota" rows="3" placeholder="Qué se conversó y próximos pasos"></textarea></div>
+        <div class="acts" style="margin-top:12px"><button type="submit" class="btn btn-p">Guardar</button></div>
+      </form>
+    </div>
+  </div>
+</section>
+
+<section class="view mod crm" id="v-crm-camp" data-title="Campañas">
+  <div class="mod-head"><div><p class="eyebrow">CRM</p><h2>Campañas</h2><p class="sub">Campañas comerciales con público definido por segmento, perfil y señales de la cartera. La audiencia se recalcula con los datos de hoy y cada campaña puede generar oportunidades en el tubo.</p></div></div>
+  <div class="kpis" id="caKpis"></div>
+  <div class="box"><h3>Campañas</h3><div class="tw" style="margin-top:10px"><table class="t" id="caTbl"></table></div></div>
+  <form class="box" id="caForm" novalidate><h3>Nueva campaña</h3>
+    <div class="grid" style="margin-top:12px">
+      <div class="f full"><label for="caNom">Nombre</label><input type="text" id="caNom" placeholder="Ej.: APV de fin de año"></div>
+      <div class="f"><label for="caProd">Producto</label><select id="caProd"></select></div>
+      <div class="f"><label for="caCanal">Canal</label><select id="caCanal"></select></div>
+      <div class="f"><label for="caSeg">Segmento</label><select id="caSeg"></select></div>
+      <div class="f"><label for="caPerfil">Perfil de inversionista</label><select id="caPerfil"></select></div>
+      <div class="f full"><label for="caCond">Señal de la cartera</label><select id="caCond"></select></div>
+    </div>
+    <p class="bsub" id="caPrevia" style="margin:12px 0 0"></p>
+    <div class="acts" style="margin-top:12px"><button type="submit" class="btn btn-p">Crear campaña</button></div>
+  </form>
 </section>
 
 <footer class="pie">
@@ -3157,14 +3262,402 @@ table.t td.acts .mini { margin-right: 2px; }
   });
   $('wCli').addEventListener('click', function (e) { var b = e.target.closest('button[data-w]'); if (!b) return; wSel = +b.dataset.w; var c = wClientes()[wSel]; store(ACT_KEY, { rut: c.rut, n: c.n, pj: !!c.pj }); renderActivo(); renderW360(); });
 
+
+  /* =====================================================================
+     CRM · Inteligencia comercial, asignación de cartera, tubo de negocios, comportamiento de productos,
+     historial de clientes y campañas. Usa los datos de la plataforma (clientes, posiciones de Wealth 360,
+     perfil, malla, informe CMF, alertas AML). Lo propio del CRM (ejecutivos, asignaciones, oportunidades,
+     interacciones y campañas) se guarda en este navegador. Datos de ejemplo.
+     ===================================================================== */
+  var EJEC = [
+    { id: 'cr', n: 'Camila Rojas', seg: 'Banca Privada' },
+    { id: 'dh', n: 'Diego Herrera', seg: 'Empresas' },
+    { id: 'fm', n: 'Francisca Molina', seg: 'Patrimonial' },
+    { id: 'au', n: 'Andrés Ugarte', seg: 'Personas' }
+  ];
+  var SEGMENTOS = ['Banca Privada', 'Patrimonial', 'Personas', 'Empresas'];
+  var ETAPAS = [['Prospecto', 10], ['Calificada', 25], ['Propuesta', 50], ['Negociación', 75], ['Ganada', 100], ['Perdida', 0]];
+  var PRODUCTOS = ['Traspaso de inversiones', 'Fondo mutuo money market (AGF)', 'Fondo mutuo renta fija (AGF)', 'Fondo mutuo accionario (AGF)', 'APV (AGF)',
+    'Fondo de inversión rentas inmobiliarias (Alternativos)', 'Private equity (Alternativos)', 'Acciones y ETF (Corredora)', 'Bonos y depósitos en custodia (Corredora)',
+    'Forward y spot de moneda (Corredora)', 'Factoring', 'Rebalanceo de cartera'];
+  var CANALES = ['Llamada', 'Reunión', 'Correo', 'WhatsApp', 'Visita'];
+  var K_ASIG = 'tobe-crm-asig', K_OPP = 'tobe-crm-opps', K_INT = 'tobe-crm-int', K_CAMP = 'tobe-crm-camp';
+  var ejDe = function (id) { return EJEC.filter(function (e) { return e.id === id; })[0] || EJEC[0]; };
+  var hace = function (d) { var f = new Date(); f.setDate(f.getDate() - d); return f.toISOString(); };
+  var diasDesde = function (iso) { return Math.floor((Date.now() - new Date(iso).getTime()) / 864e5); };
+  var fCorta = function (iso) { return new Date(iso).toLocaleDateString('es-CL'); };
+  var mmMM = function (v) { return mmTxt(v) + ' MM'; };
+
+  // Ficha comercial de cada cliente: patrimonio en Vantrust y fuera, segmento, ejecutivo y último contacto.
+  function segmentoDe(pj, total) { return pj ? 'Empresas' : total >= 150e6 ? 'Banca Privada' : total >= 40e6 ? 'Patrimonial' : 'Personas'; }
+  function crmClientes() {
+    var asig = store(K_ASIG) || {}, ints = interacciones();
+    return clients().map(function (c) {
+      var k = rutKey(c.rut), p = posicionDe(c.rut), pj = esPJ(c);
+      var vant = p.pos.filter(function (x) { return x.org === 'Custodia Vantrust'; }).reduce(function (t, x) { return t + x.clp; }, 0);
+      var seg = segmentoDe(pj, p.activos), ej = asig[k] || EJEC.filter(function (e) { return e.seg === seg; })[0].id;
+      var mis = ints.filter(function (i) { return i.k === k; }).sort(function (a, b) { return a.f < b.f ? 1 : -1; });
+      return { c: c, k: k, n: c.n, rut: c.rut, pj: pj, p: p, vant: vant, ext: p.activos - vant, total: p.activos, seg: seg, ej: ej, asignado: !!asig[k],
+        sow: p.activos ? vant / p.activos : 0, ult: mis[0] ? mis[0].f : null, r: score(c), perfil: c.perfil || '' };
+    });
+  }
+  var crmLink = function (x) { return '<button type="button" class="mini neutro crm-ver" data-crm-ver="' + esc(x.rut) + '">' + esc(x.n) + '</button>'; };
+
+  // Interacciones (sembradas una vez) y oportunidades.
+  function interacciones() {
+    var l = store(K_INT);
+    if (!l) {
+      l = [
+        ['111111111', 12, 'Llamada', 'Revisión trimestral de cartera; interesado en diversificar en dólares.', 'cr'], ['111111111', 46, 'Reunión', 'Presentación de fondos de rentas inmobiliarias.', 'cr'],
+        ['222222222', 96, 'Correo', 'Envío de propuesta de rebalanceo; sin respuesta.', 'fm'], ['222222222', 160, 'Reunión', 'Actualización de perfil de inversionista.', 'fm'],
+        ['333333333', 21, 'Llamada', 'Cliente informa atraso en créditos de consumo; se posterga oferta.', 'au'],
+        ['444444444', 131, 'Reunión', 'Apertura de APV con aporte mensual.', 'au'],
+        ['765432103', 8, 'Reunión', 'Gerencia de finanzas: excedentes de caja por $80 MM para el trimestre.', 'dh'], ['765432103', 33, 'Correo', 'Envío de condiciones de money market y depósitos.', 'dh'],
+        ['154328769', 64, 'Llamada', 'Contacto como socia de Comercial Los Aromos; tiene inversiones en Corredora Andes.', 'cr']
+      ].map(function (x, i) { return { id: 'I' + (i + 1), k: x[0], f: hace(x[1]), t: x[2], nota: x[3], ej: x[4] }; });
+      store(K_INT, l);
+    }
+    return l;
+  }
+  function oportunidades() {
+    var l = store(K_OPP);
+    if (!l) {
+      l = [
+        ['765432103', 'Comercial Los Aromos SpA', 'Fondo mutuo money market (AGF)', 80e6, 'Negociación', 20, 'dh'],
+        ['111111111', 'Cliente 10482', 'Traspaso de inversiones', 42e6, 'Calificada', 35, 'cr'],
+        ['222222222', 'Cliente 30551', 'Rebalanceo de cartera', 15e6, 'Propuesta', 25, 'fm'],
+        ['154328769', 'Valentina Soto Pérez', 'Acciones y ETF (Corredora)', 52e6, 'Prospecto', 60, 'cr'],
+        ['444444444', 'Cliente 20917', 'APV (AGF)', 5e6, 'Ganada', -20, 'au'],
+        ['333333333', 'Cliente 11205', 'Bonos y depósitos en custodia (Corredora)', 2.5e6, 'Perdida', -10, 'au']
+      ].map(function (x, i) { var f = new Date(); f.setDate(f.getDate() + x[5]); return { id: 'OP-' + (101 + i), k: x[0], n: x[1], prod: x[2], monto: x[3], etapa: x[4], cierre: f.toISOString().slice(0, 10), ej: x[6], origen: 'Ejecutivo', creada: hace(30 - i * 3) }; });
+      store(K_OPP, l);
+    }
+    return l;
+  }
+  var probDe = function (et) { return (ETAPAS.filter(function (e) { return e[0] === et; })[0] || ['', 0])[1]; };
+  var abierta = function (o) { return o.etapa !== 'Ganada' && o.etapa !== 'Perdida'; };
+  function crearOpp(x, prod, monto, origen) {
+    var l = oportunidades(), n = l.reduce(function (m, o) { return Math.max(m, +o.id.replace(/\D/g, '')); }, 100) + 1, f = new Date(); f.setDate(f.getDate() + 45);
+    l.unshift({ id: 'OP-' + n, k: x.k, n: x.n, prod: prod, monto: Math.round(monto || 0), etapa: 'Prospecto', cierre: f.toISOString().slice(0, 10), ej: x.ej, origen: origen || 'Ejecutivo', creada: new Date().toISOString() });
+    store(K_OPP, l); return 'OP-' + n;
+  }
+
+  // Próxima mejor acción: sugerencias a partir de la posición, el perfil y el riesgo de cada cliente.
+  function sugerencias(lista) {
+    var s = [], opps = oportunidades();
+    (lista || crmClientes()).forEach(function (x) {
+      var mora = x.p.mora > 0, add = function (tipo, prod, monto, txt) { s.push({ x: x, tipo: tipo, prod: prod, monto: monto, txt: txt, mora: mora, enTubo: opps.some(function (o) { return o.k === x.k && o.prod === prod && abierta(o); }) }); };
+      var ext = x.p.pos.filter(function (p) { return p.org !== 'Custodia Vantrust'; });
+      if (x.ext >= 10e6) {
+        var porInst = {}; ext.forEach(function (p) { porInst[p.inst] = (porInst[p.inst] || 0) + p.clp; });
+        var top = Object.keys(porInst).sort(function (a, b) { return porInst[b] - porInst[a]; }).slice(0, 2);
+        add('Patrimonio externo', 'Traspaso de inversiones', x.ext, 'Tiene ' + mmMM(x.ext) + ' fuera de Vantrust (' + top.join(', ') + '); share of wallet ' + nf(x.sow * 100) + '%.');
+      }
+      var liq = ext.filter(function (p) { return /cuenta (corriente|vista)/i.test(p.ins) && p.mon !== 'USD'; }).reduce(function (t, p) { return t + p.clp; }, 0);
+      if (liq >= 5e6) add('Liquidez', 'Fondo mutuo money market (AGF)', liq, mmMM(liq) + ' en cuentas corrientes o vista de otros bancos, sin rentabilidad.');
+      var usd = ext.filter(function (p) { return p.mon === 'USD'; }).reduce(function (t, p) { return t + p.clp; }, 0);
+      if (usd >= 8e6) add('Dólares', 'Acciones y ETF (Corredora)', usd, mmMM(usd) + ' en dólares en otras instituciones: ETF globales en la corredora.');
+      var dap = ext.filter(function (p) { return /dep[oó]sito a plazo/i.test(p.ins); }).reduce(function (t, p) { return t + p.clp; }, 0);
+      if (dap >= 5e6) add('Vencimientos', 'Bonos y depósitos en custodia (Corredora)', dap, 'Depósitos a plazo por ' + mmMM(dap) + ' en otros bancos: ofrecer tasa al vencimiento.');
+      var obj = OBJ[x.perfil];
+      if (obj && x.total) {
+        var cls = { RFC: 0, RFL: 0, RV: 0 }; x.p.pos.forEach(function (p) { cls[CLASE_OF(p.ins)] += p.clp; });
+        var peor = Object.keys(cls).map(function (k) { return [k, cls[k] / x.total * 100 - obj[k]]; }).sort(function (a, b) { return Math.abs(b[1]) - Math.abs(a[1]); })[0];
+        if (Math.abs(peor[1]) > 10) add('Perfil', 'Rebalanceo de cartera', Math.abs(peor[1]) / 100 * x.total, CLASES[peor[0]] + ' ' + (peor[1] > 0 ? 'sobre' : 'bajo') + ' el perfil ' + x.perfil.toLowerCase() + ' en ' + nf(Math.abs(peor[1]), 1) + ' puntos.');
+      }
+      if (faltantes(x.c).length) add('Onboarding', 'Completar ficha', 0, 'Relacionado de la malla de ' + (x.c.desde ? x.c.desde.n : 'otro cliente') + ' con datos básicos pendientes.');
+    });
+    return s.sort(function (a, b) { return (a.mora - b.mora) || b.monto - a.monto; });
+  }
+
+  // ---------- Inteligencia comercial ----------
+  function renderCrmIntel() {
+    var L = crmClientes(), opps = oportunidades(), S = sugerencias(L);
+    var vant = L.reduce(function (t, x) { return t + x.vant; }, 0), ext = L.reduce(function (t, x) { return t + Math.max(0, x.ext); }, 0);
+    var ab = opps.filter(abierta), pond = ab.reduce(function (t, o) { return t + o.monto * probDe(o.etapa) / 100; }, 0);
+    var gan = opps.filter(function (o) { return o.etapa === 'Ganada'; }).length, per = opps.filter(function (o) { return o.etapa === 'Perdida'; }).length;
+    kpis('ciKpis', [
+      { k: 'Patrimonio en Vantrust', v: mmMM(vant), s: 'Corredora y AGF · ' + L.length + ' clientes' },
+      { k: 'Patrimonio fuera de Vantrust', v: mmMM(ext), s: 'Oportunidad de traspaso', c: 'warn-k' },
+      { k: 'Share of wallet', v: nf(vant / ((vant + ext) || 1) * 100) + '%', s: 'Vantrust sobre el patrimonio conocido' },
+      { k: 'Tubo ponderado', v: mmMM(pond), s: ab.length + ' oportunidades abiertas · conversión ' + (gan + per ? nf(gan / (gan + per) * 100) + '%' : '—') }
+    ]);
+    var porSeg = SEGMENTOS.map(function (sg) { return [sg, mm(L.filter(function (x) { return x.seg === sg; }).reduce(function (t, x) { return t + x.vant; }, 0)), 1]; });
+    bars('ciSeg', porSeg, Math.max.apply(null, porSeg.map(function (r) { return r[1]; })) || 1);
+    var comp = {}; L.forEach(function (x) { x.p.pos.forEach(function (p) { if (p.org !== 'Custodia Vantrust') comp[p.inst] = (comp[p.inst] || 0) + p.clp; }); });
+    var cr = Object.keys(comp).map(function (k) { return [k, mm(comp[k]), 1]; }).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 7);
+    if (cr.length) bars('ciComp', cr, cr[0][1] || 1); else $('ciComp').innerHTML = '<p class="empty">Sin patrimonio externo conocido.</p>';
+    $('ciSug').innerHTML = '<tr><th>Cliente</th><th>Señal</th><th>Próxima mejor acción</th><th class="n">Potencial</th><th>Ejecutivo</th><th></th></tr>' + (S.length ? S.slice(0, 14).map(function (s, i) {
+      return '<tr><td>' + crmLink(s.x) + '<br><small class="bsub">' + s.x.seg + '</small></td><td><span class="pill ' + (s.mora ? 'p-err' : s.tipo === 'Onboarding' ? 'p-mute' : 'p-info') + '">' + s.tipo + '</span></td><td><b>' + esc(s.prod) + '</b><br><small class="bsub">' + esc(s.txt) + (s.mora ? ' Atención: tiene mora en el sistema financiero.' : '') + '</small></td><td class="n">' + (s.monto ? mmMM(s.monto) : '—') + '</td><td>' + esc(ejDe(s.x.ej).n) + '</td><td class="acts">' +
+        (s.tipo === 'Onboarding' ? '<button type="button" class="mini" data-crm-ver="' + esc(s.x.rut) + '">Completar</button>' : s.enTubo ? '<span class="pill p-ok">En el tubo</span>' : '<button type="button" class="mini" data-sug="' + i + '">Crear oportunidad</button>') + '</td></tr>';
+    }).join('') : '<tr><td colspan="6" class="empty">Sin sugerencias: cargue documentos o autorice Open Finance para conocer el patrimonio externo.</td></tr>');
+    ciSugCache = S;
+    var sin = L.filter(function (x) { return x.total > 0 && (!x.ult || diasDesde(x.ult) > 60); }).sort(function (a, b) { return b.total - a.total; });
+    $('ciSin').innerHTML = '<tr><th>Cliente</th><th>Segmento</th><th class="n">Patrimonio</th><th>Último contacto</th><th>Ejecutivo</th></tr>' + (sin.length ? sin.map(function (x) {
+      return '<tr><td>' + crmLink(x) + '</td><td>' + x.seg + '</td><td class="n">' + mmMM(x.total) + '</td><td>' + (x.ult ? '<span class="pill p-warn">hace ' + diasDesde(x.ult) + ' días</span>' : '<span class="pill p-err">Sin contacto</span>') + '</td><td>' + esc(ejDe(x.ej).n) + '</td></tr>';
+    }).join('') : '<tr><td colspan="5" class="empty">Todos los clientes con patrimonio tuvieron contacto en los últimos 60 días.</td></tr>');
+  }
+  var ciSugCache = [];
+  $('v-crm-intel').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-sug]'); if (!b) return;
+    var s = ciSugCache[+b.dataset.sug]; if (!s) return;
+    var id = crearOpp(s.x, s.prod, s.monto, 'Inteligencia comercial'); toast(id + ' creada en el tubo: ' + s.x.n + ' · ' + s.prod); renderCrmIntel();
+  });
+
+  // ---------- Asignación de cartera ----------
+  var acFiltro = 'Todos';
+  function renderCrmCart() {
+    var L = crmClientes(), opps = oportunidades().filter(abierta);
+    $('acEjec').innerHTML = EJEC.map(function (e) {
+      var mis = L.filter(function (x) { return x.ej === e.id; }), aum = mis.reduce(function (t, x) { return t + x.vant; }, 0), pot = mis.reduce(function (t, x) { return t + Math.max(0, x.ext); }, 0);
+      var tubo = opps.filter(function (o) { return o.ej === e.id; }).reduce(function (t, o) { return t + o.monto; }, 0);
+      return '<div class="kpi ej-card' + (acFiltro === e.id ? ' on' : '') + '" data-acf="' + e.id + '" role="button" tabindex="0"><span class="k">' + e.seg + '</span><span class="v ej-n">' + esc(e.n) + '</span><span class="s">' + mis.length + (mis.length === 1 ? ' cliente · ' : ' clientes · ') + mmMM(aum) + ' en Vantrust<br>Potencial ' + mmMM(pot) + ' · tubo ' + mmMM(tubo) + '</span></div>';
+    }).join('');
+    var vis = L.filter(function (x) { return acFiltro === 'Todos' || x.ej === acFiltro || x.seg === acFiltro; });
+    $('acFil').innerHTML = ['Todos'].concat(SEGMENTOS).map(function (f) { return '<button type="button" class="' + (f === acFiltro ? 'on' : '') + '" data-acf="' + f + '">' + f + '</button>'; }).join('') + (EJEC.some(function (e) { return e.id === acFiltro; }) ? '<button type="button" class="on">' + esc(ejDe(acFiltro).n) + ' ✕</button>' : '');
+    $('acTbl').innerHTML = '<tr><th>Cliente</th><th>Segmento</th><th class="n">Patrimonio</th><th class="n">En Vantrust</th><th class="n">Share</th><th>Riesgo</th><th>Último contacto</th><th>Ejecutivo</th></tr>' + vis.sort(function (a, b) { return b.total - a.total; }).map(function (x) {
+      return '<tr><td>' + crmLink(x) + '</td><td>' + x.seg + '</td><td class="n">' + (x.total ? mmMM(x.total) : '—') + '</td><td class="n">' + (x.vant ? mmMM(x.vant) : '—') + '</td><td class="n">' + (x.total ? nf(x.sow * 100) + '%' : '—') + '</td><td><span class="pill ' + RIESGO_PILL[x.r.lvl] + '">' + x.r.lvl + '</span></td><td>' + (x.ult ? 'hace ' + diasDesde(x.ult) + ' días' : '—') + '</td>' +
+        '<td><select class="fld" data-asig="' + x.k + '" aria-label="Ejecutivo de ' + esc(x.n) + '">' + EJEC.map(function (e) { return '<option value="' + e.id + '"' + (e.id === x.ej ? ' selected' : '') + '>' + esc(e.n) + '</option>'; }).join('') + '</select>' + (x.asignado ? '' : '<br><small class="bsub">por segmento</small>') + '</td></tr>';
+    }).join('');
+  }
+  $('v-crm-cart').addEventListener('click', function (e) {
+    var f = e.target.closest('[data-acf]'); if (f) { acFiltro = acFiltro === f.dataset.acf ? 'Todos' : f.dataset.acf; renderCrmCart(); return; }
+    if (e.target.textContent && /✕$/.test(e.target.textContent)) { acFiltro = 'Todos'; renderCrmCart(); return; }
+    if (e.target.id === 'acReset') { store(K_ASIG, {}); toast('Cartera reasignada por segmento'); renderCrmCart(); }
+  });
+  $('v-crm-cart').addEventListener('change', function (e) {
+    var s = e.target.closest('[data-asig]'); if (!s) return;
+    var a = store(K_ASIG) || {}; a[s.dataset.asig] = s.value; store(K_ASIG, a);
+    var l = interacciones(); l.unshift({ id: 'I' + Date.now(), k: s.dataset.asig, f: new Date().toISOString(), t: 'Asignación', nota: 'Cartera asignada a ' + ejDe(s.value).n + '.', ej: s.value, sistema: true }); store(K_INT, l);
+    toast('Cliente asignado a ' + ejDe(s.value).n); renderCrmCart();
+  });
+
+  // ---------- Tubo de negocios ----------
+  var tbFiltro = 'Todos';
+  function renderCrmTubo() {
+    var L = crmClientes(), todas = oportunidades(), opps = todas.filter(function (o) { return tbFiltro === 'Todos' || o.ej === tbFiltro; });
+    var ab = opps.filter(abierta), monto = ab.reduce(function (t, o) { return t + o.monto; }, 0), pond = ab.reduce(function (t, o) { return t + o.monto * probDe(o.etapa) / 100; }, 0);
+    var gan = opps.filter(function (o) { return o.etapa === 'Ganada'; });
+    kpis('tbKpis', [
+      { k: 'Oportunidades abiertas', v: ab.length, s: 'De ' + opps.length + ' en total' },
+      { k: 'Monto en el tubo', v: mmMM(monto), s: 'Abiertas' },
+      { k: 'Tubo ponderado', v: mmMM(pond), s: 'Monto × probabilidad de la etapa' },
+      { k: 'Ganadas', v: mmMM(gan.reduce(function (t, o) { return t + o.monto; }, 0)), s: gan.length + (gan.length === 1 ? ' oportunidad' : ' oportunidades') }
+    ]);
+    $('tbFil').innerHTML = [['Todos', 'Todos los ejecutivos']].concat(EJEC.map(function (e) { return [e.id, e.n]; })).map(function (f) { return '<button type="button" class="' + (f[0] === tbFiltro ? 'on' : '') + '" data-tbf="' + f[0] + '">' + esc(f[1]) + '</button>'; }).join('');
+    $('tbKanban').innerHTML = ETAPAS.map(function (et, ei) {
+      var col = opps.filter(function (o) { return o.etapa === et[0]; });
+      return '<div class="kcol' + (et[0] === 'Ganada' ? ' k-gan' : et[0] === 'Perdida' ? ' k-per' : '') + '"><div class="khead"><b>' + et[0] + '</b><span>' + col.length + ' · ' + mmMM(col.reduce(function (t, o) { return t + o.monto; }, 0)) + '</span><small>Probabilidad ' + et[1] + '%</small></div>' +
+        col.map(function (o) {
+          var cli = L.filter(function (x) { return x.k === o.k; })[0], venc = abierta(o) && o.cierre < new Date().toISOString().slice(0, 10);
+          return '<div class="kcard"><div class="kc-top"><span class="kc-id">' + o.id + '</span>' + (venc ? '<span class="pill p-err">Cierre vencido</span>' : '') + '</div>' +
+            '<b class="kc-cli">' + (cli ? crmLink(cli) : esc(o.n)) + '</b><span class="kc-prod">' + esc(o.prod) + '</span><span class="kc-monto">' + clp(o.monto) + '</span>' +
+            '<small class="bsub">' + esc(ejDe(o.ej).n) + ' · cierre ' + fCorta(o.cierre + 'T12:00:00') + (o.origen !== 'Ejecutivo' ? ' · ' + esc(o.origen) : '') + '</small>' +
+            '<div class="kc-acts">' + (ei > 0 && ei < 5 ? '<button type="button" class="mini neutro" data-mov="' + o.id + '" data-d="-1" title="Etapa anterior">←</button>' : '') +
+            (ei < 4 ? '<button type="button" class="mini" data-mov="' + o.id + '" data-d="1">' + (ei === 3 ? 'Ganar' : 'Avanzar →') + '</button><button type="button" class="mini dang" data-perder="' + o.id + '">Perder</button>' : '<button type="button" class="mini neutro" data-reabrir="' + o.id + '">Reabrir</button>') + '</div></div>';
+        }).join('') + '</div>';
+    }).join('');
+    var sel = $('tbCli') && $('tbCli').value;
+    $('tbCli').innerHTML = L.slice().sort(function (a, b) { return a.n.localeCompare(b.n, 'es'); }).map(function (x) { return '<option value="' + x.k + '"' + (x.k === sel ? ' selected' : '') + '>' + esc(x.n) + '</option>'; }).join('');
+    if (!$('tbProd').options.length) $('tbProd').innerHTML = PRODUCTOS.map(function (p) { return '<option>' + esc(p) + '</option>'; }).join('');
+  }
+  function moverOpp(id, fn) { var l = oportunidades(), o = l.filter(function (x) { return x.id === id; })[0]; if (!o) return; fn(o); store(K_OPP, l); renderCrmTubo(); }
+  $('v-crm-tubo').addEventListener('click', function (e) {
+    var f = e.target.closest('[data-tbf]'); if (f) { tbFiltro = f.dataset.tbf; renderCrmTubo(); return; }
+    var m = e.target.closest('[data-mov]'); if (m) { moverOpp(m.dataset.mov, function (o) { var i = ETAPAS.findIndex(function (x) { return x[0] === o.etapa; }); o.etapa = ETAPAS[Math.max(0, Math.min(4, i + +m.dataset.d))][0]; if (o.etapa === 'Ganada') toast(o.id + ' ganada: ' + o.n); }); return; }
+    var p = e.target.closest('[data-perder]'); if (p) { moverOpp(p.dataset.perder, function (o) { o.etapa = 'Perdida'; }); return; }
+    var r = e.target.closest('[data-reabrir]'); if (r) { moverOpp(r.dataset.reabrir, function (o) { o.etapa = 'Negociación'; }); return; }
+  });
+  $('tbForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var x = crmClientes().filter(function (c) { return c.k === $('tbCli').value; })[0], monto = +String($('tbMonto').value).replace(/[^\d]/g, '');
+    if (!x) { toast('Elija un cliente'); return; }
+    if (!monto) { toast('Indique el monto de la oportunidad'); $('tbMonto').focus(); return; }
+    var id = crearOpp(x, $('tbProd').value, monto, 'Ejecutivo');
+    if ($('tbCierre').value) { var l = oportunidades(); l[0].cierre = $('tbCierre').value; store(K_OPP, l); }
+    $('tbMonto').value = ''; toast(id + ' creada para ' + x.n); renderCrmTubo();
+  });
+
+  // ---------- Comportamiento de productos ----------
+  var FAMILIAS = [['Cuentas corrientes y vista', /cuenta (corriente|vista|rut)/i], ['Cuentas en dólares', /cuenta en d[oó]lares/i], ['Depósitos a plazo', /dep[oó]sito a plazo|ahorro/i], ['APV', /\bapv\b/i],
+    ['Fondos mutuos', /fondo mutuo/i], ['Fondos de inversión', /fondo de inversi/i], ['Acciones y ETF', /acci|etf/i], ['Bonos', /bono/i]];
+  var familiaDe = function (ins) { for (var i = 0; i < FAMILIAS.length; i++) if (FAMILIAS[i][1].test(ins)) return FAMILIAS[i][0]; return 'Otros'; };
+  function renderCrmProd() {
+    var L = crmClientes(), fam = {};
+    FAMILIAS.map(function (f) { return f[0]; }).concat('Otros').forEach(function (n) { fam[n] = { n: n, v: 0, e: 0, cv: {}, ce: {} }; });
+    L.forEach(function (x) { x.p.pos.forEach(function (p) { var f = fam[familiaDe(p.ins)], en = p.org === 'Custodia Vantrust'; if (en) { f.v += p.clp; f.cv[x.k] = 1; } else { f.e += p.clp; f.ce[x.k] = 1; } }); });
+    var filas = Object.keys(fam).map(function (k) { return fam[k]; }).filter(function (f) { return f.v + f.e > 0; }).sort(function (a, b) { return (b.v + b.e) - (a.v + a.e); });
+    var conPos = L.filter(function (x) { return x.p.pos.length; }).length || 1;
+    var tv = filas.reduce(function (t, f) { return t + f.v; }, 0), te = filas.reduce(function (t, f) { return t + f.e; }, 0);
+    var famPorCli = L.filter(function (x) { return x.vant > 0; }).map(function (x) { var s = {}; x.p.pos.forEach(function (p) { if (p.org === 'Custodia Vantrust') s[familiaDe(p.ins)] = 1; }); return Object.keys(s).length; });
+    kpis('cpKpis', [
+      { k: 'Productos con saldo', v: filas.length, s: 'Familias de producto en la cartera' },
+      { k: 'Participación Vantrust', v: nf(tv / ((tv + te) || 1) * 100) + '%', s: mmMM(tv) + ' de ' + mmMM(tv + te) },
+      { k: 'Productos Vantrust por cliente', v: famPorCli.length ? nf(famPorCli.reduce(function (a, b) { return a + b; }, 0) / famPorCli.length, 1) : '—', s: 'Promedio entre clientes con custodia' },
+      { k: 'Clientes con un solo producto', v: famPorCli.filter(function (n) { return n === 1; }).length, s: 'Candidatos a venta cruzada', c: 'warn-k' }
+    ]);
+    $('cpTbl').innerHTML = '<tr><th>Producto</th><th class="n">En Vantrust</th><th class="n">En otras instituciones</th><th class="n">Participación Vantrust</th><th class="n">Clientes Vantrust</th><th class="n">Penetración</th><th class="n">Clientes fuera</th></tr>' + filas.map(function (f) {
+      var p = f.v / ((f.v + f.e) || 1) * 100, nv = Object.keys(f.cv).length;
+      return '<tr><td><b>' + f.n + '</b></td><td class="n">' + mmMM(f.v) + '</td><td class="n">' + mmMM(f.e) + '</td><td class="n"><div class="lim"><div class="meter"><i style="width:' + p + '%;background:var(--blue)"></i></div><span>' + nf(p) + '%</span></div></td><td class="n">' + nv + '</td><td class="n">' + nf(nv / conPos * 100) + '%</td><td class="n">' + Object.keys(f.ce).length + '</td></tr>';
+    }).join('');
+    // Flujos de los últimos 6 meses en Vantrust por familia (simulados de forma estable a partir del saldo)
+    var meses = []; for (var i = 5; i >= 0; i--) { var d = new Date(); d.setMonth(d.getMonth() - i); meses.push(d.toLocaleDateString('es-CL', { month: 'short' }).replace('.', '')); }
+    var flu = filas.filter(function (f) { return f.v > 0; }).map(function (f, j) {
+      var ap = 0, re = 0; meses.forEach(function (m, i) { var a = f.v * (0.03 + ((j * 7 + i * 3) % 5) / 100), r = f.v * (0.02 + ((j * 5 + i * 4) % 6) / 100); ap += a; re += r; });
+      return [f.n, ap, re];
+    });
+    $('cpFlu').innerHTML = '<tr><th>Producto Vantrust</th><th class="n">Aportes 6 meses</th><th class="n">Rescates 6 meses</th><th class="n">Flujo neto</th><th>Tendencia</th></tr>' + (flu.length ? flu.map(function (r) {
+      var n = r[1] - r[2]; return '<tr><td>' + r[0] + '</td><td class="n">' + mmMM(r[1]) + '</td><td class="n">' + mmMM(r[2]) + '</td><td class="n"><b>' + mmMM(n) + '</b></td><td><span class="pill ' + (n > 0 ? 'p-ok">Captando' : 'p-warn">Rescatando') + '</span></td></tr>';
+    }).join('') : '<tr><td colspan="5" class="empty">Sin productos en Vantrust.</td></tr>');
+    var cand = L.filter(function (x) { return x.vant > 0; }).map(function (x) { var s = {}; x.p.pos.forEach(function (p) { if (p.org === 'Custodia Vantrust') s[familiaDe(p.ins)] = 1; }); return { x: x, tiene: Object.keys(s) }; })
+      .map(function (o) { var falta = ['Fondos mutuos', 'Acciones y ETF', 'Bonos', 'APV', 'Fondos de inversión'].filter(function (f) { return o.tiene.indexOf(f) < 0 && !(o.x.pj && f === 'APV'); }); return { x: o.x, tiene: o.tiene, falta: falta }; })
+      .sort(function (a, b) { return a.tiene.length - b.tiene.length || b.x.total - a.x.total; });
+    $('cpCross').innerHTML = '<tr><th>Cliente</th><th>Tiene en Vantrust</th><th>Siguiente producto sugerido</th></tr>' + cand.map(function (o) {
+      return '<tr><td>' + crmLink(o.x) + '</td><td>' + o.tiene.map(function (t) { return '<span class="pill p-mute">' + t + '</span>'; }).join(' ') + '</td><td>' + (o.falta[0] ? '<b>' + o.falta[0] + '</b>' + (o.falta.length > 1 ? ' <small class="bsub">luego ' + o.falta.slice(1, 3).join(', ') + '</small>' : '') : 'Cartera completa') + '</td></tr>';
+    }).join('');
+  }
+
+  // ---------- Historial de clientes ----------
+  var hcSel = '';
+  function renderCrmHist() {
+    var L = crmClientes(); if (!L.length) return;
+    var a = activo(); if (!hcSel) hcSel = a ? rutKey(a.rut) : L.slice().sort(function (p, q) { return q.total - p.total; })[0].k;
+    var x = L.filter(function (y) { return y.k === hcSel; })[0] || L[0]; hcSel = x.k;
+    $('hcCli').innerHTML = L.slice().sort(function (p, q) { return p.n.localeCompare(q.n, 'es'); }).map(function (y) { return '<option value="' + y.k + '"' + (y.k === hcSel ? ' selected' : '') + '>' + esc(y.n) + ' · ' + y.seg + '</option>'; }).join('');
+    var c = x.c, ev = [];
+    interacciones().filter(function (i) { return i.k === x.k; }).forEach(function (i) { ev.push({ f: i.f, t: i.t, txt: i.nota, quien: ejDe(i.ej).n, tipo: i.sistema ? 'sis' : 'int' }); });
+    (c.historial || []).forEach(function (h) { ev.push({ f: h.fecha, t: 'Mantención', txt: h.cambios.join(' · '), tipo: 'sis' }); });
+    (c.mallaHist || []).forEach(function (h) { ev.push({ f: h.fecha, t: 'Malla societaria', txt: h.origen + ': ' + h.cambios.toLowerCase() + ' (' + h.n + ' relacionados)', tipo: 'sis' }); });
+    (c.djs || []).forEach(function (d) { ev.push({ f: d.fecha, t: 'Declaración jurada', txt: d.folio + ' firmada por ' + d.declarante, tipo: 'sis' }); });
+    var cm = cmfDe(c.rut); if (cm) ev.push({ f: cm.cargado, t: 'Informe de deudas', txt: 'Informe CMF cargado' + (cm.fecha ? ' (información al ' + cm.fecha + ')' : ''), tipo: 'sis' });
+    cartDe(c.rut).forEach(function (k) { ev.push({ f: k.cargado, t: 'Cartolas', txt: 'Cartolas de ' + k.inst + ' cargadas (' + k.filas.length + ' saldos)', tipo: 'sis' }); });
+    oportunidades().filter(function (o) { return o.k === x.k; }).forEach(function (o) { ev.push({ f: o.creada, t: 'Oportunidad', txt: o.id + ' · ' + o.prod + ' por ' + clp(o.monto) + ' · ' + o.etapa, quien: ejDe(o.ej).n, tipo: 'opp' }); });
+    ALERTS.filter(function (al) { return al.c === c.n; }).forEach(function (al, i) { ev.push({ f: hace(15 + i * 20), t: 'Alerta AML', txt: al.id + ' · ' + al.r + ' · ' + al.s, tipo: 'aml' }); });
+    if (c.creado) ev.push({ f: c.creado, t: 'Alta', txt: 'Creado desde la malla de ' + (c.desde ? c.desde.n : 'otro cliente'), tipo: 'sis' });
+    ev.sort(function (p, q) { return p.f < q.f ? 1 : -1; });
+    var ints = ev.filter(function (e) { return e.tipo === 'int' && diasDesde(e.f) <= 365; }).length;
+    // Evolución del patrimonio en Vantrust (12 meses, estable por cliente)
+    var serie = [], base = x.vant || 0, h = 0; for (var i = 0; i < x.k.length; i++) h = (h * 31 + x.k.charCodeAt(i)) % 997;
+    for (var m = 11; m >= 0; m--) serie.push(Math.max(0, base * (1 - m * (0.012 + (h % 7) / 400) + Math.sin((m + h) / 2) * 0.03)));
+    var mx = Math.max.apply(null, serie) || 1;
+    var fuga = !x.ult || diasDesde(x.ult) > 90 || (x.total && x.sow < 0.3), propension = x.ext > 20e6 || x.p.pos.some(function (p) { return /cuenta (corriente|vista)/i.test(p.ins) && p.org !== 'Custodia Vantrust' && p.clp > 5e6; });
+    kpis('hcKpis', [
+      { k: 'Patrimonio en Vantrust', v: mmMM(x.vant), s: 'De ' + mmMM(x.total) + ' conocido · share ' + nf(x.sow * 100) + '%' },
+      { k: 'Último contacto', v: x.ult ? 'hace ' + diasDesde(x.ult) + ' d' : 'Sin contacto', s: ints + ' interacciones en 12 meses', c: !x.ult || diasDesde(x.ult) > 90 ? 'warn-k' : '' },
+      { k: 'Riesgo de fuga', v: fuga ? 'Alto' : 'Bajo', s: fuga ? 'Sin contacto reciente o bajo share of wallet' : 'Relación activa', c: fuga ? 'alert-k' : '' },
+      { k: 'Propensión a invertir', v: propension ? 'Alta' : 'Media', s: propension ? 'Liquidez o patrimonio externo disponible' : 'Sin excedentes visibles' }
+    ]);
+    $('hcSerie').innerHTML = '<div class="spark">' + serie.map(function (v, i) { var d = new Date(); d.setMonth(d.getMonth() - (11 - i)); return '<span title="' + d.toLocaleDateString('es-CL', { month: 'short', year: '2-digit' }) + ': ' + mmMM(v) + '"><i style="height:' + Math.max(3, v / mx * 100) + '%"></i><small>' + d.toLocaleDateString('es-CL', { month: 'narrow' }) + '</small></span>'; }).join('') + '</div><p class="bsub" style="margin:6px 0 0">Saldo mensual estimado en Vantrust; hoy ' + mmMM(x.vant) + '. Ejecutivo: ' + esc(ejDe(x.ej).n) + ' · segmento ' + x.seg + '.</p>';
+    var ic = { int: 'p-info', sis: 'p-mute', opp: 'p-ok', aml: 'p-err' };
+    $('hcTl').innerHTML = ev.length ? ev.map(function (e) { return '<li class="tl-' + e.tipo + '"><span class="tl-f">' + fCorta(e.f) + '</span><div><span class="pill ' + ic[e.tipo] + '">' + esc(e.t) + '</span>' + (e.quien ? ' <small class="bsub">' + esc(e.quien) + '</small>' : '') + '<p>' + esc(e.txt) + '</p></div></li>'; }).join('') : '<li><p class="bsub">Sin historial.</p></li>';
+    $('hcTit').innerHTML = crmLink(x) + ' <span class="pill p-mute">' + x.seg + '</span>';
+    if (!$('hcTipo').options.length) $('hcTipo').innerHTML = CANALES.map(function (t) { return '<option>' + t + '</option>'; }).join('');
+  }
+  $('v-crm-hist').addEventListener('change', function (e) { if (e.target.id === 'hcCli') { hcSel = e.target.value; renderCrmHist(); } });
+  $('hcForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var nota = $('hcNota').value.trim(); if (nota.length < 3) { toast('Escriba el detalle de la interacción'); $('hcNota').focus(); return; }
+    var x = crmClientes().filter(function (y) { return y.k === hcSel; })[0]; if (!x) return;
+    var l = interacciones(); l.unshift({ id: 'I' + Date.now(), k: x.k, f: new Date().toISOString(), t: $('hcTipo').value, nota: nota, ej: x.ej }); store(K_INT, l);
+    $('hcNota').value = ''; toast('Interacción registrada para ' + x.n); renderCrmHist();
+  });
+
+  // ---------- Campañas ----------
+  var CONDICIONES = [['todos', 'Toda la cartera'], ['externo', 'Patrimonio fuera de Vantrust (≥ $10 MM)'], ['liquidez', 'Liquidez en cuentas de otros bancos (≥ $5 MM)'], ['usd', 'Dólares en otras instituciones'],
+    ['desviado', 'Cartera fuera del perfil'], ['sinContacto', 'Sin contacto en 60 días'], ['sinVantrust', 'Sin productos en Vantrust']];
+  function campanas() {
+    var l = store(K_CAMP);
+    if (!l) {
+      l = [
+        { id: 'CA-01', n: 'Traiga sus inversiones a Vantrust', prod: 'Traspaso de inversiones', seg: 'Todos', perfil: 'Todos', cond: 'externo', canal: 'Reunión', estado: 'Activa', creada: hace(20), res: { c: 3, i: 2, v: 1 } },
+        { id: 'CA-02', n: 'Excedentes de caja a money market', prod: 'Fondo mutuo money market (AGF)', seg: 'Empresas', perfil: 'Todos', cond: 'liquidez', canal: 'Llamada', estado: 'Activa', creada: hace(12), res: { c: 1, i: 1, v: 0 } },
+        { id: 'CA-03', n: 'Rebalanceo según perfil', prod: 'Rebalanceo de cartera', seg: 'Todos', perfil: 'Moderado', cond: 'desviado', canal: 'Correo', estado: 'Borrador', creada: hace(3), res: { c: 0, i: 0, v: 0 } }
+      ];
+      store(K_CAMP, l);
+    }
+    return l;
+  }
+  function audiencia(cp, L) {
+    return (L || crmClientes()).filter(function (x) {
+      if (cp.seg !== 'Todos' && x.seg !== cp.seg) return false;
+      if (cp.perfil !== 'Todos' && x.perfil !== cp.perfil) return false;
+      var ext = x.p.pos.filter(function (p) { return p.org !== 'Custodia Vantrust'; });
+      switch (cp.cond) {
+        case 'externo': return x.ext >= 10e6;
+        case 'liquidez': return ext.filter(function (p) { return /cuenta (corriente|vista)/i.test(p.ins) && p.mon !== 'USD'; }).reduce(function (t, p) { return t + p.clp; }, 0) >= 5e6;
+        case 'usd': return ext.some(function (p) { return p.mon === 'USD'; });
+        case 'desviado': return sugerencias([x]).some(function (s) { return s.tipo === 'Perfil'; });
+        case 'sinContacto': return !x.ult || diasDesde(x.ult) > 60;
+        case 'sinVantrust': return x.vant === 0;
+        default: return true;
+      }
+    });
+  }
+  var caAbierta = '';
+  function renderCrmCamp() {
+    var L = crmClientes(), l = campanas();
+    var act = l.filter(function (c) { return c.estado === 'Activa'; }), tot = l.reduce(function (t, c) { t.c += c.res.c; t.i += c.res.i; t.v += c.res.v; return t; }, { c: 0, i: 0, v: 0 });
+    kpis('caKpis', [
+      { k: 'Campañas activas', v: act.length, s: 'De ' + l.length + ' campañas' },
+      { k: 'Audiencia activa', v: act.reduce(function (t, c) { return t + audiencia(c, L).length; }, 0), s: 'Clientes que cumplen los criterios hoy' },
+      { k: 'Contactados', v: tot.c, s: tot.i + ' interesados' },
+      { k: 'Conversión', v: tot.c ? nf(tot.v / tot.c * 100) + '%' : '—', s: tot.v + ' convertidos' }
+    ]);
+    var est = { 'Activa': 'p-ok', 'Borrador': 'p-mute', 'Terminada': 'p-info' };
+    $('caTbl').innerHTML = '<tr><th>Campaña</th><th>Público</th><th class="n">Audiencia</th><th>Canal</th><th>Estado</th><th class="n">Contactados</th><th class="n">Interesados</th><th class="n">Convertidos</th><th></th></tr>' + l.map(function (cp) {
+      var au = audiencia(cp, L), cond = (CONDICIONES.filter(function (c) { return c[0] === cp.cond; })[0] || ['', ''])[1];
+      var h = '<tr><td><b>' + esc(cp.n) + '</b><br><small class="bsub">' + cp.id + ' · ' + esc(cp.prod) + '</small></td><td><small>' + esc(cond) + (cp.seg !== 'Todos' ? ' · ' + cp.seg : '') + (cp.perfil !== 'Todos' ? ' · perfil ' + cp.perfil.toLowerCase() : '') + '</small></td><td class="n">' + au.length + '</td><td>' + cp.canal + '</td><td><span class="pill ' + est[cp.estado] + '">' + cp.estado + '</span></td>' +
+        '<td class="n">' + cp.res.c + '</td><td class="n">' + cp.res.i + '</td><td class="n">' + cp.res.v + '</td><td class="acts"><button type="button" class="mini neutro" data-cav="' + cp.id + '">' + (caAbierta === cp.id ? 'Ocultar' : 'Audiencia') + '</button>' +
+        (cp.estado === 'Borrador' ? '<button type="button" class="mini" data-cal="' + cp.id + '">Lanzar</button>' : cp.estado === 'Activa' ? '<button type="button" class="mini" data-cag="' + cp.id + '">Generar oportunidades</button><button type="button" class="mini neutro" data-cat="' + cp.id + '">Terminar</button>' : '') + '</td></tr>';
+      if (caAbierta === cp.id) h += '<tr class="g-det"><td colspan="9">' + (au.length ? '<div class="tw"><table class="t"><tr><th>Cliente</th><th>Segmento</th><th class="n">Patrimonio</th><th class="n">Fuera de Vantrust</th><th>Ejecutivo</th><th>Último contacto</th></tr>' + au.map(function (x) { return '<tr><td>' + crmLink(x) + '</td><td>' + x.seg + '</td><td class="n">' + mmMM(x.total) + '</td><td class="n">' + mmMM(Math.max(0, x.ext)) + '</td><td>' + esc(ejDe(x.ej).n) + '</td><td>' + (x.ult ? 'hace ' + diasDesde(x.ult) + ' días' : '—') + '</td></tr>'; }).join('') + '</table></div>' : '<p class="bsub">Ningún cliente cumple hoy los criterios.</p>') + '</td></tr>';
+      return h;
+    }).join('');
+    if (!$('caProd').options.length) {
+      $('caProd').innerHTML = PRODUCTOS.map(function (p) { return '<option>' + esc(p) + '</option>'; }).join('');
+      $('caSeg').innerHTML = ['Todos'].concat(SEGMENTOS).map(function (s) { return '<option>' + s + '</option>'; }).join('');
+      $('caPerfil').innerHTML = ['Todos', 'Conservador', 'Moderado', 'Agresivo'].map(function (s) { return '<option>' + s + '</option>'; }).join('');
+      $('caCond').innerHTML = CONDICIONES.map(function (c) { return '<option value="' + c[0] + '">' + esc(c[1]) + '</option>'; }).join('');
+      $('caCanal').innerHTML = CANALES.map(function (c) { return '<option>' + c + '</option>'; }).join('');
+    }
+    previaCamp(L);
+  }
+  function previaCamp(L) { var n = audiencia({ seg: $('caSeg').value || 'Todos', perfil: $('caPerfil').value || 'Todos', cond: $('caCond').value || 'todos' }, L).length; $('caPrevia').textContent = n + (n === 1 ? ' cliente cumple' : ' clientes cumplen') + ' estos criterios hoy.'; }
+  function editarCamp(id, fn) { var l = campanas(), cp = l.filter(function (c) { return c.id === id; })[0]; if (!cp) return null; fn(cp); store(K_CAMP, l); renderCrmCamp(); return cp; }
+  $('v-crm-camp').addEventListener('click', function (e) {
+    var v = e.target.closest('[data-cav]'); if (v) { caAbierta = caAbierta === v.dataset.cav ? '' : v.dataset.cav; renderCrmCamp(); return; }
+    var la = e.target.closest('[data-cal]'); if (la) { editarCamp(la.dataset.cal, function (cp) { cp.estado = 'Activa'; }); toast('Campaña lanzada'); return; }
+    var te = e.target.closest('[data-cat]'); if (te) { editarCamp(te.dataset.cat, function (cp) { cp.estado = 'Terminada'; }); toast('Campaña terminada'); return; }
+    var g = e.target.closest('[data-cag]'); if (g) {
+      var cp = campanas().filter(function (c) { return c.id === g.dataset.cag; })[0], L = crmClientes(), opps = oportunidades(), n = 0;
+      audiencia(cp, L).forEach(function (x) { if (opps.some(function (o) { return o.k === x.k && o.prod === cp.prod && abierta(o); })) return; crearOpp(x, cp.prod, Math.max(0, x.ext) || x.total * 0.1, 'Campaña ' + cp.id); n++; });
+      editarCamp(cp.id, function (c) { c.res.c += n; });
+      toast(n ? n + (n === 1 ? ' oportunidad creada' : ' oportunidades creadas') + ' en el tubo desde ' + cp.n : 'La audiencia ya tiene oportunidades abiertas de este producto');
+    }
+  });
+  $('v-crm-camp').addEventListener('change', function (e) { if (/^ca(Seg|Perfil|Cond)$/.test(e.target.id)) previaCamp(); });
+  $('caForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var n = $('caNom').value.trim(); if (n.length < 4) { toast('Ponga un nombre a la campaña'); $('caNom').focus(); return; }
+    var l = campanas(), id = 'CA-' + String(l.length + 1).padStart(2, '0');
+    l.unshift({ id: id, n: n, prod: $('caProd').value, seg: $('caSeg').value, perfil: $('caPerfil').value, cond: $('caCond').value, canal: $('caCanal').value, estado: 'Borrador', creada: new Date().toISOString(), res: { c: 0, i: 0, v: 0 } });
+    store(K_CAMP, l); $('caNom').value = ''; toast('Campaña ' + id + ' creada como borrador'); renderCrmCamp();
+  });
+
+  // Nombre de un cliente en cualquier vista del CRM: abre su ficha.
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-crm-ver]'); if (!b || !b.closest('.crm')) return;
+    var c = clientePorRut(b.dataset.crmVer); if (!c) return; show('v-cli'); abrirCliente(c, 'datos');
+  });
+
   /* ---------- Navegación entre módulos ---------- */
-  var VIEWS = [['v-onb', 'Onboarding', 'M5 12.5l4.5 4.5L19 7.5'], ['v-mkt', 'Riesgo de mercado', 'M4 20V4M4 20h16M7 15l4-4 3 3 5-6'], ['v-cred', 'Riesgo de crédito', 'M3 7h18v12H3zM3 11h18M7 15h4'], ['v-rep', 'Reportes', 'M6 3h8l4 4v14H6zM9 12h6M9 16h6'], ['v-comp', 'Compliance', 'M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3zM8.5 12l2.5 2.5 4.5-5'], ['v-aml', 'AML', 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4'], ['v-reg', 'Regulatorio', 'M4 5h16v15H4zM4 9h16M8 3v4M16 3v4'], ['v-gen', 'Información regulatoria', 'M6 3h8l4 4v14H6zM14 3v4h4M12 11v6M9 14l3 3 3-3'], ['v-onbj', 'Onboarding persona jurídica', ''], ['v-cli', 'Cartera de clientes', ''], ['v-kyc', 'Reglas KYC/AML', ''], ['v-w360', 'Wealth 360', ''], ['v-ofapp', 'Open Finance', ''], ['v-dash', 'Dashboard del cliente', '']];
-  var RENDER = { 'v-mkt': renderMkt, 'v-cred': renderCred, 'v-rep': renderRep, 'v-comp': renderComp, 'v-aml': renderAml, 'v-reg': renderReg, 'v-gen': renderGen, 'v-kyc': renderKyc, 'v-cli': renderCli, 'v-ofapp': renderOfApp, 'v-dash': renderDash, 'v-w360': renderW360 };
+  var VIEWS = [['v-onb', 'Onboarding', 'M5 12.5l4.5 4.5L19 7.5'], ['v-mkt', 'Riesgo de mercado', 'M4 20V4M4 20h16M7 15l4-4 3 3 5-6'], ['v-cred', 'Riesgo de crédito', 'M3 7h18v12H3zM3 11h18M7 15h4'], ['v-rep', 'Reportes', 'M6 3h8l4 4v14H6zM9 12h6M9 16h6'], ['v-comp', 'Compliance', 'M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3zM8.5 12l2.5 2.5 4.5-5'], ['v-aml', 'AML', 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4'], ['v-reg', 'Regulatorio', 'M4 5h16v15H4zM4 9h16M8 3v4M16 3v4'], ['v-gen', 'Información regulatoria', 'M6 3h8l4 4v14H6zM14 3v4h4M12 11v6M9 14l3 3 3-3'], ['v-onbj', 'Onboarding persona jurídica', ''], ['v-cli', 'Cartera de clientes', ''], ['v-kyc', 'Reglas KYC/AML', ''], ['v-w360', 'Wealth 360', ''], ['v-ofapp', 'Open Finance', ''], ['v-dash', 'Dashboard del cliente', ''], ['v-crm-intel', 'Inteligencia comercial', ''], ['v-crm-cart', 'Asignación de cartera', ''], ['v-crm-tubo', 'Tubo de negocios', ''], ['v-crm-prod', 'Comportamiento de productos', ''], ['v-crm-hist', 'Historial de clientes', ''], ['v-crm-camp', 'Campañas', '']];
+  var RENDER = { 'v-mkt': renderMkt, 'v-cred': renderCred, 'v-rep': renderRep, 'v-comp': renderComp, 'v-aml': renderAml, 'v-reg': renderReg, 'v-gen': renderGen, 'v-kyc': renderKyc, 'v-cli': renderCli, 'v-ofapp': renderOfApp, 'v-dash': renderDash, 'v-w360': renderW360, 'v-crm-intel': renderCrmIntel, 'v-crm-cart': renderCrmCart, 'v-crm-tubo': renderCrmTubo, 'v-crm-prod': renderCrmProd, 'v-crm-hist': renderCrmHist, 'v-crm-camp': renderCrmCamp };
   /* Las tres líneas de TO BE Finance: Clientes (búsqueda, onboarding, reglas KYC/AML y AML), Open Finance y Wealth 360; aparte, los módulos de soporte. */
   var GROUPS = [
     { t: 'Clientes', ic: 'M9 8a3.2 3.2 0 1 0 0 .1M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 5.2a3 3 0 0 1 0 5.6M18 14.4c1.8.8 3 2.6 3 4.6', v: ['v-cli', 'v-dash', 'v-onb', 'v-onbj', 'v-kyc', 'v-aml'] },
     { t: 'Open Finance', ic: 'M8 7l-5 5 5 5M16 7l5 5-5 5M13 5l-2 14', v: ['v-ofapp'] },
     { t: 'Wealth 360', ic: 'M12 3a9 9 0 1 0 9 9h-9zM15 3.5A9 9 0 0 1 20.5 9H15z', v: ['v-w360'] },
+    { t: 'CRM', ic: 'M3 17l5-5 4 4 8-8M15 8h5v5', v: ['v-crm-intel', 'v-crm-cart', 'v-crm-tubo', 'v-crm-prod', 'v-crm-hist', 'v-crm-camp'] },
     { t: 'Soporte', ic: 'M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3zM8.5 12l2.5 2.5 4.5-5', v: ['v-mkt', 'v-cred', 'v-comp', 'v-reg', 'v-gen', 'v-rep'] }
   ];
   var VNAME = {}; VIEWS.forEach(function (v) { VNAME[v[0]] = v[1]; }); VNAME['v-onb'] = 'Onboarding persona natural'; VNAME['v-aml'] = 'Monitoreo AML';
