@@ -474,6 +474,12 @@ body.sin-sesion .login { display: grid; place-items: center; min-height: calc(10
 .spark small { font-size: 10px; color: var(--faint); margin-top: 4px; text-transform: uppercase; }
 /* Wealth 360 · posición del grupo */
 #wGrupoWrap:empty { display: none; }
+.w-grupo > summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 12px; font-family: var(--display); font-weight: 700; font-size: 17px; }
+.w-grupo > summary::-webkit-details-marker { display: none; }
+.w-grupo > summary::after { content: "Mostrar"; color: var(--cyan); font-size: 13px; font-weight: 600; }
+.w-grupo[open] > summary::after { content: "Ocultar"; }
+.w-grupo #wGrupoBox { border: 0; padding: 0; margin-top: 14px; background: transparent; }
+.w-grupo #wGrupoBox > h3, .w-grupo #wGrupoBox .rel-head h3 { display: none; }
 #wGrupo tr.g-sel td { background: var(--soft); }
 #wGrupo tr.g-det > td { background: var(--bg-2); padding: 16px 18px; }
 #wGrupo tr.g-det:hover > td { background: var(--bg-2); }
@@ -1037,13 +1043,13 @@ table.t td.acts .mini { margin-right: 2px; }
   <div class="box of-link" id="wOf"></div>
   <div class="kpis" id="wKpis"></div>
   <div class="box" id="wVt" hidden></div>
-  <div id="wGrupoWrap"></div>
   <div class="two">
     <div class="box"><h3>Por clase de activo</h3><p class="bsub">Millones de pesos (MM$).</p><div class="bars" id="wClase"></div></div>
     <div class="box"><h3>Por institución</h3><p class="bsub">Millones de pesos (MM$).</p><div class="bars" id="wInst"></div></div>
   </div>
   <div class="box"><h3>Cartera frente al perfil de inversionista</h3><p class="bsub" id="wPerfSub"></p><div class="tw"><table class="t" id="wPerf"></table></div></div>
   <div class="box"><h3>Posiciones</h3><p class="bsub">Cada posición indica su origen y la fecha del dato.</p><div class="tw"><table class="t" id="wPos"></table></div></div>
+  <div id="wGrupoWrap"></div>
 </section>
 
 <section class="view mod crm" id="v-crm-intel" data-title="Inteligencia comercial">
@@ -3502,7 +3508,8 @@ table.t td.acts .mini { margin-right: 2px; }
     renderOfLink(W[wSel]);
     $('wCli').innerHTML = W.map(function (c, i) { return '<button type="button" class="' + (i === wSel ? 'on' : '') + '" data-w="' + i + '">' + esc(c.n) + (c.pj ? ' · empresa' : '') + (c.live ? ' · en vivo' : '') + '</button>'; }).join('');
     var c = W[wSel];
-    $('wGrupoWrap').innerHTML = grupoHtml(c);
+    var gT = grupoDe(c.rut); // posición del grupo: al final de la vista, colapsable (cerrada por defecto)
+    $('wGrupoWrap').innerHTML = '<details class="box w-grupo"' + (wGrupoDetAbierto ? ' open' : '') + '><summary>Posición del grupo' + (gT ? ' · ' + esc(gT.m.nodos[gT.m.raiz].n) : '') + '</summary>' + grupoHtml(c) + '</details>';
     var pos = c.pos.map(function (p) { return { ins: p[0], inst: p[1], org: p[2], cl: p[3], mon: p[4], monto: p[5], clp: p[4] === 'USD' ? p[5] * USD : p[5], rent: p[6], fecha: p[7], con: p[8] }; });
     $('wVt').hidden = !pos.length;
     if (!pos.length) { $('wKpis').innerHTML = ''; ['wClase', 'wInst'].forEach(function (id) { $(id).innerHTML = '<p class="empty">Sin posiciones.</p>'; }); $('wPerf').innerHTML = ''; $('wPos').innerHTML = '<tr><td class="empty">Este cliente aún no tiene posiciones en Wealth 360. Conecte sus cuentas con Open Finance (arriba).</td></tr>'; return; }
@@ -3557,7 +3564,8 @@ table.t td.acts .mini { margin-right: 2px; }
   /* ---------- Wealth 360 · Posición del grupo según la malla societaria ----------
      El grupo es la malla de la empresa cabeza: la del propio cliente si la consultó al proveedor, o la malla donde aparece.
      Cada integrante muestra sus activos (custodia Vantrust, Open Finance y cartolas), pasivos (Informe de Deudas CMF) y patrimonio neto. */
-  var wGrupoAbierto = {};
+  var wGrupoAbierto = {}, wGrupoDetAbierto = false;
+  $('wGrupoWrap').addEventListener('toggle', function (e) { if (e.target.classList.contains('w-grupo')) wGrupoDetAbierto = e.target.open; }, true);
   function grupoDe(rut) {
     var k = rutKey(rut);
     var cands = clients().filter(function (o) { return o.malla && o.malla.nodos && o.malla.nodos[k]; });
