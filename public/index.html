@@ -761,7 +761,7 @@ table.t td.acts .mini { margin-right: 2px; }
         <div class="grid">
           <div class="f"><label for="nombres">Nombres</label><input type="text" id="nombres" name="nombres" autocomplete="given-name" required><p class="msg"></p></div>
           <div class="f"><label for="apellidos">Apellidos</label><input type="text" id="apellidos" name="apellidos" autocomplete="family-name" required><p class="msg"></p></div>
-          <div class="f"><label for="rut">RUT</label><input type="text" id="rut" name="rut" inputmode="text" placeholder="12.345.678-5" required data-check="rut"><p class="hint">Con dígito verificador.</p><p class="msg"></p></div>
+          <div class="f"><label for="rut">RUT</label><input type="text" id="rut" name="rut" inputmode="text" autocomplete="off" required data-check="rut"><p class="hint">Con dígito verificador.</p><p class="msg"></p></div>
           <div class="f"><label for="nacimiento">Fecha de nacimiento <span class="opt-t">(opcional)</span></label><input type="date" id="nacimiento" name="nacimiento" data-check="adult"><p class="msg"></p></div>
           <div class="f"><label for="nacionalidad">Nacionalidad <span class="opt-t">(opcional)</span></label><select id="nacionalidad" name="nacionalidad"><option value="">Seleccione</option><option>Chilena</option><option>Argentina</option><option>Peruana</option><option>Colombiana</option><option>Venezolana</option><option>Estadounidense</option><option>Española</option><option>Otra</option></select><p class="msg"></p></div>
           <div class="f"><label for="estadoCivil">Estado civil <span class="opt-t">(opcional)</span></label><select id="estadoCivil" name="estadoCivil"><option value="">Seleccione</option><option>Soltero(a)</option><option>Casado(a)</option><option>Conviviente civil</option><option>Divorciado(a)</option><option>Viudo(a)</option></select><p class="msg"></p></div>
@@ -984,28 +984,24 @@ table.t td.acts .mini { margin-right: 2px; }
 
 <!-- Onboarding · Persona jurídica -->
 <section class="view mod" id="v-onbj" data-title="Onboarding empresas">
-  <div class="mod-head"><div><p class="eyebrow">Onboarding · Persona jurídica</p><h2>Alta de empresa</h2><p class="sub">Datos de la sociedad, representante legal con facultades y beneficiarios finales (participación de 10% o más). Al enviar, se aplican las reglas KYC/AML y la empresa queda en la cartera de clientes.</p></div><span class="tag-demo">Demostración</span></div>
+  <div class="mod-head"><div><p class="eyebrow">Onboarding · Persona jurídica</p><h2>Alta de empresa</h2><p class="sub">Datos de la sociedad y representante legal con facultades. Al enviar, se aplican las reglas KYC/AML y la empresa queda en la cartera de clientes.</p></div><span class="tag-demo">Demostración</span></div>
   <form class="box" id="pjForm" novalidate>
     <div class="grid" style="margin-top:0">
-      <div class="f"><label for="pjRazon">Razón social</label><input type="text" id="pjRazon" placeholder="Comercial Los Aromos SpA"><p class="msg"></p></div>
-      <div class="f"><label for="pjRut">RUT de la empresa</label><input type="text" id="pjRut" placeholder="76.543.210-3"><p class="msg"></p></div>
-      <div class="f"><label for="pjGiro">Giro</label><input type="text" id="pjGiro" placeholder="Comercio al por mayor"><p class="msg"></p></div>
-      <div class="f"><label for="pjTipo">Tipo de sociedad</label><select id="pjTipo"><option>SpA</option><option>Sociedad anónima</option><option>Sociedad de responsabilidad limitada</option><option>EIRL</option><option>Fundación o corporación</option></select></div>
-      <div class="f"><label for="pjPais">País de constitución</label><select id="pjPais"><option>Chile</option><option>Otro</option></select></div>
-      <div class="f"><label for="pjMonto">Monto estimado a invertir</label><select id="pjMonto"><option>$5.000.001 a $25.000.000</option><option>$25.000.001 a $100.000.000</option><option>Más de $100.000.000</option></select></div>
-      <div class="f"><label for="pjOrigen">Origen de los fondos</label><select id="pjOrigen"><option>Utilidades de empresa</option><option>Aporte de socios</option><option>Venta de bienes</option><option>Financiamiento bancario</option></select></div>
-      <div class="f"><label for="pjProp">Propósito de la cuenta</label><select id="pjProp"><option>Administración de excedentes de caja</option><option>Inversión de largo plazo</option><option>Cobertura de moneda</option></select></div>
+      <div class="f"><label for="pjRazon">Razón social</label><input type="text" id="pjRazon" autocomplete="off"><p class="msg"></p></div>
+      <div class="f"><label for="pjRut">RUT de la empresa</label><input type="text" id="pjRut" autocomplete="off"><p class="msg"></p></div>
+      <div class="f"><label for="pjGiro">Giro</label><input type="text" id="pjGiro" autocomplete="off"><p class="msg"></p></div>
+      <div class="f"><label for="pjTipo">Tipo de sociedad</label><select id="pjTipo"><option value="">Seleccione</option><option>SpA</option><option>Sociedad anónima</option><option>Sociedad de responsabilidad limitada</option><option>EIRL</option><option>Fundación o corporación</option></select><p class="msg"></p></div>
+      <div class="f"><label for="pjPais">País de constitución</label><select id="pjPais"><option value="">Seleccione</option><option>Chile</option><option>Otro</option></select><p class="msg"></p></div>
+      <div class="f"><label for="pjMonto">Monto estimado a invertir</label><select id="pjMonto"><option value="">Seleccione</option><option>$5.000.001 a $25.000.000</option><option>$25.000.001 a $100.000.000</option><option>Más de $100.000.000</option></select><p class="msg"></p></div>
+      <div class="f"><label for="pjOrigen">Origen de los fondos</label><select id="pjOrigen"><option value="">Seleccione</option><option>Utilidades de empresa</option><option>Aporte de socios</option><option>Venta de bienes</option><option>Financiamiento bancario</option></select><p class="msg"></p></div>
+      <div class="f"><label for="pjProp">Propósito de la cuenta</label><select id="pjProp"><option value="">Seleccione</option><option>Administración de excedentes de caja</option><option>Inversión de largo plazo</option><option>Cobertura de moneda</option></select><p class="msg"></p></div>
     </div>
     <h3 style="margin-top:26px">Representante legal</h3>
     <div class="grid" style="margin-top:12px">
-      <div class="f"><label for="pjRep">Nombre</label><input type="text" id="pjRep" placeholder="Valentina Soto Pérez"><p class="msg"></p></div>
-      <div class="f"><label for="pjRepRut">RUN</label><input type="text" id="pjRepRut" placeholder="15.432.876-9"><p class="msg"></p></div>
+      <div class="f"><label for="pjRep">Nombre</label><input type="text" id="pjRep" autocomplete="off"><p class="msg"></p></div>
+      <div class="f"><label for="pjRepRut">RUN</label><input type="text" id="pjRepRut" autocomplete="off"><p class="msg"></p></div>
       <div class="f full"><label class="lbl"><input type="checkbox" id="pjFacultades"> Facultades verificadas en escritura o certificado de vigencia</label></div>
     </div>
-    <h3 style="margin-top:26px">Beneficiarios finales</h3>
-    <p class="bsub">Personas naturales con 10% o más de participación o control efectivo. La suma no puede superar 100%.</p>
-    <div class="tw"><table class="t" id="pjBen"></table></div>
-    <button type="button" class="mini" id="pjAddBen">+ Agregar beneficiario</button>
     <div class="alert" id="pjAlert" hidden></div>
     <div class="acts" style="margin-top:20px;gap:12px"><button type="button" class="btn btn-g" id="pjDemo">Completar con datos de demo</button><button type="submit" class="btn btn-p">Enviar solicitud</button></div>
   </form>
@@ -1347,14 +1343,15 @@ table.t td.acts .mini { margin-right: 2px; }
   function save() {
     try {
       var data = { step: step, maxStep: maxStep, f: {} };
-      Array.prototype.forEach.call(form.elements, function (el) { if (!el.name || el.type === 'file') return; if (el.type === 'radio' || el.type === 'checkbox') { if (el.checked) data.f[el.name] = el.value; } else data.f[el.name] = el.value; });
+      // El RUT no se guarda: al volver a entrar, el campo parte sin valor.
+      Array.prototype.forEach.call(form.elements, function (el) { if (!el.name || el.type === 'file' || el.name === 'rut') return; if (el.type === 'radio' || el.type === 'checkbox') { if (el.checked) data.f[el.name] = el.value; } else data.f[el.name] = el.value; });
       localStorage.setItem(KEY, JSON.stringify(data));
     } catch (e) {}
   }
   function load() {
     try {
       var data = JSON.parse(localStorage.getItem(KEY) || 'null'); if (!data) return 0;
-      Object.keys(data.f).forEach(function (k) { var els = form.querySelectorAll('[name="' + k + '"]'); els.forEach(function (el) { if (el.type === 'radio' || el.type === 'checkbox') el.checked = el.value === data.f[k]; else el.value = data.f[k]; }); });
+      Object.keys(data.f).forEach(function (k) { if (k === 'rut') return; var els = form.querySelectorAll('[name="' + k + '"]'); els.forEach(function (el) { if (el.type === 'radio' || el.type === 'checkbox') el.checked = el.value === data.f[k]; else el.value = data.f[k]; }); });
       llenarComunas(document.getElementById('comuna'), data.f.region || '', data.f.comuna || '');
       maxStep = Math.min(data.maxStep || 0, 1); return Math.min(data.step || 0, 1);
     } catch (e) { return 0; }
@@ -2032,24 +2029,12 @@ table.t td.acts .mini { margin-right: 2px; }
     var x = 11 - (s % 11); return d === (x === 11 ? '0' : x === 10 ? 'K' : String(x));
   }
   function rutFmt(v) { var r = String(v || '').replace(/[^0-9kK]/g, '').toUpperCase(); if (r.length < 2) return r; return r.slice(0, -1).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + '-' + r.slice(-1); }
-  var pjBen = [{ n: '', rut: '', p: '', pep: false }];
-  function renderBen() {
-    $('pjBen').innerHTML = '<tr><th>Nombre</th><th>RUN</th><th class="n">% participación</th><th>PEP</th><th></th></tr>' + pjBen.map(function (b, i) {
-      return '<tr><td><input class="fld" data-b="' + i + '" data-k="n" value="' + esc(b.n) + '" placeholder="Nombre completo"></td><td><input class="fld" data-b="' + i + '" data-k="rut" value="' + esc(b.rut) + '" placeholder="12.345.678-5"></td>' +
-        '<td class="n"><input class="fld num" data-b="' + i + '" data-k="p" value="' + esc(b.p) + '" inputmode="numeric" placeholder="0"></td><td><input type="checkbox" data-b="' + i + '" data-k="pep"' + (b.pep ? ' checked' : '') + ' aria-label="Es PEP"></td>' +
-        '<td>' + (pjBen.length > 1 ? '<button type="button" class="mini dang" data-quitar="' + i + '">Quitar</button>' : '') + '</td></tr>';
-    }).join('');
-  }
-  $('pjBen').addEventListener('input', function (e) { var t = e.target; if (t.dataset.b === undefined) return; pjBen[+t.dataset.b][t.dataset.k] = t.type === 'checkbox' ? t.checked : t.value; });
-  $('pjBen').addEventListener('change', function (e) { var t = e.target; if (t.dataset.k === 'rut' && rutOk(t.value)) { t.value = rutFmt(t.value); pjBen[+t.dataset.b].rut = t.value; } });
-  $('pjBen').addEventListener('click', function (e) { var b = e.target.closest('[data-quitar]'); if (!b) return; pjBen.splice(+b.dataset.quitar, 1); renderBen(); });
-  $('pjAddBen').addEventListener('click', function () { pjBen.push({ n: '', rut: '', p: '', pep: false }); renderBen(); });
+  // El alta de empresa no pide beneficiarios finales: se identifican después con la malla societaria.
   $('pjDemo').addEventListener('click', function () {
     $('pjRazon').value = 'Comercial Los Aromos SpA'; $('pjRut').value = '76.543.210-3'; $('pjGiro').value = 'Comercio al por mayor de insumos';
     $('pjTipo').value = 'SpA'; $('pjPais').value = 'Chile'; $('pjMonto').value = '$25.000.001 a $100.000.000'; $('pjOrigen').value = 'Utilidades de empresa'; $('pjProp').value = 'Administración de excedentes de caja';
     $('pjRep').value = 'Valentina Soto Pérez'; $('pjRepRut').value = '15.432.876-9'; $('pjFacultades').checked = true;
-    pjBen = [{ n: 'Valentina Soto Pérez', rut: '15.432.876-9', p: '60', pep: false }, { n: 'Rodrigo Fuentes Lagos', rut: '12.345.678-5', p: '40', pep: false }];
-    renderBen(); $('pjAlert').hidden = true;
+    $('pjAlert').hidden = true;
   });
   function pjMsg(id, txt) { var f = $(id).closest('.f'); f.classList.toggle('bad', !!txt); f.querySelector('.msg').textContent = txt || ''; return !txt; }
   $('pjForm').addEventListener('submit', function (e) {
@@ -2058,32 +2043,30 @@ table.t td.acts .mini { margin-right: 2px; }
       pjMsg('pjRut', rutOk($('pjRut').value) ? '' : 'El RUT no es válido. Revise el dígito verificador.'),
       pjMsg('pjGiro', $('pjGiro').value.trim() ? '' : 'Ingrese el giro.'),
       pjMsg('pjRep', $('pjRep').value.trim() ? '' : 'Ingrese el nombre del representante.'),
-      pjMsg('pjRepRut', rutOk($('pjRepRut').value) ? '' : 'El RUN no es válido.')].every(Boolean);
-    var ben = pjBen.filter(function (b) { return b.n.trim() || b.rut.trim() || b.p; });
-    var errB = '', suma = 0;
-    ben.forEach(function (b, i) { var p = Number(String(b.p).replace(',', '.')); suma += p || 0;
-      if (!errB && (!b.n.trim() || !rutOk(b.rut))) errB = 'Beneficiario ' + (i + 1) + ': revise el nombre y el RUN.';
-      else if (!errB && !(p >= 10 && p <= 100)) errB = 'Beneficiario ' + (i + 1) + ': la participación debe estar entre 10% y 100%.'; });
-    if (!errB && suma > 100) errB = 'La participación de los beneficiarios suma ' + suma + '%: no puede superar 100%.';
-    $('pjAlert').hidden = !errB; $('pjAlert').textContent = errB;
-    if (!ok || errB) return;
+      pjMsg('pjRepRut', rutOk($('pjRepRut').value) ? '' : 'El RUN no es válido.'),
+      pjMsg('pjTipo', $('pjTipo').value ? '' : 'Elija el tipo de sociedad.'),
+      pjMsg('pjPais', $('pjPais').value ? '' : 'Elija el país de constitución.'),
+      pjMsg('pjMonto', $('pjMonto').value ? '' : 'Elija el monto estimado.'),
+      pjMsg('pjOrigen', $('pjOrigen').value ? '' : 'Elija el origen de los fondos.'),
+      pjMsg('pjProp', $('pjProp').value ? '' : 'Elija el propósito de la cuenta.')].every(Boolean);
+    $('pjAlert').hidden = true;
+    if (!ok) return;
     var ya = clientePorRut($('pjRut').value);
     if (ya && !confirm(ya.n + ' ya es cliente. ¿Reemplazar todos sus datos con esta solicitud? Para actualizar solo algunos datos, cancele y use «Mantener cliente».')) return;
     var c = { tipo: 'PJ', n: $('pjRazon').value.trim(), rut: rutFmt($('pjRut').value), giro: $('pjGiro').value.trim(), tipoSoc: $('pjTipo').value, pais: $('pjPais').value,
       monto: $('pjMonto').value, origen: $('pjOrigen').value, proposito: $('pjProp').value, rep: $('pjRep').value.trim(), repRut: rutFmt($('pjRepRut').value), facultades: $('pjFacultades').checked,
-      ben: ben.map(function (b) { return { n: b.n.trim(), rut: rutFmt(b.rut), p: Number(String(b.p).replace(',', '.')), pep: !!b.pep }; }), nac: '', fatca: 'No aplica', crs: 'No aplica' };
-    c.pep = c.ben.some(function (b) { return b.pep; }) ? 'Sí' : 'No';
+      ben: [], nac: '', fatca: 'No aplica', crs: 'No aplica' };
+    c.pep = 'No';
     var r = score(c), pill = r.dec === 'Aprobada' ? 'p-ok' : r.dec === 'Rechazada' ? 'p-err' : 'p-warn';
     window.TOBE_addClient(c);
     var folio = 'EMP-' + new Date().getFullYear() + '-' + String(Math.floor(100000 + Math.random() * 900000));
     $('pjRes').hidden = false;
     $('pjRes').innerHTML = '<div class="mod-head" style="margin-bottom:12px"><div><h3>Solicitud ' + folio + ' · ' + esc(c.n) + '</h3><p class="bsub" style="margin:0">Resultado de las reglas KYC/AML</p></div><span class="pill ' + pill + '">' + r.dec + '</span></div>' +
-      '<div class="kpis"><div class="kpi"><span class="k">Puntaje</span><span class="v">' + r.s + '</span></div><div class="kpi"><span class="k">Riesgo</span><span class="v">' + r.lvl + '</span></div><div class="kpi"><span class="k">Debida diligencia</span><span class="v">' + r.dd + '</span></div><div class="kpi"><span class="k">Beneficiarios finales</span><span class="v">' + c.ben.length + '</span><span class="s">' + c.ben.reduce(function (a, b) { return a + b.p; }, 0) + '% identificado</span></div></div>' +
+      '<div class="kpis"><div class="kpi"><span class="k">Puntaje</span><span class="v">' + r.s + '</span></div><div class="kpi"><span class="k">Riesgo</span><span class="v">' + r.lvl + '</span></div><div class="kpi"><span class="k">Debida diligencia</span><span class="v">' + r.dd + '</span></div></div>' +
       '<p class="bsub" style="margin:16px 0 0">' + (r.bl.length ? 'Bloqueos: ' + esc(r.bl.map(function (b) { return b.id + ' ' + b.n; }).join(' · ')) + '. ' : '') + 'Factores: ' + (r.f.length ? esc(r.f.join(', ')) : 'sin factores relevantes') + '. La empresa ya aparece en AML, Reglas KYC/AML y en las fichas KYC.</p>';
     $('pjRes').scrollIntoView({ behavior: 'smooth', block: 'start' });
     toast('Empresa registrada: ' + c.n);
   });
-  renderBen();
 
   /* ---------- Onboarding · Buscar y mantener clientes ---------- */
   var OPC = {
@@ -2131,9 +2114,8 @@ table.t td.acts .mini { margin-right: 2px; }
     var q = $('cliQ').value.trim(); if (!q) { $('cliQ').focus(); return; }
     var res = buscarClientes(q); $('cliMant').hidden = true; mant = null; cliSel = '';
     if (res.length) { $('cliRes').innerHTML = '<p class="bsub" style="margin:0 0 10px">' + (res.length === 1 ? 'Ya es cliente.' : res.length + ' clientes encontrados.') + ' Vea su ficha o mantenga sus datos en lugar de darlo de alta otra vez.</p>' + res.map(tarjetaCliente).join(''); if (res.length === 1) abrirCliente(res[0], 'datos'); return; }
-    var rutValido = rutOk(q);
-    $('cliRes').innerHTML = '<div class="box cli-card"><div><h3>No es cliente</h3><p>No hay clientes con «' + esc(q) + '». ' + (rutValido ? 'Inicie el alta con este RUT.' : 'Inicie el alta como persona natural o jurídica.') + '</p></div>' +
-      '<span class="acts" style="gap:10px"><button type="button" class="btn btn-p" data-alta="PN" data-rut="' + (rutValido ? esc(rutFmt(q)) : '') + '">Alta persona natural</button><button type="button" class="btn btn-g" data-alta="PJ" data-rut="' + (rutValido ? esc(rutFmt(q)) : '') + '">Alta persona jurídica</button></span></div>';
+    $('cliRes').innerHTML = '<div class="box cli-card"><div><h3>No es cliente</h3><p>No hay clientes con «' + esc(q) + '». Inicie el alta como persona natural o jurídica.</p></div>' +
+      '<span class="acts" style="gap:10px"><button type="button" class="btn btn-p" data-alta="PN">Alta persona natural</button><button type="button" class="btn btn-g" data-alta="PJ">Alta persona jurídica</button></span></div>';
   });
   function control(campo, valor) {
     var id = 'm_' + campo[0], v = valor == null ? '' : String(valor);
@@ -2315,8 +2297,8 @@ table.t td.acts .mini { margin-right: 2px; }
     if (e.target.closest('[data-ir-aml]')) { show('v-aml'); return; }
     var a = e.target.closest('[data-alta]');
     if (a) {
-      if (a.dataset.alta === 'PJ') { show('v-onbj'); if (a.dataset.rut) $('pjRut').value = a.dataset.rut; }
-      else { show('v-onb'); if (a.dataset.rut) { var r = document.getElementById('rut'); r.value = a.dataset.rut; r.dispatchEvent(new Event('input', { bubbles: true })); } }
+      // El alta parte con el formulario en blanco: el RUT buscado no se copia al formulario.
+      show(a.dataset.alta === 'PJ' ? 'v-onbj' : 'v-onb');
       return;
     }
     if (e.target.id === 'mGuardar') { guardarMant(); return; }
