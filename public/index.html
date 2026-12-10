@@ -1796,12 +1796,12 @@ table.t td.acts .mini { margin-right: 2px; }
     if (pj) {
       var noDecl = bf.filter(function (b) { return b.p >= MALLA_UMBRAL && dec.indexOf(b.k) < 0; }), sobra = (c.ben || []).filter(function (b) { return !bf.some(function (x) { return x.k === rutKey(b.rut) && x.p >= MALLA_UMBRAL; }); });
       html += '<p class="bsub">Personas naturales dentro de la malla con su participación efectiva (directa más indirecta) en ' + esc(c.n) + '. Desde ' + MALLA_UMBRAL + '% son beneficiarios finales.</p>' +
-        '<div class="tw"><table class="t"><tr><th>Persona natural</th><th>RUN</th><th>Vía</th><th class="n">Participación efectiva</th><th>Beneficiario final</th><th>Declarado en el onboarding</th></tr>' +
+        '<div class="tw"><table class="t"><tr><th>Persona natural</th><th>RUN</th><th>Vía</th><th class="n">Participación efectiva</th><th>Beneficiario final</th></tr>' +
         (bf.length ? bf.map(function (b) {
           var n = m.nodos[b.k], d = efectiva({ vinc: m.vinc.filter(function (x) { return x.de === b.k && x.a === m.raiz; }) }, b.k, m.raiz), ind = b.p - d;
-          return '<tr><td>' + esc(n.n) + (n.pep ? ' <span class="pill p-warn">PEP</span>' : '') + '</td><td>' + esc(n.rut) + '</td><td>' + [d ? 'directa ' + pctTxt(d) : '', ind > 0.001 ? 'indirecta ' + pctTxt(ind) : ''].filter(Boolean).join(' · ') + '</td><td class="n"><b>' + pctTxt(b.p) + '</b></td><td>' + (b.p >= MALLA_UMBRAL ? '<span class="pill p-ok">Sí</span>' : '<span class="pill p-mute">No (menos de ' + MALLA_UMBRAL + '%)</span>') + '</td><td>' + (dec.indexOf(b.k) >= 0 ? 'Sí' : b.p >= MALLA_UMBRAL ? '<span class="pill p-err">No declarado</span>' : '—') + '</td></tr>';
-        }).join('') : '<tr><td colspan="6" class="empty">El proveedor no informa personas naturales.</td></tr>') + '</table></div>' +
-        (noDecl.length || sobra.length ? '<div class="note">' + (noDecl.length ? 'La malla muestra beneficiarios finales que no se declararon en el onboarding: <b>' + esc(noDecl.map(function (b) { return m.nodos[b.k].n; }).join(', ')) + '</b>. ' : '') + (sobra.length ? 'Declarados que no aparecen como beneficiarios finales en la malla: <b>' + esc(sobra.map(function (b) { return b.n; }).join(', ')) + '</b>. ' : '') + 'Actualice los beneficiarios en «Mantener» o pida aclaración en la declaración jurada.</div>' : '');
+          return '<tr><td>' + esc(n.n) + (n.pep ? ' <span class="pill p-warn">PEP</span>' : '') + '</td><td>' + esc(n.rut) + '</td><td>' + [d ? 'directa ' + pctTxt(d) : '', ind > 0.001 ? 'indirecta ' + pctTxt(ind) : ''].filter(Boolean).join(' · ') + '</td><td class="n"><b>' + pctTxt(b.p) + '</b></td><td>' + (b.p >= MALLA_UMBRAL ? '<span class="pill p-ok">Sí</span>' : '<span class="pill p-mute">No (menos de ' + MALLA_UMBRAL + '%)</span>') + '</td></tr>';
+        }).join('') : '<tr><td colspan="5" class="empty">El proveedor no informa personas naturales.</td></tr>') + '</table></div>' +
+        (noDecl.length || sobra.length ? '<div class="note">' + (noDecl.length ? 'La malla muestra beneficiarios finales que no están en la ficha del cliente: <b>' + esc(noDecl.map(function (b) { return m.nodos[b.k].n; }).join(', ')) + '</b>. ' : '') + (sobra.length ? 'Están en la ficha pero no aparecen como beneficiarios finales en la malla: <b>' + esc(sobra.map(function (b) { return b.n; }).join(', ')) + '</b>. ' : '') + 'Actualice los beneficiarios en «Mantener» o pida aclaración en la declaración jurada.</div>' : '');
     }
     var otras = socs.filter(function (k) { return k !== m.raiz; });
     if (otras.length) html += (pj ? '<p class="bsub" style="margin-top:16px">Beneficiarios finales de las demás sociedades de la malla:</p>' : '<p class="bsub">Personas naturales que son beneficiarios finales de cada sociedad de la malla (' + MALLA_UMBRAL + '% o más efectivo).</p>') +
@@ -1828,11 +1828,17 @@ table.t td.acts .mini { margin-right: 2px; }
     var items = relKeys(m).map(function (k) { var n = m.nodos[k], d = m.vinc.filter(function (x) { return x.de === k && x.a === m.raiz; })[0]; return { k: k, n: n.n, rut: n.rut, tipo: n.tipo, rel: relacion(m, k), p: d ? d.p : null, ef: efectiva(m, k, m.raiz) }; });
     return h + djForm(c, items);
   }
+  // Relacionados que ya están en la ficha del cliente: beneficiarios finales, representante legal y los confirmados en la última declaración.
+  function enFicha(c) {
+    var s = {}; bens(c).forEach(function (b) { s[rutKey(b.rut)] = 1; }); if (c.repRut) s[rutKey(c.repRut)] = 1;
+    var ult = (c.djs || [])[0]; if (ult) ult.items.forEach(function (x) { if (x.confirma) s[rutKey(x.rut)] = 1; });
+    return s;
+  }
   function djForm(c, items) {
-    var pj = esPJ(c);
-    return '<div class="box" id="djBox"><p class="bsub">' + (pj ? 'El representante legal declara' : 'El cliente declara') + ' bajo juramento quiénes son los partícipes, socios y relacionados. Los datos de la malla vienen precargados: confirme cada uno y agregue los relacionados que el proveedor no informa (cónyuge, parientes, controladores, mandatarios).</p>' +
+    var pj = esPJ(c), fic = enFicha(c);
+    return '<div class="box" id="djBox"><p class="bsub">' + (pj ? 'El representante legal declara' : 'El cliente declara') + ' bajo juramento quiénes son los partícipes, socios y relacionados. Los datos de la malla vienen precargados y quedan marcados los que ya están en la ficha del cliente: confirme los demás y agregue los relacionados que el proveedor no informa (cónyuge, parientes, controladores, mandatarios).</p>' +
       (items.length ? '<div class="tw"><table class="t" id="djTbl"><tr><th>Confirma</th><th>Nombre</th><th>RUT</th><th>Relación</th><th class="n">% directo</th><th class="n">% efectivo</th></tr>' + items.map(function (it, i) {
-        return '<tr><td><input type="checkbox" data-dj-ok="' + i + '" checked aria-label="Confirma ' + esc(it.n) + '"></td><td>' + esc(it.n) + '</td><td>' + esc(it.rut) + '</td><td>' + esc(it.rel) + '</td><td class="n">' + (it.p != null ? pctTxt(it.p) : '—') + '</td><td class="n">' + (it.ef > 0.001 ? pctTxt(it.ef) : '—') + '</td></tr>';
+        return '<tr><td><input type="checkbox" data-dj-ok="' + i + '"' + (fic[rutKey(it.rut)] ? ' checked' : '') + ' aria-label="Confirma ' + esc(it.n) + '"></td><td>' + esc(it.n) + '</td><td>' + esc(it.rut) + '</td><td>' + esc(it.rel) + '</td><td class="n">' + (it.p != null ? pctTxt(it.p) : '—') + '</td><td class="n">' + (it.ef > 0.001 ? pctTxt(it.ef) : '—') + '</td></tr>';
       }).join('') + '</table></div>' : '') +
       '<h3 style="margin-top:18px;font-size:15px">Otros relacionados</h3><div class="tw"><table class="t" id="djExtra"></table></div><button type="button" class="mini" id="djAdd">+ Agregar relacionado</button>' +
       '<div class="grid" style="margin-top:14px"><div class="f"><label for="djNom">Declarante</label><input type="text" id="djNom" value="' + esc(pj ? c.rep || '' : c.n) + '"></div><div class="f"><label for="djRut">RUN del declarante</label><input type="text" id="djRut" value="' + esc(pj ? c.repRut || '' : c.rut) + '"></div>' +
