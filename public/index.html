@@ -1015,7 +1015,7 @@ table.t td.acts .mini { margin-right: 2px; }
   <div class="mod-head"><div><p class="eyebrow">Onboarding · Reglas de negocio</p><h2>Reglas KYC/AML</h2><p class="sub">Un mismo motor de reglas evalúa a personas naturales y jurídicas. Las reglas de bloqueo detienen la solicitud y las de puntaje definen el nivel de riesgo y la debida diligencia.</p></div><span class="tag-demo">Reglas de ejemplo</span></div>
   <div class="kpis" id="kycKpis"></div>
   <div class="box"><h3>Reglas vigentes</h3><p class="bsub">Bajo: 0 a 1 punto (diligencia simplificada) · Medio: 2 a 3 (estándar) · Alto: 4 o más (reforzada).</p><div class="tw"><table class="t" id="kycRules"></table></div></div>
-  <div class="box"><h3>Resultado por cliente</h3><p class="bsub">Clientes de la cartera y los que entraron por el onboarding.</p><div class="tw"><table class="t" id="kycEval"></table></div></div>
+  <div class="box"><div class="mod-head" style="margin-bottom:8px"><div><h3>Resultado por cliente</h3><p class="bsub" style="margin:0">Las reglas se vuelven a correr cada vez que se actualiza un cliente. Arriba, los evaluados más recientemente.</p></div><button type="button" class="btn btn-g" id="kycCorrer">Correr reglas a toda la cartera</button></div><div class="tw"><table class="t" id="kycEval"></table></div></div>
 </section>
 
 <!-- Open Finance: activos y pasivos del cliente, con su consentimiento por institución.
@@ -1680,6 +1680,18 @@ table.t td.acts .mini { margin-right: 2px; }
     return { s: s, f: f, lvl: lvl, dd: lvl === 'Alto' ? 'Reforzada' : lvl === 'Medio' ? 'Estándar' : 'Simplificada', dec: dec, bl: bl };
   }
   window.TOBE_score = score;
+  /* Cada vez que cambia un cliente se vuelven a correr las reglas y se registra la corrida: fecha, motivo, resultado y el resultado anterior. */
+  var KYC_EV_KEY = 'tobe-kyc-eval';
+  function evalDe(rut) { return (store(KYC_EV_KEY) || {})[String(rut || '').replace(/[^0-9kK]/g, '').toUpperCase()] || null; }
+  function reglasAplicadas(c, r) { return r.bl.map(function (b) { return b.id; }).concat(RULES.filter(function (x) { return x.t === 'puntaje' && !((x.a === 'PN' && esPJ(c)) || (x.a === 'PJ' && !esPJ(c))) && x.f(c); }).map(function (x) { return x.id; })); }
+  function correrReglas(c, motivo, viejo) {
+    if (!c) return null;
+    var t = store(KYC_EV_KEY) || {}, k = String(c.rut || '').replace(/[^0-9kK]/g, '').toUpperCase(), r = score(c), prev = t[k];
+    var vs = !prev && viejo ? score(viejo) : null, ant = prev ? { s: prev.s, lvl: prev.lvl, dec: prev.dec } : vs ? { s: vs.s, lvl: vs.lvl, dec: vs.dec } : null;
+    t[k] = { fecha: new Date().toISOString(), motivo: motivo, s: r.s, lvl: r.lvl, dec: r.dec, reglas: reglasAplicadas(c, r), antes: ant };
+    store(KYC_EV_KEY, t); return t[k];
+  }
+  function cambioEval(ev) { return !!(ev && ev.antes && (ev.antes.lvl !== ev.lvl || ev.antes.dec !== ev.dec || ev.antes.s !== ev.s)); }
   /* Los clientes guardados en este navegador (altas y mantenciones) reemplazan al de la cartera con el mismo RUT. */
   var rutKey = function (r) { return String(r || '').replace(/[^0-9kK]/g, '').toUpperCase(); };
   function clients() {
@@ -2002,7 +2014,7 @@ table.t td.acts .mini { margin-right: 2px; }
   $('amlTbl').addEventListener('click', function (e) { var b = e.target.closest('button[data-al]'); if (!b) return; var a = ALERTS[+b.dataset.i]; a.s = b.dataset.al; toast(a.id + ': ' + (a.s === 'Escalada' ? 'escalada al oficial de cumplimiento' : a.s === 'Cerrada' ? 'descartada' : 'en revisión')); renderAml(); });
   window.TOBE_addClient = function (c) { var k = function (x) { return String(x.rut || '').replace(/[^0-9kK]/g, '').toUpperCase(); };
     var list = (store('tobe-onb-clients') || []).filter(function (x) { return !k(c) || k(x) !== k(c); }); c.src = 'Onboarding';
-    list.unshift(c); store('tobe-onb-clients', list.slice(0, 300));
+    list.unshift(c); store('tobe-onb-clients', list.slice(0, 300)); correrReglas(c, 'Onboarding');
     if (esPJ(c) && score(c).dec === 'Aprobada') aplicarMalla(c, 'Automática al aprobar el onboarding');
     if (window.TOBE_fijarActivo) setTimeout(function () { window.TOBE_fijarActivo(c); }, 0); };
 
@@ -2235,7 +2247,7 @@ table.t td.acts .mini { margin-right: 2px; }
     ['monto', 'Monto estimado', OPC.montoPJ], ['origen', 'Origen de los fondos', OPC.origenPJ], ['proposito', 'Propósito de la cuenta', OPC.propPJ], ['rep', 'Representante legal', 'text'], ['repRut', 'RUN del representante', 'text']];
   var mant = null, mBen = [];
   var normal = function (s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); };
-  function guardarCliente(c) { var list = (store('tobe-onb-clients') || []).filter(function (x) { return rutKey(x.rut) !== rutKey(c.rut); }); list.unshift(c); store('tobe-onb-clients', list.slice(0, 300)); }
+  function guardarCliente(c, motivo) { var viejo = clientePorRut(c.rut), list = (store('tobe-onb-clients') || []).filter(function (x) { return rutKey(x.rut) !== rutKey(c.rut); }); list.unshift(c); store('tobe-onb-clients', list.slice(0, 300)); correrReglas(c, motivo || 'Actualización del cliente', viejo); }
   var RIESGO_PILL = { Alto: 'p-err', Medio: 'p-warn', Bajo: 'p-ok' };
   // Última mantención: la del historial; si no hay, la fecha de ejemplo de la cartera.
   function fechaMant(c) { var h = (c.historial || [])[0], f = h ? h.fecha : c.ultMant; return f ? new Date(f.length === 10 ? f + 'T12:00:00' : f).toLocaleDateString('es-CL') : '—'; }
@@ -2352,8 +2364,16 @@ table.t td.acts .mini { margin-right: 2px; }
     return '<div class="kpis"><div class="kpi"><span class="k">Puntaje</span><span class="v">' + r.s + '</span></div><div class="kpi"><span class="k">Riesgo</span><span class="v">' + r.lvl + '</span></div>' +
       '<div class="kpi"><span class="k">Debida diligencia</span><span class="v">' + r.dd + '</span></div><div class="kpi"><span class="k">Próxima revisión</span><span class="v">' + prox.toLocaleDateString('es-CL') + '</span><span class="s">Cada ' + meses + ' meses</span></div></div>' +
       '<div class="tw" style="margin-top:16px"><table class="t"><tr><th>Regla</th><th>Descripción</th><th>Tipo</th><th>Resultado</th><th class="n">Efecto</th></tr>' + filas + '</table></div>' +
-      '<p class="bsub" style="margin-top:12px">Decisión: <b>' + r.dec + '</b>' + (r.bl.length ? ' por ' + esc(r.bl.map(function (b) { return b.id; }).join(', ')) : '') + '.</p>';
+      '<p class="bsub" style="margin-top:12px">Decisión: <b>' + r.dec + '</b>' + (r.bl.length ? ' por ' + esc(r.bl.map(function (b) { return b.id; }).join(', ')) : '') + '.</p>' +
+      (function () { var ev = evalDe(c.rut); return '<div class="acts" style="margin-top:12px;align-items:center;gap:12px"><button type="button" class="btn btn-g" data-kyc-correr>Volver a correr reglas</button><span class="bsub" style="margin:0">' + (ev ? 'Última corrida: ' + new Date(ev.fecha).toLocaleString('es-CL', { dateStyle: 'short', timeStyle: 'short' }) + ' · ' + esc(ev.motivo) + (cambioEval(ev) ? ' · antes ' + ev.antes.lvl.toLowerCase() + ', ' + ev.antes.dec.toLowerCase() : '') : 'Sin corridas registradas desde la carga de la cartera.') + '</span></div>'; })();
   }
+  $('cliMant').addEventListener('click', function (e) {
+    if (!e.target.closest('[data-kyc-correr]')) return;
+    var c = clientePorRut(cliSel); if (!c) return;
+    var ev = correrReglas(c, 'Corrida manual');
+    toast('Reglas corridas para ' + c.n + ': ' + (cambioEval(ev) ? 'cambió a ' + ev.lvl.toLowerCase() + ' · ' + ev.dec.toLowerCase() : 'sin cambios (' + ev.lvl.toLowerCase() + ')'));
+    renderFicha();
+  });
   function fichaAml(c, r) {
     var al = ALERTS.filter(function (a) { return a.c === c.n; }), abiertas = al.filter(function (a) { return a.s === 'Abierta' || a.s === 'En revisión' || a.s === 'Escalada'; }).length;
     var pill = { 'Abierta': 'p-warn', 'En revisión': 'p-info', 'Escalada': 'p-err', 'Cerrada': 'p-mute' };
@@ -2401,16 +2421,16 @@ table.t td.acts .mini { margin-right: 2px; }
     var docs = TOBE_DOCS.elegidos(document.querySelector('#cliTab [data-doc-ctx="mant"]'));
     if (!cambios.length && !docs.length) { toast('No hay cambios que guardar'); return; }
     if (!cambios.length) {
-      nuevo.contratos = TOBE_DOCS.generar(docs, nuevo, 'Mantención').concat(c.contratos || []); guardarCliente(nuevo);
+      nuevo.contratos = TOBE_DOCS.generar(docs, nuevo, 'Mantención').concat(c.contratos || []); guardarCliente(nuevo, 'Documentos generados');
       toast(docs.length === 1 ? 'Documento generado y registrado' : docs.length + ' documentos generados y registrados'); abrirCliente(nuevo, 'documentos'); return;
     }
     if (docs.length) { nuevo.contratos = TOBE_DOCS.generar(docs, nuevo, 'Mantención').concat(c.contratos || []); cambios.push('Documentos generados: ' + docs.length); }
     var despues = score(nuevo);
     nuevo.historial = [{ fecha: new Date().toISOString(), cambios: cambios, antes: { lvl: antes.lvl, dec: antes.dec }, despues: { lvl: despues.lvl, dec: despues.dec } }].concat(c.historial || []);
     nuevo.actualizado = nuevo.historial[0].fecha;
-    guardarCliente(nuevo);
+    guardarCliente(nuevo, 'Mantención');
     if (pj && despues.dec === 'Aprobada' && antes.dec !== 'Aprobada') nuevo = aplicarMalla(nuevo, 'Automática al aprobar el cliente').c;
-    toast('Cliente actualizado: ' + nuevo.n + (antes.lvl !== despues.lvl ? ' · riesgo ' + antes.lvl.toLowerCase() + ' → ' + despues.lvl.toLowerCase() : ''));
+    toast('Cliente actualizado y reglas KYC/AML corridas: ' + (antes.lvl !== despues.lvl ? 'riesgo ' + antes.lvl.toLowerCase() + ' → ' + despues.lvl.toLowerCase() : 'riesgo ' + despues.lvl.toLowerCase()) + (antes.dec !== despues.dec ? ' · ' + despues.dec.toLowerCase() : ''));
     $('cliRes').innerHTML = tarjetaCliente(nuevo); abrirCliente(nuevo, 'mantener'); renderCliTbl();
   }
   function renderCliTbl() {
@@ -2673,11 +2693,19 @@ table.t td.acts .mini { margin-right: 2px; }
       return '<tr><td>' + r.id + '</td><td>' + esc(r.n) + '</td><td>' + (r.a === 'PN' ? 'Persona natural' : r.a === 'PJ' ? 'Persona jurídica' : 'Ambas') + '</td><td><span class="pill ' + (r.t === 'bloqueo' ? 'p-err' : 'p-info') + '">' + (r.t === 'bloqueo' ? 'Bloqueo' : 'Puntaje') + '</span></td><td>' + (r.t === 'bloqueo' ? r.ef : '+' + r.p + ' ' + (r.p === 1 ? 'punto' : 'puntos')) + '</td></tr>';
     }).join('');
     var dp = { 'Aprobada': 'p-ok', 'Aprobación del oficial de cumplimiento': 'p-warn', 'Pendiente de antecedentes': 'p-warn', 'Rechazada': 'p-err' };
-    $('kycEval').innerHTML = '<tr><th>Cliente</th><th>Tipo</th><th>Reglas que aplicaron</th><th class="n">Puntaje</th><th>Riesgo</th><th>Decisión</th></tr>' + cl.map(function (c) {
-      var ap = c.r.bl.map(function (b) { return b.id; }).concat(RULES.filter(function (r) { return r.t === 'puntaje' && !((r.a === 'PN' && esPJ(c)) || (r.a === 'PJ' && !esPJ(c))) && r.f(c); }).map(function (r) { return r.id; }));
-      return '<tr><td>' + esc(c.n) + (c.src === 'Onboarding' ? ' <span class="pill p-info">Nuevo</span>' : '') + '</td><td>' + (esPJ(c) ? 'Persona jurídica' : 'Persona natural') + '</td><td>' + (ap.length ? ap.join(', ') : '—') + '</td><td class="n">' + c.r.s + '</td><td>' + c.r.lvl + '</td><td><span class="pill ' + dp[c.r.dec] + '">' + c.r.dec + '</span></td></tr>';
+    cl.forEach(function (c) { c.ev = evalDe(c.rut); });
+    cl.sort(function (p, q) { var a = p.ev ? p.ev.fecha : '', b = q.ev ? q.ev.fecha : ''; return a < b ? 1 : a > b ? -1 : 0; });
+    $('kycEval').innerHTML = '<tr><th>Cliente</th><th>Tipo</th><th>Reglas que aplicaron</th><th class="n">Puntaje</th><th>Riesgo</th><th>Decisión</th><th>Última corrida</th></tr>' + cl.map(function (c) {
+      var ap = reglasAplicadas(c, c.r), ev = c.ev, camb = cambioEval(ev);
+      var corrida = ev ? new Date(ev.fecha).toLocaleString('es-CL', { dateStyle: 'short', timeStyle: 'short' }) + '<br><span class="bsub" style="margin:0">' + esc(ev.motivo) + (camb ? ' · antes ' + ev.antes.lvl.toLowerCase() + ' (' + ev.antes.s + ')' + (ev.antes.dec !== ev.dec ? ', ' + esc(ev.antes.dec.toLowerCase()) : '') : '') + '</span>' : '<span class="bsub" style="margin:0">Carga de la cartera</span>';
+      return '<tr><td><button type="button" class="mini neutro" data-kyc-ver="' + esc(c.rut) + '">' + esc(c.n) + '</button>' + (c.src === 'Onboarding' ? ' <span class="pill p-info">Nuevo</span>' : '') + (camb ? ' <span class="pill p-warn">Cambió</span>' : ev && ev.motivo !== 'Onboarding' && ev.motivo.indexOf('Corrida') !== 0 ? ' <span class="pill p-mute">Actualizado</span>' : '') + '</td><td>' + (esPJ(c) ? 'Persona jurídica' : 'Persona natural') + '</td><td>' + (ap.length ? ap.join(', ') : '—') + '</td><td class="n">' + c.r.s + '</td><td>' + c.r.lvl + '</td><td><span class="pill ' + dp[c.r.dec] + '">' + c.r.dec + '</span></td><td>' + corrida + '</td></tr>';
     }).join('');
   }
+  $('kycCorrer').addEventListener('click', function () {
+    var L = clients(), n = 0; L.forEach(function (c) { if (cambioEval(correrReglas(c, 'Corrida de toda la cartera'))) n++; });
+    toast('Reglas corridas para ' + L.length + ' clientes · ' + (n ? n + (n === 1 ? ' cambió' : ' cambiaron') + ' de resultado' : 'sin cambios')); renderKyc();
+  });
+  $('kycEval').addEventListener('click', function (e) { var b = e.target.closest('[data-kyc-ver]'); if (!b) return; var c = clientePorRut(b.dataset.kycVer); if (c) { show('v-cli'); abrirCliente(c, 'reglas'); } });
 
   /* ---------- Open Finance: activos y pasivos con consentimiento por institución ----------
      Cada autorización dice institución, qué datos (activos, pasivos), finalidad y vigencia; se puede revocar.
@@ -2799,7 +2827,7 @@ table.t td.acts .mini { margin-right: 2px; }
      Se lee en este navegador; los datos alimentan el KYC/AML (ingresos frente al monto declarado), el dashboard y Wealth 360. */
   var CT_KEY = 'tobe-carpetas', ctPend = null;
   function ctDe(rut) { return (store(CT_KEY) || {})[rutKey(rut)] || null; }
-  function guardarCt(rut, v) { var t = store(CT_KEY) || {}; if (v) t[rutKey(rut)] = v; else delete t[rutKey(rut)]; store(CT_KEY, t); }
+  function guardarCt(rut, v) { var t = store(CT_KEY) || {}; if (v) t[rutKey(rut)] = v; else delete t[rutKey(rut)]; store(CT_KEY, t); correrReglas(clientePorRut(rut), v ? 'Carpeta tributaria cargada' : 'Carpeta tributaria quitada'); }
   function montoMin(m) { m = String(m || ''); if (/^Hasta/i.test(m)) return 0; var x = m.match(/\$\s?([\d.]+)/); return x ? +x[1].replace(/\./g, '') + (/M[aá]s de/i.test(m) ? 1 : 0) : 0; }
   var parteBienes = function (d) { return (d.bienes || []).reduce(function (t, b) { return t + b.avaluo * (b.derecho || 100) / 100; }, 0); };
   function diasDesde(f) { var m = String(f || '').match(/(\d{2})\/(\d{2})\/(\d{4})/); return m ? Math.floor((Date.now() - new Date(+m[3], +m[2] - 1, +m[1])) / 864e5) : null; }
