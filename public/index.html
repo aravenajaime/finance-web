@@ -3215,7 +3215,8 @@ table.t td.acts .mini { margin-right: 2px; }
     '333333333': { cmf: 'deudas-11205.pdf', cart: ['cartola-11205-litoral.pdf'] },
     '444444444': { cmf: 'deudas-20917.pdf', cart: ['cartola-20917-cordillera.pdf'] },
     '154328769': { cmf: 'deudas-valentina-soto.pdf', cart: ['cartola-valentina-soto-austral.pdf', 'cartola-valentina-soto-andes.pdf'] },
-    '765432103': { cmf: 'deudas-los-aromos.pdf', cart: ['cartola-los-aromos-cordillera.pdf'] }
+    '765432103': { cmf: 'deudas-los-aromos.pdf', cart: ['cartola-los-aromos-cordillera.pdf'] },
+    '769075100': { cmf: 'deudas-76907510.pdf', cart: ['cartola-76907510-litoral.pdf'], ct: 'carpeta-tributaria-76907510.pdf' }
   };
   // Filas del informe tal como se guardan al cargarlo (mismo criterio que «Cargar al cliente»).
   function filasCmfParaGuardar(filas) {
@@ -3231,7 +3232,7 @@ table.t td.acts .mini { margin-right: 2px; }
   }
   function ejemplosHtml(a) {
     var e = EJEMPLOS[digitos(a.rut)]; if (!e) return '';
-    return '<div class="box ej-box"><div><h3>Documentos de ejemplo</h3><p class="bsub" style="margin:0">Para probar la demo: informe de deudas CMF y ' + e.cart.length + (e.cart.length === 1 ? ' cartola' : ' cartolas') + ' de inversión con datos ficticios de ' + esc(a.n) + '. Reemplazan lo cargado antes para estas instituciones.</p></div>' +
+    return '<div class="box ej-box"><div><h3>Documentos de ejemplo</h3><p class="bsub" style="margin:0">Para probar la demo: informe de deudas CMF, ' + (e.ct ? 'carpeta tributaria y ' : '') + e.cart.length + (e.cart.length === 1 ? ' cartola' : ' cartolas') + ' de inversión con datos ficticios de ' + esc(a.n) + '. Reemplazan lo cargado antes para estas instituciones.</p></div>' +
       '<span class="acts" style="gap:10px;align-items:center"><button type="button" class="btn btn-p" id="ejCargar">Cargar documentos de ejemplo</button><a class="mini neutro" href="./ejemplos/' + e.cmf + '" target="_blank" rel="noopener">Ver informe</a></span><p class="bsub" id="ejEstado" style="margin:8px 0 0;flex-basis:100%"></p></div>';
   }
   async function cargarEjemplos(a, silencioso) {
@@ -3248,7 +3249,12 @@ table.t td.acts .mini { margin-right: 2px; }
         if (!r.rut || digitos(r.rut) === digitos(a.rut)) filas = filas.concat(r.filas.filter(function (x) { return x.saldo > 0; }));
       }
       guardarCartolas(a.rut, filas);
-      if (!silencioso) toast('Ejemplos cargados para ' + a.n + ': informe de deudas y ' + filas.length + ' saldos de cartolas');
+      if (e.ct) {
+        var ct = analizarCarpeta(await leerPdfTexto(await bajar(e.ct)));
+        if (ct.rut && rutKey(ct.rut) !== rutKey(a.rut)) throw new Error('la carpeta tributaria es de otro RUT');
+        guardarCt(a.rut, { cargada: new Date().toISOString(), archivo: e.ct, d: ct });
+      }
+      if (!silencioso) toast('Ejemplos cargados para ' + a.n + ': informe de deudas, ' + (e.ct ? 'carpeta tributaria y ' : '') + filas.length + ' saldos de cartolas');
     } catch (err) { toast('No se pudieron cargar los ejemplos: ' + (err && err.message || err)); return false; }
     if (!silencioso) { refrescarDocs(); renderActivo(); }
     return true;
