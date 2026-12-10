@@ -1678,7 +1678,6 @@ tr.al-sel td { background: #F6EFE9; }
     { id: 'AL-2290', c: 'Cliente 20917', r: 'Posible fraccionamiento de depósitos', op: 'Depósitos fraccionados', sen: 'Fraccionamiento de operaciones', m: 46, sc: 76, s: 'Abierta' },
     { id: 'AL-2287', c: 'Cliente 11205', r: 'Transferencia a país de alto riesgo', op: 'Transferencia internacional', sen: 'Jurisdicción de alto riesgo', m: 95, sc: 88, s: 'En revisión' },
     { id: 'AL-2284', c: 'Cliente 30551', r: 'Cliente PEP con operación relevante', op: 'Aporte', sen: 'Operación relevante de un PEP', m: 220, sc: 70, s: 'En revisión' },
-    { id: 'AL-2279', c: 'Cliente 18840', r: 'Rescate anticipado tras aporte reciente', op: 'Rescate', sen: 'Operación sin lógica económica', m: 60, sc: 64, s: 'Escalada' },
     { id: 'AL-2275', c: 'Cliente 22013', r: 'Cambio frecuente de cuenta bancaria', op: 'Cambio de cuenta de pago', sen: 'Cambios reiterados de datos', m: 12, sc: 41, s: 'Cerrada' }
   ];
   /* Alertas UAF: nacen de los movimientos y operaciones. Lo escalado va al ROS; el efectivo sobre 450 UF, al ROE. */
@@ -1696,7 +1695,7 @@ tr.al-sel td { background: #F6EFE9; }
   var PILL_AL = { 'Abierta': 'p-warn', 'En gestión': 'p-info', 'Devuelta al ejecutivo': 'p-warn', 'En cumplimiento': 'p-info', 'En revisión': 'p-info', 'Escalada': 'p-err', 'Cerrada': 'p-mute' };
   (function () {
     var g = store(K_UAF);
-    if (g && g.length) { ALERTS.length = 0; g.forEach(function (a) { ALERTS.push(a); }); return; }
+    if (g && g.length) { ALERTS.length = 0; g.forEach(function (a) { if (a.id !== 'AL-2279') ALERTS.push(a); }); if (ALERTS.length !== g.length) store(K_UAF, ALERTS); return; }
     var EJE = { 'Cliente 10482': 'Camila Rojas', 'Cliente 20917': 'Camila Rojas' };
     var dia = function (d, h) { var f = new Date(); f.setDate(f.getDate() - d); f.setHours(h || 9, 30, 0, 0); return f.toISOString(); };
     ALERTS.forEach(function (a, i) {
@@ -1710,7 +1709,6 @@ tr.al-sel td { background: #F6EFE9; }
         paso(11 - i, 16, a.eje, 'Ejecutivo comercial', 'Envió a cumplimiento', 'En gestión', 'En cumplimiento', a.expl);
         a.s = 'En cumplimiento';
       }
-      if (a.id === 'AL-2279') { paso(5, 12, 'Oficial de cumplimiento', 'Cumplimiento', 'Escaló a ROS', 'En cumplimiento', 'Escalada', 'Sin justificación económica ni respaldo de fondos. Se prepara el Reporte de Operación Sospechosa.'); a.s = 'Escalada'; }
       if (a.id === 'AL-2275') { paso(4, 15, 'Oficial de cumplimiento', 'Cumplimiento', 'Cerró la alerta', 'En cumplimiento', 'Cerrada', 'Cambio de cuenta justificado con certificado bancario. Se descarta.'); a.s = 'Cerrada'; }
       a.fg = a.flujo[a.flujo.length - 1].f;
     });
@@ -1727,7 +1725,6 @@ tr.al-sel td { background: #F6EFE9; }
     if (f === 'Mi bandeja') return u.rol === 'eje' ? b === 'eje' && a.eje === u.n : u.rol === 'cum' ? b === 'cum' : b === 'eje' || b === 'cum';
     if (f === 'Bandeja ejecutivo') return b === 'eje';
     if (f === 'Bandeja cumplimiento') return b === 'cum';
-    if (f === 'Escaladas (ROS)') return a.s === 'Escalada';
     if (f === 'Cerradas') return a.s === 'Cerrada';
     return true;
   }
@@ -2099,11 +2096,10 @@ tr.al-sel td { background: #F6EFE9; }
     kpis('amlKpis', [
       { k: 'Bandeja ejecutivo', v: enB('eje'), s: cnt('Devuelta al ejecutivo') + ' devueltas por más información', c: cnt('Devuelta al ejecutivo') ? 'warn-k' : '' },
       { k: 'Bandeja cumplimiento', v: enB('cum'), s: 'Por resolver', c: enB('cum') ? 'warn-k' : '' },
-      { k: 'Escaladas a ROS', v: cnt('Escalada'), s: 'Reporte de operación sospechosa', c: cnt('Escalada') ? 'alert-k' : '' },
       { k: 'Operaciones para ROE', v: ALERTS.filter(function (a) { return a.ef && a.s !== 'Cerrada'; }).length, s: 'Efectivo sobre 450 UF' },
       { k: 'Alertas AML · riesgo alto', v: cl.filter(function (c) { return c.lvl === 'Alto'; }).length, s: 'Medio: ' + cl.filter(function (c) { return c.lvl === 'Medio'; }).length + ' · de ' + cl.length + ' clientes', c: cl.some(function (c) { return c.lvl === 'Alto'; }) ? 'alert-k' : '' }
     ]);
-    $('amlFilters').innerHTML = ['Mi bandeja', 'Bandeja ejecutivo', 'Bandeja cumplimiento', 'Escaladas (ROS)', 'Cerradas', 'Todas'].map(function (f) { var n = ALERTS.filter(function (a) { return enFiltro(a, f, u); }).length; return '<button type="button" class="' + (f === amlFilter ? 'on' : '') + '" data-f="' + f + '">' + f + ' (' + n + ')</button>'; }).join('');
+    $('amlFilters').innerHTML = ['Mi bandeja', 'Bandeja ejecutivo', 'Bandeja cumplimiento', 'Cerradas', 'Todas'].map(function (f) { var n = ALERTS.filter(function (a) { return enFiltro(a, f, u); }).length; return '<button type="button" class="' + (f === amlFilter ? 'on' : '') + '" data-f="' + f + '">' + f + ' (' + n + ')</button>'; }).join('');
     $('amlQuien').textContent = 'Usted: ' + u.n + ' · ' + u.p + (u.rol === 'eje' ? '. «Mi bandeja» muestra las alertas de sus clientes que debe gestionar.' : u.rol === 'cum' ? '. «Mi bandeja» muestra las alertas enviadas a cumplimiento para resolver.' : u.rol === 'adm' ? '. Puede actuar como ejecutivo y como cumplimiento.' : '. Perfil de solo lectura.');
     var rows = ALERTS.filter(function (a) { return enFiltro(a, amlFilter, u); }).sort(function (p, q) { return (q.fg || '') < (p.fg || '') ? -1 : 1; });
     $('amlTbl').innerHTML = '<tr><th>Alerta</th><th>Cliente</th><th>Operación</th><th>Señal de alerta UAF</th><th class="n">Monto MM$</th><th>Estado</th><th>Bandeja</th><th>Última gestión</th><th>Reporte UAF</th><th></th></tr>' +
