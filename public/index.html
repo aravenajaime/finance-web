@@ -1049,6 +1049,7 @@ table.t td.acts .mini { margin-right: 2px; }
   </div>
   <div class="box"><h3>Cartera frente al perfil de inversionista</h3><p class="bsub" id="wPerfSub"></p><div class="tw"><table class="t" id="wPerf"></table></div></div>
   <div class="box"><h3>Posiciones</h3><p class="bsub">Cada posición indica su origen y la fecha del dato.</p><div class="tw"><table class="t" id="wPos"></table></div></div>
+  <div class="box" id="wPas"></div>
   <div id="wGrupoWrap"></div>
 </section>
 
@@ -3510,6 +3511,7 @@ table.t td.acts .mini { margin-right: 2px; }
     var c = W[wSel];
     var gT = grupoDe(c.rut); // posición del grupo: al final de la vista, colapsable (cerrada por defecto)
     $('wGrupoWrap').innerHTML = '<details class="box w-grupo"' + (wGrupoDetAbierto ? ' open' : '') + '><summary>Posición del grupo' + (gT ? ' · ' + esc(gT.m.nodos[gT.m.raiz].n) : '') + '</summary>' + grupoHtml(c) + '</details>';
+    $('wPas').innerHTML = pasivosW360(c);
     var pos = c.pos.map(function (p) { return { ins: p[0], inst: p[1], org: p[2], cl: p[3], mon: p[4], monto: p[5], clp: p[4] === 'USD' ? p[5] * USD : p[5], rent: p[6], fecha: p[7], con: p[8] }; });
     $('wVt').hidden = !pos.length;
     if (!pos.length) { $('wKpis').innerHTML = ''; ['wClase', 'wInst'].forEach(function (id) { $(id).innerHTML = '<p class="empty">Sin posiciones.</p>'; }); $('wPerf').innerHTML = ''; $('wPos').innerHTML = '<tr><td class="empty">Este cliente aún no tiene posiciones en Wealth 360. Conecte sus cuentas con Open Finance (arriba).</td></tr>'; return; }
@@ -3542,6 +3544,18 @@ table.t td.acts .mini { margin-right: 2px; }
     }).join('');
   }
 
+  // Pasivos del cliente en Wealth 360: deuda directa del Informe de Deudas CMF (todo el sistema financiero).
+  function pasivosW360(c) {
+    var r = ofResumen(c.rut, c.pj), h = '<h3>Pasivos</h3>';
+    if (!r.cmf) return h + '<p class="bsub">Sin Informe de Deudas CMF cargado. Cárguelo en «Documentos y APIs» de la ficha del cliente para ver sus deudas en el sistema financiero.</p>';
+    h += '<p class="bsub">Deuda directa según el Informe de Deudas CMF' + (r.cmf.fecha ? ' al ' + esc(r.cmf.fecha) : '') + '. Total ' + clp(r.pasivos) + (r.mora ? ' · en mora ' + clp(r.mora) : '') + '.</p>';
+    if (!r.pas.length) h += '<p class="bsub">Sin deuda directa en el sistema financiero.</p>';
+    else h += '<div class="tw"><table class="t"><tr><th>Institución</th><th>Tipo de crédito</th><th class="n">Deuda</th><th class="n">Vigente</th><th class="n">En mora</th></tr>' + r.pas.slice().sort(function (a, b) { return b.saldo - a.saldo; }).map(function (x) {
+      return '<tr><td>' + esc(x.inst) + '</td><td>' + esc(x.credito || '—') + '</td><td class="n">' + clp(x.saldo) + '</td><td class="n">' + clp(x.vigente) + '</td><td class="n">' + (x.mora ? '<span class="pill p-err">' + clp(x.mora) + '</span>' : '—') + '</td></tr>';
+    }).join('') + '<tr class="g-tot"><td colspan="2"><b>Total</b></td><td class="n"><b>' + clp(r.pasivos) + '</b></td><td class="n"><b>' + clp(r.pasivos - r.mora) + '</b></td><td class="n"><b>' + (r.mora ? clp(r.mora) : '—') + '</b></td></tr></table></div>';
+    if (r.indirecta) h += '<p class="bsub" style="margin-top:8px">Además es aval o codeudor por ' + clp(r.indirecta) + ' (deuda indirecta, no se suma).</p>';
+    return h;
+  }
   /* Regla Wealth 360: los activos se separan en lo que el cliente tiene en Vantrust (custodia de la corredora y la AGF)
      y lo que tiene en el resto del sistema (Open Finance, cartolas y declarados), con su porcentaje del total y por clase de activo. */
   var esVantrust = function (p) { return p.org === 'Custodia Vantrust' || /vantrust/i.test(p.inst || ''); };
