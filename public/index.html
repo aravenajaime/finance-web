@@ -97,6 +97,15 @@ header.top { grid-column: 1 / -1; display: flex; align-items: center; justify-co
 .f input:focus, .f select:focus, .f textarea:focus { border-color: var(--cyan); }
 .f.bad input, .f.bad select, .f.bad textarea { border-color: var(--err); }
 .f.good input { border-color: rgba(46,125,79,.6); }
+.soc { border: 1.5px solid var(--line); border-radius: 12px; padding: 14px; margin-bottom: 12px; display: grid; gap: 12px; }
+.soc-row { display: flex; flex-wrap: wrap; gap: 10px 12px; align-items: flex-end; }
+.soc-row .f-n { flex: 2 1 200px; } .soc-row .f-r { flex: 1 1 130px; } .soc-row .f-t { flex: 1 1 150px; } .soc-row .f-p { flex: 0 0 120px; }
+.soc-sub { margin-left: 22px; padding-left: 14px; border-left: 3px solid var(--line); display: grid; gap: 10px; justify-items: start; }
+.soc-sub .soc-row { width: 100%; }
+.soc-pep { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; padding-bottom: 12px; }
+.soc-del { padding: 10px 14px; }
+.soc-tot { font-size: 14px; font-weight: 600; margin: 4px 0 0; }
+.soc-msg { font-size: 13px; color: var(--err); margin: 6px 0 0; }
 
 .choice { display: grid; gap: 10px; }
 .choice.row { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
@@ -1034,6 +1043,12 @@ tr.al-sel td { background: #F6EFE9; }
       <div class="f"><label for="pjRepRut">RUN</label><input type="text" id="pjRepRut" autocomplete="off"><p class="msg"></p></div>
       <div class="f full"><label class="lbl"><input type="checkbox" id="pjFacultades"> Facultades verificadas en escritura o certificado de vigencia</label></div>
     </div>
+    <h3 style="margin-top:26px">Socios y participaciones <span class="bsub" style="font-weight:400">(opcional)</span></h3>
+    <p class="bsub" style="margin:4px 0 12px">Informe los dueños directos de la empresa. Si un socio es una sociedad, agregue también sus socios para identificar a los beneficiarios finales (personas naturales con 10% o más). Con socios informados la malla societaria se arma al enviar; si no informa socios, se obtiene después del proveedor de datos.</p>
+    <div id="pjSocios"></div>
+    <p class="soc-tot" id="pjSocTot" hidden></p>
+    <p class="soc-msg" id="pjSocMsg" role="alert" hidden></p>
+    <div class="acts" style="margin-top:10px"><button type="button" class="btn btn-g" id="pjSocAdd">Agregar socio</button></div>
     <h3 style="margin-top:26px">Contratos y documentos a generar</h3>
     <p class="bsub" style="margin:4px 0 12px">Se generan con los datos de la empresa al enviar la solicitud y quedan en sus documentos. Use la vista previa para revisarlos.</p>
     <div id="pjDocs"></div>
@@ -1743,9 +1758,10 @@ tr.al-sel td { background: #F6EFE9; }
   var esPJ = function (c) { return c.tipo === 'PJ'; };
   // Beneficiarios finales: los registrados antes en el cliente o, si no hay, las personas naturales de la malla con 10% o más efectivo.
   var bens = function (c) { if ((c.ben || []).length) return c.ben; var m = c.malla; if (!m || !esPJ(c)) return []; return benFinales(m, m.raiz).filter(function (x) { return x.p >= MALLA_UMBRAL; }).map(function (x) { var n = m.nodos[x.k]; return { n: n.n, rut: n.rut, p: Math.round(x.p * 100) / 100, pep: !!n.pep }; }); };
-  var nombres = function (c) { return [c.n].concat(bens(c).map(function (b) { return b.n; }), c.rep ? [c.rep] : []).map(function (x) { return String(x || '').toUpperCase().trim(); }); };
+  var nombresSocios = function (c) { var l = []; (c.socios || []).forEach(function (s) { l.push(s.n); (s.sub || []).forEach(function (b) { l.push(b.n); }); }); return l; };
+  var nombres = function (c) { return [c.n].concat(bens(c).map(function (b) { return b.n; }), c.rep ? [c.rep] : [], nombresSocios(c)).map(function (x) { return String(x || '').toUpperCase().trim(); }); };
   var RULES = [
-    { id: 'KYC-01', t: 'bloqueo', a: 'Ambos', n: 'Coincidencia en listas de sanciones (cliente, representante o beneficiario)', ef: 'Rechazar', f: function (c) { return nombres(c).some(function (x) { return SANCIONES.indexOf(x) >= 0; }); } },
+    { id: 'KYC-01', t: 'bloqueo', a: 'Ambos', n: 'Coincidencia en listas de sanciones (cliente, representante, socio o beneficiario)', ef: 'Rechazar', f: function (c) { return nombres(c).some(function (x) { return SANCIONES.indexOf(x) >= 0; }); } },
     { id: 'KYC-02', t: 'bloqueo', a: 'PJ', n: 'Sin beneficiarios finales identificados', ef: 'Pendiente de antecedentes', f: function (c) { return esPJ(c) && !bens(c).length; } },
     { id: 'KYC-03', t: 'bloqueo', a: 'PJ', n: 'Representante legal sin facultades verificadas', ef: 'Pendiente de antecedentes', f: function (c) { return esPJ(c) && !c.facultades; } },
     { id: 'AML-01', t: 'puntaje', a: 'Ambos', n: 'Persona Expuesta Políticamente (o beneficiario PEP)', p: 3, f: function (c) { return c.pep === 'Sí' || bens(c).some(function (b) { return b.pep; }); } },
@@ -1794,6 +1810,7 @@ tr.al-sel td { background: #F6EFE9; }
   /* ---------- Malla societaria, beneficiario final y declaración jurada de partícipes ----------
      La malla se obtiene del proveedor de datos societarios (en la demo, simulado y siempre igual para un mismo RUT).
      vinc: { de, a, p } = «de» es dueño del p% de «a». Beneficiario final: persona natural con 10% o más efectivo en una sociedad. */
+  var MALLA_INFORMADA = 'Informada por la empresa en el onboarding (socios y participaciones)';
   var MALLA_FUENTE = 'Proveedor de datos societarios (Registro de Empresas y Sociedades, Diario Oficial y SII)';
   var MALLA_UMBRAL = 10;
   function semillaMalla(rut) { var k = rutKey(rut), h = 7; for (var i = 0; i < k.length; i++) h = (h * 31 + k.charCodeAt(i)) % 2147483647; return function () { h = (h * 48271) % 2147483647; return h / 2147483647; }; }
@@ -1808,7 +1825,9 @@ tr.al-sel td { background: #F6EFE9; }
     var v = function (de, a, p) { vinc.push({ de: de, a: a, p: Math.round(p * 100) / 100 }); };
     var raiz = nodo(c.n, c.rut, esPJ(c) ? 'PJ' : 'PN', c.pep === 'Sí');
     if (esPJ(c)) {
-      if (rutKey(c.rut) === '765432103') { // Comercial Los Aromos: estructura conocida de la cartera
+      if ((c.socios || []).length) { // estructura informada por la empresa en el onboarding: socios directos y, si son sociedades, sus socios
+        c.socios.forEach(function (s) { var k = nodo(s.n, s.rut, s.tipo === 'PJ' ? 'PJ' : 'PN', s.pep); v(k, raiz, +s.p); (s.sub || []).forEach(function (b) { v(nodo(b.n, b.rut, 'PN', b.pep), k, +b.p); }); });
+      } else if (rutKey(c.rut) === '765432103') { // Comercial Los Aromos: estructura conocida de la cartera
         var vs = nodo('Valentina Soto Pérez', '15.432.876-9', 'PN'), hold = nodo('Inversiones Soto y Cía. Ltda.', '77.215.430-1', 'PJ'), rf = nodo('Rodrigo Fuentes Lagos', '12.345.678-5', 'PN');
         v(vs, raiz, 35); v(hold, raiz, 25); v(vs, hold, 100); v(rf, raiz, 40);
         var sub = nodo('Distribuidora Los Aromos Sur SpA', '76.981.004-2', 'PJ'), log = nodo('Logística Andina SpA', '76.310.552-8', 'PJ'), am = nodo('Ana María Lagos Ríos', '10.987.321-4', 'PN');
@@ -1835,7 +1854,7 @@ tr.al-sel td { background: #F6EFE9; }
         if (i === 0 && r() > 0.3) { var hija = nodo(pick(M_PJ), rutGen(true), 'PJ'), ph = 60 + Math.floor(r() * 4) * 10; v(soc, hija, ph); v(nodo(pick(M_PN), rutGen(false), 'PN'), hija, 100 - ph); }
       }
     }
-    return { raiz: raiz, nodos: nodos, vinc: vinc, fecha: new Date().toISOString(), origen: origen, fuente: MALLA_FUENTE };
+    return { raiz: raiz, nodos: nodos, vinc: vinc, fecha: new Date().toISOString(), origen: origen, fuente: esPJ(c) && (c.socios || []).length ? MALLA_INFORMADA : MALLA_FUENTE };
   }
   window.TOBE_generarMalla = generarMalla;
   // Participación efectiva (directa e indirecta) de «de» en «a», en %.
@@ -1976,7 +1995,7 @@ tr.al-sel td { background: #F6EFE9; }
   function actualizarMalla(c, origen) {
     var m = c.src === 'Malla societaria' ? { raiz: rutKey(c.rut), nodos: {}, vinc: [], fecha: new Date().toISOString(), origen: origen, fuente: MALLA_FUENTE } : generarMalla(c, origen);
     if (!m.nodos[m.raiz]) m.nodos[m.raiz] = { n: c.n, rut: c.rut, tipo: esPJ(c) ? 'PJ' : 'PN', pep: c.pep === 'Sí' };
-    if (!MALLA_FIJA[rutKey(c.rut)]) fusionarConocidos(m); // una estructura informada no se completa con vínculos de otras mallas
+    if (!MALLA_FIJA[rutKey(c.rut)] && !(c.socios || []).length) fusionarConocidos(m); // una estructura informada no se completa con vínculos de otras mallas
     var nuevo = JSON.parse(JSON.stringify(c)), antes = c.malla;
     var cambios = !antes ? 'Malla habilitada' : firmaMalla(antes) === firmaMalla(m) ? 'Sin cambios' : 'Cambió la composición';
     nuevo.malla = m; nuevo.mallaHist = [{ fecha: m.fecha, origen: origen, n: Object.keys(m.nodos).length - 1, cambios: cambios }].concat(c.mallaHist || []);
@@ -2356,7 +2375,75 @@ tr.al-sel td { background: #F6EFE9; }
     var x = 11 - (s % 11); return d === (x === 11 ? '0' : x === 10 ? 'K' : String(x));
   }
   function rutFmt(v) { var r = String(v || '').replace(/[^0-9kK]/g, '').toUpperCase(); if (r.length < 2) return r; return r.slice(0, -1).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + '-' + r.slice(-1); }
-  // El alta de empresa no pide beneficiarios finales: se identifican después con la malla societaria.
+  /* Socios y participaciones (opcional). Con socios informados la malla societaria se arma al enviar y de ella salen los beneficiarios finales;
+     sin socios, los beneficiarios se identifican después con la malla del proveedor de datos. */
+  var pjSoc = [];
+  var pctNum = function (v) { var s = String(v == null ? '' : v).trim().replace('%', '').replace(',', '.'); return s && /^\d+(\.\d+)?$/.test(s) ? +s : NaN; };
+  function socLeer() {
+    var g = function (el, k) { var x = el.querySelector('[data-k="' + k + '"]'); return !x ? '' : x.type === 'checkbox' ? x.checked : x.value; };
+    pjSoc = [].map.call($('pjSocios').querySelectorAll('.soc'), function (d) {
+      var top = d.querySelector('.soc-row');
+      return { n: g(top, 'n'), rut: g(top, 'rut'), tipo: g(top, 'tipo') || 'PN', p: g(top, 'p'), pep: g(top, 'pep'),
+        sub: [].map.call(d.querySelectorAll('.soc-sub .soc-row'), function (s) { return { n: g(s, 'n'), rut: g(s, 'rut'), p: g(s, 'p'), pep: g(s, 'pep') }; }) };
+    });
+  }
+  function socFila(s, i, j) {
+    var sub = j !== undefined, id = 'soc' + i + (sub ? '_' + j : '');
+    return '<div class="soc-row' + (sub ? ' sub' : '') + '">' +
+      '<div class="f f-n"><label for="' + id + 'n">' + (sub ? 'Socio de la sociedad' : 'Nombre o razón social') + '</label><input type="text" id="' + id + 'n" data-k="n" autocomplete="off" value="' + esc(s.n || '') + '"><p class="msg"></p></div>' +
+      '<div class="f f-r"><label for="' + id + 'r">' + (sub ? 'RUN' : 'RUT') + '</label><input type="text" id="' + id + 'r" data-k="rut" autocomplete="off" value="' + esc(s.rut || '') + '"><p class="msg"></p></div>' +
+      (sub ? '' : '<div class="f f-t"><label for="' + id + 't">Tipo</label><select id="' + id + 't" data-k="tipo"><option value="PN"' + (s.tipo !== 'PJ' ? ' selected' : '') + '>Persona natural</option><option value="PJ"' + (s.tipo === 'PJ' ? ' selected' : '') + '>Sociedad</option></select><p class="msg"></p></div>') +
+      '<div class="f f-p"><label for="' + id + 'p">Participación %</label><input type="text" inputmode="decimal" id="' + id + 'p" data-k="p" autocomplete="off" value="' + esc(s.p || '') + '"><p class="msg"></p></div>' +
+      (sub || s.tipo !== 'PJ' ? '<label class="soc-pep"><input type="checkbox" data-k="pep"' + (s.pep ? ' checked' : '') + '> PEP</label>' : '<span></span>') +
+      '<button type="button" class="btn btn-g soc-del" data-soc-del="' + i + '"' + (sub ? ' data-soc-delj="' + j + '"' : '') + '>Quitar</button></div>';
+  }
+  function socTotal() {
+    socLeer(); var t = pjSoc.reduce(function (a, s) { var x = pctNum(s.p); return a + (isNaN(x) ? 0 : x); }, 0);
+    $('pjSocTot').hidden = !pjSoc.length; $('pjSocTot').textContent = 'Total de participaciones directas: ' + nf(t, t % 1 ? 2 : 0) + '% (debe sumar 100%)';
+  }
+  function socRender() {
+    $('pjSocios').innerHTML = pjSoc.map(function (s, i) {
+      return '<div class="soc">' + socFila(s, i) + (s.tipo === 'PJ' ? '<div class="soc-sub"><p class="bsub" style="margin:0">Socios de ' + esc(s.n || 'esta sociedad') + ' (personas naturales), para identificar a los beneficiarios finales.</p>' +
+        (s.sub || []).map(function (b, j) { return socFila(b, i, j); }).join('') + '<button type="button" class="btn btn-g" data-soc-sub="' + i + '">Agregar socio de esta sociedad</button></div>' : '') + '</div>';
+    }).join('');
+    $('pjSocMsg').hidden = true; socTotal();
+  }
+  $('pjSocAdd').addEventListener('click', function () { socLeer(); pjSoc.push({ tipo: 'PN', sub: [] }); socRender(); var u = $('pjSocios').querySelectorAll('.soc'); u[u.length - 1].querySelector('input').focus(); });
+  $('pjSocios').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return; socLeer();
+    if (b.dataset.socSub !== undefined) pjSoc[+b.dataset.socSub].sub.push({});
+    else if (b.dataset.socDel !== undefined) { if (b.dataset.socDelj !== undefined) pjSoc[+b.dataset.socDel].sub.splice(+b.dataset.socDelj, 1); else pjSoc.splice(+b.dataset.socDel, 1); }
+    else return;
+    socRender();
+  });
+  $('pjSocios').addEventListener('change', function (e) { if (e.target.dataset.k === 'tipo') { socLeer(); socRender(); } });
+  $('pjSocios').addEventListener('input', socTotal);
+  // Valida los socios y los devuelve listos para guardar.
+  function socValidar() {
+    socLeer(); var ok = true, emp = rutKey($('pjRut').value), msgs = [];
+    var marca = function (row, k, txt) { var f = row.querySelector('[data-k="' + k + '"]').closest('.f'); f.classList.toggle('bad', !!txt); f.querySelector('.msg').textContent = txt || ''; if (txt) ok = false; };
+    var fila = function (row, s, vistos, padre) {
+      var k = rutKey(s.rut), p = pctNum(s.p);
+      marca(row, 'n', String(s.n).trim() ? '' : 'Ingrese el nombre.');
+      marca(row, 'rut', !rutOk(s.rut) ? 'El RUT no es válido.' : k === emp ? 'No puede ser el RUT de la empresa.' : k === padre ? 'No puede ser el RUT de la misma sociedad.' : vistos[k] ? 'Este RUT ya está en la lista.' : '');
+      marca(row, 'p', p > 0 && p <= 100 ? '' : 'Entre 0,01 y 100.');
+      vistos[k] = 1; return { n: String(s.n).trim(), rut: rutFmt(s.rut), p: Math.round(p * 100) / 100, pep: !!s.pep };
+    };
+    var vistos = {}, suma = 0, cajas = $('pjSocios').querySelectorAll('.soc');
+    var socios = pjSoc.map(function (s, i) {
+      var d = cajas[i], o = fila(d.querySelector('.soc-row'), s, vistos); o.tipo = s.tipo === 'PJ' ? 'PJ' : 'PN'; suma += isNaN(o.p) ? 0 : o.p;
+      if (o.tipo === 'PJ') {
+        var vs = {}, sumaSub = 0, filas = d.querySelectorAll('.soc-sub .soc-row');
+        o.sub = s.sub.map(function (b, j) { var x = fila(filas[j], b, vs, rutKey(s.rut)); sumaSub += isNaN(x.p) ? 0 : x.p; return x; });
+        if (sumaSub > 100.001) { ok = false; msgs.push('Los socios de ' + (o.n || 'la sociedad') + ' suman ' + nf(sumaSub, sumaSub % 1 ? 2 : 0) + '%; no pueden pasar de 100%.'); }
+      }
+      if (o.tipo === 'PJ') o.pep = false;
+      return o;
+    });
+    if (socios.length && Math.abs(suma - 100) > 0.001) { ok = false; msgs.push('Las participaciones directas suman ' + nf(suma, suma % 1 ? 2 : 0) + '%; deben sumar 100%.'); }
+    $('pjSocMsg').hidden = !msgs.length; $('pjSocMsg').textContent = msgs.join(' '); socTotal();
+    return { ok: ok, socios: socios };
+  }
   $('pjDemo').addEventListener('click', function () {
     $('pjRazon').value = 'Comercial Los Aromos SpA'; $('pjRut').value = '76.543.210-3'; $('pjGiro').value = 'Comercio al por mayor de insumos';
     $('pjTipo').value = 'SpA'; $('pjPais').value = 'Chile'; $('pjMonto').value = '$25.000.001 a $100.000.000'; $('pjOrigen').value = 'Utilidades de empresa'; $('pjProp').value = 'Administración de excedentes de caja';
@@ -2378,6 +2465,7 @@ tr.al-sel td { background: #F6EFE9; }
       pjMsg('pjMonto', $('pjMonto').value ? '' : 'Elija el monto estimado.'),
       pjMsg('pjOrigen', $('pjOrigen').value ? '' : 'Elija el origen de los fondos.'),
       pjMsg('pjProp', $('pjProp').value ? '' : 'Elija el propósito de la cuenta.')].every(Boolean);
+    var soc = socValidar(); ok = ok && soc.ok;
     var pjDocs = TOBE_DOCS.elegidos($('pjDocs'));
     $('pjAlert').hidden = !!pjDocs.length || !ok; $('pjAlert').textContent = 'Elija al menos un contrato o documento.';
     if (!ok || !pjDocs.length) return;
@@ -2387,6 +2475,7 @@ tr.al-sel td { background: #F6EFE9; }
       monto: $('pjMonto').value, origen: $('pjOrigen').value, proposito: $('pjProp').value, rep: $('pjRep').value.trim(), repRut: rutFmt($('pjRepRut').value), facultades: $('pjFacultades').checked,
       ben: [], nac: '', fatca: 'No aplica', crs: 'No aplica' };
     c.pep = 'No';
+    if (soc.socios.length) { c.socios = soc.socios; var mi = actualizarMalla(c, 'Informada en el onboarding'); c.malla = mi.c.malla; c.mallaHist = mi.c.mallaHist; }
     c.contratos = TOBE_DOCS.generar(pjDocs, c, 'Onboarding empresa');
     var r = score(c), pill = r.dec === 'Aprobada' ? 'p-ok' : r.dec === 'Rechazada' ? 'p-err' : 'p-warn';
     window.TOBE_addClient(c);
@@ -2394,7 +2483,7 @@ tr.al-sel td { background: #F6EFE9; }
     $('pjRes').hidden = false;
     $('pjRes').innerHTML = '<div class="mod-head" style="margin-bottom:12px"><div><h3>Solicitud ' + folio + ' · ' + esc(c.n) + '</h3><p class="bsub" style="margin:0">Resultado de las reglas KYC/AML</p></div><span class="pill ' + pill + '">' + r.dec + '</span></div>' +
       '<div class="kpis"><div class="kpi"><span class="k">Puntaje</span><span class="v">' + r.s + '</span></div><div class="kpi"><span class="k">Riesgo</span><span class="v">' + r.lvl + '</span></div><div class="kpi"><span class="k">Debida diligencia</span><span class="v">' + r.dd + '</span></div></div>' +
-      '<p class="bsub" style="margin:16px 0 0">' + (r.bl.length ? 'Bloqueos: ' + esc(r.bl.map(function (b) { return b.id + ' ' + b.n; }).join(' · ')) + '. ' : '') + 'Factores: ' + (r.f.length ? esc(r.f.join(', ')) : 'sin factores relevantes') + '. La empresa ya aparece en AML, Reglas KYC/AML y en las fichas KYC.</p>';
+      '<p class="bsub" style="margin:16px 0 0">' + (r.bl.length ? 'Bloqueos: ' + esc(r.bl.map(function (b) { return b.id + ' ' + b.n; }).join(' · ')) + '. ' : '') + 'Factores: ' + (r.f.length ? esc(r.f.join(', ')) : 'sin factores relevantes') + '. ' + (c.socios ? 'Beneficiarios finales según los socios informados: ' + (bens(c).length ? esc(bens(c).map(function (b) { return b.n + ' ' + nf(b.p, b.p % 1 ? 2 : 0) + '%'; }).join(' · ')) : 'ninguno con 10% o más') + '. ' : '') + 'La empresa ya aparece en AML, Reglas KYC/AML y en las fichas KYC.</p>';
     $('pjRes').scrollIntoView({ behavior: 'smooth', block: 'start' });
     toast('Empresa registrada: ' + c.n);
   });
