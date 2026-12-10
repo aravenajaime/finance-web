@@ -464,6 +464,9 @@ body.sin-sesion .login { display: grid; place-items: center; min-height: calc(10
 .tl { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 0; max-height: 640px; overflow: auto; }
 .tl li { display: grid; grid-template-columns: 86px minmax(0, 1fr); gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line-2); }
 .tl li:last-child { border-bottom: 0; }
+.hc-fh { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.hc-fh .f { margin: 0; }
+#hcAgenda tr.ag-hoy td { background: color-mix(in srgb, var(--cyan) 8%, transparent); }
 .tl .tl-f { font-size: 12px; color: var(--faint); font-variant-numeric: tabular-nums; padding-top: 3px; }
 .tl p { margin: 4px 0 0; font-size: 14px; }
 .hc-col { display: grid; gap: 22px; align-content: start; }
@@ -1106,11 +1109,16 @@ table.t td.acts .mini { margin-right: 2px; }
       <div class="box"><h3>Patrimonio en Vantrust · 12 meses</h3><div id="hcSerie"></div></div>
       <form class="box" id="hcForm" novalidate><h3>Registrar interacción</h3>
         <div class="f" style="margin-top:10px"><label for="hcTipo">Tipo</label><select id="hcTipo"></select></div>
+        <div class="hc-fh" style="margin-top:10px"><div class="f"><label for="hcFecha">Fecha</label><input type="date" id="hcFecha" required></div><div class="f"><label for="hcHora">Hora</label><input type="time" id="hcHora" step="900"></div></div>
+        <p class="hint" style="margin:6px 0 0">Al guardar queda en la agenda de esa fecha.</p>
         <div class="f" style="margin-top:10px"><label for="hcNota">Detalle</label><textarea id="hcNota" rows="3" placeholder="Qué se conversó y próximos pasos"></textarea></div>
         <div class="acts" style="margin-top:12px"><button type="submit" class="btn btn-p">Guardar</button></div>
       </form>
     </div>
   </div>
+  <div class="box" id="hcAgendaBox"><div class="rel-head"><div><h3>Agenda</h3><p class="bsub" id="hcAgSub">Compromisos generados al registrar interacciones.</p></div>
+    <div class="acts" style="gap:8px"><select id="hcAgVer" aria-label="Qué mostrar en la agenda"><option value="cli">Este cliente</option><option value="todos">Todos los clientes</option></select><select id="hcAgCuando" aria-label="Período"><option value="prox">Próximas</option><option value="todas">Todas</option><option value="pas">Pasadas</option></select></div></div>
+    <div class="tw" style="margin-top:10px"><table class="t" id="hcAgenda"></table></div></div>
 </section>
 
 <section class="view mod crm" id="v-crm-camp" data-title="Campañas">
@@ -3929,6 +3937,40 @@ table.t td.acts .mini { margin-right: 2px; }
 
   // ---------- Historial de clientes ----------
   var hcSel = '';
+  /* Agenda del CRM: cada interacción registrada con fecha genera un compromiso en la agenda (tobe-crm-agenda). */
+  var K_AG = 'tobe-crm-agenda';
+  var agenda = function () { return store(K_AG) || []; };
+  var fechaLarga = function (f) { var d = new Date(f + 'T12:00:00'); return d.toLocaleDateString('es-CL', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' }); };
+  function icsDe(a) {
+    var p = function (n) { return String(n).padStart(2, '0'); }, d = a.fecha.replace(/-/g, ''), h = (a.hora || '09:00').split(':');
+    var fin = new Date(+d.slice(0, 4), +d.slice(4, 6) - 1, +d.slice(6, 8), +h[0], +h[1] + 30), f2 = fin.getFullYear() + p(fin.getMonth() + 1) + p(fin.getDate()) + 'T' + p(fin.getHours()) + p(fin.getMinutes()) + '00';
+    var tx = function (s) { return String(s || '').replace(/[\\;,]/g, function (c) { return '\\' + c; }).replace(/\n/g, '\\n'); };
+    return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Vantrust Finance//CRM//ES', 'BEGIN:VEVENT', 'UID:' + a.id + '@finance', 'DTSTAMP:' + new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z',
+      'DTSTART:' + d + 'T' + p(h[0]) + p(h[1]) + '00', 'DTEND:' + f2, 'SUMMARY:' + tx(a.t + ' · ' + a.n), 'DESCRIPTION:' + tx(a.nota), 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+  }
+  function renderAgenda() {
+    var ver = $('hcAgVer').value, cuando = $('hcAgCuando').value, hoy = hoyIso();
+    var l = agenda().filter(function (a) { return (ver === 'todos' || a.k === hcSel) && (cuando === 'todas' || (cuando === 'prox' ? a.fecha >= hoy : a.fecha < hoy)); })
+      .sort(function (p, q) { var x = p.fecha + (p.hora || ''), y = q.fecha + (q.hora || ''); return cuando === 'pas' ? (x < y ? 1 : -1) : (x < y ? -1 : 1); });
+    var pend = agenda().filter(function (a) { return a.fecha >= hoy && a.estado !== 'Realizada' && (ver === 'todos' || a.k === hcSel); }).length;
+    $('hcAgSub').textContent = pend ? pend + (pend === 1 ? ' compromiso pendiente' : ' compromisos pendientes') + ' desde hoy.' : 'Sin compromisos pendientes desde hoy.';
+    $('hcAgenda').innerHTML = '<tr><th>Fecha</th><th>Hora</th>' + (ver === 'todos' ? '<th>Cliente</th>' : '') + '<th>Tipo</th><th>Detalle</th><th>Ejecutivo</th><th>Estado</th><th></th></tr>' + (l.length ? l.map(function (a) {
+      var venc = a.fecha < hoy && a.estado !== 'Realizada';
+      return '<tr' + (a.fecha === hoy ? ' class="ag-hoy"' : '') + '><td>' + fechaLarga(a.fecha) + (a.fecha === hoy ? ' <span class="pill p-info">Hoy</span>' : '') + '</td><td>' + esc(a.hora || '—') + '</td>' + (ver === 'todos' ? '<td>' + esc(a.n) + '</td>' : '') +
+        '<td>' + esc(a.t) + '</td><td>' + esc(a.nota) + '</td><td>' + esc(ejDe(a.ej).n) + '</td>' +
+        '<td><span class="pill ' + (a.estado === 'Realizada' ? 'p-ok">Realizada' : venc ? 'p-err">Vencida' : 'p-warn">Pendiente') + '</span></td>' +
+        '<td class="acts">' + (a.estado !== 'Realizada' ? '<button type="button" class="mini" data-ag-ok="' + a.id + '">Marcar realizada</button>' : '') + '<button type="button" class="mini neutro" data-ag-ics="' + a.id + '">Agregar al calendario</button><button type="button" class="mini dang" data-ag-del="' + a.id + '">Quitar</button></td></tr>';
+    }).join('') : '<tr><td colspan="8" class="empty">' + (cuando === 'pas' ? 'Sin compromisos pasados.' : 'Sin compromisos agendados. Registre una interacción con fecha para agendarla.') + '</td></tr>');
+  }
+  $('hcAgendaBox').addEventListener('change', renderAgenda);
+  $('hcAgendaBox').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-ag-ok],[data-ag-ics],[data-ag-del]'); if (!b) return;
+    var l = agenda(), id = b.dataset.agOk || b.dataset.agIcs || b.dataset.agDel, a = l.filter(function (x) { return x.id === id; })[0]; if (!a) return;
+    if (b.dataset.agIcs) { var u = URL.createObjectURL(new Blob([icsDe(a)], { type: 'text/calendar' })), k = document.createElement('a'); k.href = u; k.download = 'agenda-' + a.fecha + '.ics'; document.body.appendChild(k); k.click(); k.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 1000); return; }
+    if (b.dataset.agOk) { a.estado = 'Realizada'; a.realizada = new Date().toISOString(); toast('Compromiso marcado como realizado'); }
+    if (b.dataset.agDel) { l = l.filter(function (x) { return x.id !== id; }); toast('Compromiso quitado de la agenda'); }
+    store(K_AG, l); renderAgenda();
+  });
   function renderCrmHist() {
     var L = crmClientes(); if (!L.length) return;
     var a = activo(); if (!hcSel) hcSel = a ? rutKey(a.rut) : L.slice().sort(function (p, q) { return q.total - p.total; })[0].k;
@@ -3963,14 +4005,21 @@ table.t td.acts .mini { margin-right: 2px; }
     $('hcTl').innerHTML = ev.length ? ev.map(function (e) { return '<li class="tl-' + e.tipo + '"><span class="tl-f">' + fCorta(e.f) + '</span><div><span class="pill ' + ic[e.tipo] + '">' + esc(e.t) + '</span>' + (e.quien ? ' <small class="bsub">' + esc(e.quien) + '</small>' : '') + '<p>' + esc(e.txt) + '</p></div></li>'; }).join('') : '<li><p class="bsub">Sin historial.</p></li>';
     $('hcTit').innerHTML = crmLink(x) + ' <span class="pill p-mute">' + x.seg + '</span>';
     if (!$('hcTipo').options.length) $('hcTipo').innerHTML = CANALES.map(function (t) { return '<option>' + t + '</option>'; }).join('');
+    if (!$('hcFecha').value) $('hcFecha').value = hoyIso();
+    renderAgenda();
   }
   $('v-crm-hist').addEventListener('change', function (e) { if (e.target.id === 'hcCli') { hcSel = e.target.value; renderCrmHist(); } });
   $('hcForm').addEventListener('submit', function (e) {
     e.preventDefault();
     var nota = $('hcNota').value.trim(); if (nota.length < 3) { toast('Escriba el detalle de la interacción'); $('hcNota').focus(); return; }
     var x = crmClientes().filter(function (y) { return y.k === hcSel; })[0]; if (!x) return;
-    var l = interacciones(); l.unshift({ id: 'I' + Date.now(), k: x.k, f: new Date().toISOString(), t: $('hcTipo').value, nota: nota, ej: x.ej }); store(K_INT, l);
-    $('hcNota').value = ''; toast('Interacción registrada para ' + x.n); renderCrmHist();
+    var fecha = $('hcFecha').value, hora = $('hcHora').value; if (!fecha) { toast('Indique la fecha'); $('hcFecha').focus(); return; }
+    var l = interacciones(); l.unshift({ id: 'I' + Date.now(), k: x.k, f: new Date().toISOString(), t: $('hcTipo').value, nota: nota + ' · Agendado para el ' + fechaLarga(fecha) + (hora ? ' a las ' + hora : '') + '.', ej: x.ej }); store(K_INT, l);
+    var ag = agenda(); ag.push({ id: 'A' + Date.now(), k: x.k, n: x.n, fecha: fecha, hora: hora, t: $('hcTipo').value, nota: nota, ej: x.ej, estado: 'Pendiente', creada: new Date().toISOString() }); store(K_AG, ag);
+    $('hcNota').value = ''; $('hcHora').value = ''; $('hcFecha').value = hoyIso();
+    if (fecha < hoyIso()) $('hcAgCuando').value = 'todas';
+    toast('Interacción registrada y agendada para el ' + fechaLarga(fecha) + (hora ? ' a las ' + hora : '')); renderCrmHist();
+    $('hcAgendaBox').scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
 
   // ---------- Campañas ----------
