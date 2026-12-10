@@ -1062,7 +1062,6 @@ tr.al-sel td { background: #F6EFE9; }
 <section class="view mod" id="v-w360" data-title="Wealth 360">
   <div class="mod-head"><div><p class="eyebrow">Línea Wealth 360</p><h2>Patrimonio consolidado del cliente</h2><p class="sub">Inversiones y saldos de todas las instituciones en una sola vista: lo custodiado en Vantrust (corredora de bolsa y AGF), lo que llega por Open Finance con consentimiento y lo declarado por el cliente. Montos en pesos; los saldos en dólares se convierten al tipo de cambio del día.</p></div><span class="tag-demo">Datos de ejemplo</span></div>
   <div class="filters" id="wCli"></div>
-  <div class="box of-link" id="wOf"></div>
   <div class="kpis" id="wKpis"></div>
   <div class="box" id="wVt" hidden></div>
   <div class="two">
@@ -3660,7 +3659,7 @@ tr.al-sel td { background: #F6EFE9; }
     var bruto = (c.pos || []).reduce(function (t, q) { return t + (q[4] === 'USD' ? q[5] * USD : q[5]); }, 0);
     return '<p><b>Open Finance:</b> ' + (r.instOf ? r.instOf + (r.instOf === 1 ? ' institución autorizada aporta' : ' instituciones autorizadas aportan') + ' activos por $' + nf(mm(r.activosOf), 1) + ' MM. ' : (r.cons.length ? 'las instituciones autorizadas no aportan activos (se usan las cartolas). ' : 'sin instituciones autorizadas. ')) + (r.activosCart ? 'Cartolas entregadas por el cliente: $' + nf(mm(r.activosCart), 1) + ' MM. ' : '') + (r.cmf ? 'Pasivos según el Informe de Deudas CMF' + (r.cmf.fecha ? ' al ' + r.cmf.fecha : '') + ': $' + nf(mm(r.pasivos), 1) + ' MM' + (r.mora ? ', con ' + clp(r.mora) + ' en mora' : '') + '.' : 'Sin Informe de Deudas CMF: los pasivos no se descuentan.') + ' <b>Patrimonio neto total: ' + mmTxt(bruto - r.pasivos) + ' MM</b> (patrimonio total menos pasivos).' + (ctDe(c.rut) ? ' Además tiene bienes raíces por $' + nf(mm(parteBienes(ctDe(c.rut).d)), 1) + ' MM de avalúo fiscal según su carpeta tributaria (no incluidos en la cartera).' : '') + '</p><button type="button" class="btn btn-g" data-act-ir="ofapp">Ver activos y pasivos</button>';
   }
-  function renderOfLink(c) { $('wOf').innerHTML = htmlOf(c); }
+  function renderOfLink(c) { if ($('wOf')) $('wOf').innerHTML = htmlOf(c); }
   document.addEventListener('click', function (e) {
     var ir = e.target.closest('[data-act-ir]'); if (ir) { var dest = ir.dataset.actIr; if (dest === 'ficha' || dest === 'documentos') { var af = activo(), cf = af && clientePorRut(af.rut); show('v-cli'); if (cf) abrirCliente(cf, dest === 'documentos' ? 'documentos' : 'datos'); return; } show(dest === 'w360' ? 'v-w360' : dest === 'ofapp' ? 'v-ofapp' : dest === 'dash' ? 'v-dash' : 'v-cli'); if (dest === 'buscar') $('cliQ').focus(); return; }
   });
@@ -4270,10 +4269,11 @@ tr.al-sel td { background: #F6EFE9; }
     { t: 'Administración', ic: 'M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4M12 15v2', v: ['v-admin'] }
   ];
   // Vistas que no aparecen en el menú lateral: el dashboard del cliente se abre desde la barra del cliente en curso y desde su ficha.
-  var FUERA_MENU = ['v-dash'];
+  var FUERA_MENU = ['v-dash', 'v-ofapp', 'v-w360']; // Open Finance y Wealth 360 se abren desde la barra del cliente en curso
   var VNAME = {}; VIEWS.forEach(function (v) { VNAME[v[0]] = v[1]; }); VNAME['v-onb'] = 'Onboarding persona natural'; VNAME['v-aml'] = 'Alertas UAF y AML';
   var svgI = function (d) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="' + d + '"/></svg>'; };
   $('modnav').innerHTML = '<button type="button" class="mobile-nav-toggle" id="mobileNavToggle" aria-controls="mobileNavList" aria-expanded="false">Módulos<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><ul id="mobileNavList">' + GROUPS.map(function (g, gi) {
+    if (g.v.every(function (v) { return FUERA_MENU.indexOf(v) >= 0; })) return '';
     if (g.v.length === 1) return '<li><button type="button" class="grp" data-v="' + g.v[0] + '" data-g="' + gi + '" title="' + esc(g.t) + '">' + svgI(g.ic) + '<span class="grp-label">' + g.t + '</span></button></li>';
     return '<li class="has-menu"><button type="button" class="grp" data-g="' + gi + '" title="' + esc(g.t) + '" aria-haspopup="true" aria-expanded="false">' + svgI(g.ic) + '<span class="grp-label">' + g.t + '</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>' +
       '<div class="menu" role="menu" hidden>' + g.v.filter(function (v) { return FUERA_MENU.indexOf(v) < 0; }).map(function (v) { return '<button type="button" role="menuitem" data-v="' + v + '">' + VNAME[v] + '</button>'; }).join('') + '</div></li>';
