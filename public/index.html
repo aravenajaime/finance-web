@@ -850,11 +850,7 @@ tr.al-sel td { background: #F6EFE9; }
       <section class="panel" data-step="3" data-name="Declaraciones">
         <p class="eyebrow">Paso 4 de 7</p>
         <h2>Declaraciones y origen de fondos</h2>
-        <p class="intro">Información requerida por la normativa de prevención de lavado de activos y financiamiento del terrorismo, y por acuerdos tributarios internacionales.</p>
-        <div class="q"><p class="qt">¿Es usted una Persona Expuesta Políticamente (PEP), o familiar o colaborador cercano de una?</p>
-          <div class="choice row" data-group="pep"><label class="opt"><input type="radio" name="pep" value="No" required><span>No</span></label><label class="opt"><input type="radio" name="pep" value="Sí"><span>Sí</span></label></div>
-          <div class="f" id="pepDet" hidden style="margin-top:12px"><label for="pepCargo">Cargo o relación</label><input type="text" id="pepCargo" name="pepCargo"><p class="msg"></p></div>
-        </div>
+        <p class="intro">Información requerida por la normativa de prevención de lavado de activos y financiamiento del terrorismo, y por acuerdos tributarios internacionales. La condición de Persona Expuesta Políticamente (PEP) no se pregunta: la verifica el motor AML al enviar la solicitud.</p>
         <div class="q"><p class="qt">¿Es ciudadano o residente tributario de Estados Unidos (FATCA)?</p>
           <div class="choice row" data-group="fatca"><label class="opt"><input type="radio" name="fatca" value="No" required><span>No</span></label><label class="opt"><input type="radio" name="fatca" value="Sí"><span>Sí</span></label></div>
           <div class="f" id="tinDet" hidden style="margin-top:12px"><label for="tin">Número de identificación tributaria de EE. UU. (TIN/SSN)</label><input type="text" id="tin" name="tin"><p class="msg"></p></div>
@@ -1044,7 +1040,7 @@ tr.al-sel td { background: #F6EFE9; }
       <div class="f full"><label class="lbl"><input type="checkbox" id="pjFacultades"> Facultades verificadas en escritura o certificado de vigencia</label></div>
     </div>
     <h3 style="margin-top:26px">Socios y participaciones <span class="bsub" style="font-weight:400">(opcional)</span></h3>
-    <p class="bsub" style="margin:4px 0 12px">Informe los dueños directos de la empresa. Si un socio es una sociedad, agregue también sus socios para identificar a los beneficiarios finales (personas naturales con 10% o más). Con socios informados la malla societaria se arma al enviar; si no informa socios, se obtiene después del proveedor de datos.</p>
+    <p class="bsub" style="margin:4px 0 12px">Informe los dueños directos de la empresa. Si un socio es una sociedad, agregue también sus socios para identificar a los beneficiarios finales (personas naturales con 10% o más). Con socios informados la malla societaria se arma al enviar; si no informa socios, se obtiene después del proveedor de datos. La condición PEP de cada socio la verifica el motor AML.</p>
     <div id="pjSocios"></div>
     <p class="soc-tot" id="pjSocTot" hidden></p>
     <p class="soc-msg" id="pjSocMsg" role="alert" hidden></p>
@@ -1250,7 +1246,7 @@ tr.al-sel td { background: #F6EFE9; }
       ['Origen', 'Los fondos que se invertirán provienen de: <b>' + v(c.origen) + '</b>.'],
       ['Monto y propósito', 'Monto estimado: <b>' + v(c.monto) + '</b>. Propósito: <b>' + v(c.proposito) + '</b>.'],
       ['Licitud', 'El cliente declara que los fondos tienen un origen lícito y que no provienen de actividades de las señaladas en la Ley 19.913.'],
-      ['Persona expuesta políticamente', 'PEP: <b>' + v(c.pep) + '</b>.']]; } },
+      ['Persona expuesta políticamente', 'Condición PEP verificada por el motor AML: <b>' + v(c.pep) + (c.pep === 'Sí' && c.pepCargo ? ' · ' + c.pepCargo : '') + '</b>.']]; } },
     { id: 'com-poderes', ent: 'COM', n: 'Declaración de representantes y poderes', tipo: 'PJ', on: 1, mant: 1, cl: function (c) { return [
       ['Representante', 'Actúa por la empresa <b>' + v(c.rep) + '</b>, RUN ' + v(c.repRut) + '.'],
       ['Facultades', c.facultades ? 'Las facultades fueron verificadas en la escritura o el certificado de vigencia.' : 'Las facultades están <b>pendientes de verificar</b> con la escritura o el certificado de vigencia.'],
@@ -1422,7 +1418,7 @@ tr.al-sel td { background: #F6EFE9; }
     panel.querySelectorAll('input[type=radio][required]').forEach(function (r) { groups[r.name] = true; });
     Object.keys(groups).forEach(function (g) { if (!form.querySelector('input[name="' + g + '"]:checked')) { ok = false; var el = panel.querySelector('input[name="' + g + '"]'); el.closest('.q, .choice').style.outline = '1.5px solid var(--err)'; el.closest('.q, .choice').style.borderRadius = '12px'; first = first || el; } });
     panel.querySelectorAll('input[type=checkbox][required]').forEach(function (c) { var o = c.closest('.opt'); o.style.borderColor = c.checked ? '' : 'var(--err)'; if (!c.checked) { ok = false; first = first || c; } });
-    [['pep', 'pepCargo'], ['fatca', 'tin'], ['crs', 'crsPais']].forEach(function (p) {
+    [['fatca', 'tin'], ['crs', 'crsPais']].forEach(function (p) {
       var c = form.querySelector('input[name=' + p[0] + ']:checked');
       if (panel.contains(document.getElementById(p[1])) && c && c.value === 'Sí') { var el = document.getElementById(p[1]); var bad = !el.value.trim(); setMsg(el.closest('.f'), bad ? 'Complete este dato.' : ''); if (bad) { ok = false; first = first || el; } }
     });
@@ -1444,7 +1440,7 @@ tr.al-sel td { background: #F6EFE9; }
   form.addEventListener('input', function (e) { if (e.target.id === 'nombres' || e.target.id === 'apellidos') syncTitular(); });
   function syncTitular() { document.getElementById('titular').value = (val('nombres') + ' ' + val('apellidos')).trim(); }
   function toggleDetails() {
-    [['pep', 'pepDet'], ['fatca', 'tinDet'], ['crs', 'crsDet']].forEach(function (p) { var c = form.querySelector('input[name=' + p[0] + ']:checked'); document.getElementById(p[1]).hidden = !(c && c.value === 'Sí'); });
+    [['fatca', 'tinDet'], ['crs', 'crsDet']].forEach(function (p) { var c = form.querySelector('input[name=' + p[0] + ']:checked'); document.getElementById(p[1]).hidden = !(c && c.value === 'Sí'); });
   }
 
   // Images
@@ -1483,7 +1479,7 @@ tr.al-sel td { background: #F6EFE9; }
       ['Datos personales', 0, [['Nombre', val('nombres') + ' ' + val('apellidos')], ['RUT', val('rut')], ['Nacimiento', fmtDate(val('nacimiento'))], ['Nacionalidad', val('nacionalidad')], ['Correo', val('email')], ['Celular', val('celular')], ['Dirección', [val('direccion'), val('comuna'), val('region')].filter(Boolean).join(', ')], ['Ocupación', val('ocupacion') + (val('empleador') ? ' · ' + val('empleador') : '')]]],
       ['Identidad', 1, [['Documentos', ['ciFrente', 'ciReverso', 'selfie'].filter(function (k) { return images[k]; }).length + ' de 3 imágenes cargadas'], ['N.º de documento', val('serie')], ['Vencimiento', fmtDate(val('vencimiento'))]]],
       ['Perfil inversionista', 2, [['Resultado', profile() || '']]],
-      ['Declaraciones', 3, [['PEP', val('pep') + (val('pep') === 'Sí' ? ' · ' + val('pepCargo') : '')], ['FATCA', val('fatca')], ['Otra residencia tributaria', val('crs') + (val('crs') === 'Sí' ? ' · ' + val('crsPais') : '')], ['Origen de fondos', val('origen')], ['Monto estimado', val('monto')], ['Propósito', val('proposito')]]],
+      ['Declaraciones', 3, [['PEP', 'Lo verifica el motor AML al enviar'], ['FATCA', val('fatca')], ['Otra residencia tributaria', val('crs') + (val('crs') === 'Sí' ? ' · ' + val('crsPais') : '')], ['Origen de fondos', val('origen')], ['Monto estimado', val('monto')], ['Propósito', val('proposito')]]],
       ['Cuenta bancaria', 4, [['Banco', val('banco')], ['Tipo', val('tipoCta')], ['Número', maskAcct(val('numCta'))], ['Titular', val('titular')]]],
       ['Contratos', 5, [['Documentos a generar', TOBE_DOCS.elegidos(document.getElementById('onbDocs')).length + ' · ' + TOBE_DOCS.catalogo.filter(function (d) { return TOBE_DOCS.elegidos(document.getElementById('onbDocs')).indexOf(d.id) >= 0; }).map(function (d) { return d.n; }).join(', ')], ['Comunicaciones comerciales', form.elements.c4.checked ? 'Sí' : 'No'], ['Firma', sigHas ? 'Registrada' : 'Pendiente']]]
     ];
@@ -1522,12 +1518,12 @@ tr.al-sel td { background: #F6EFE9; }
     var folio = 'SOL-' + new Date().getFullYear() + '-' + String(Math.floor(100000 + Math.random() * 900000));
     document.getElementById('folio').textContent = 'N.º ' + folio;
     document.getElementById('doneTxt').textContent = 'Gracias, ' + val('nombres') + '. Su perfil quedó registrado como ' + (profile() || '').toLowerCase() + (val('email') ? '. Le enviaremos la confirmación a ' + val('email') + '.' : '.');
-    try { if (window.TOBE_addClient) { var nc = datosOnb(); nc.contratos = TOBE_DOCS.generar(TOBE_DOCS.elegidos(document.getElementById('onbDocs')), nc, 'Onboarding ' + folio); window.TOBE_addClient(nc); } } catch (e) {}
+    try { if (window.TOBE_addClient) { var nc = datosOnb(); if (window.TOBE_detectarPep) window.TOBE_detectarPep(nc); nc.contratos = TOBE_DOCS.generar(TOBE_DOCS.elegidos(document.getElementById('onbDocs')), nc, 'Onboarding ' + folio); window.TOBE_addClient(nc); } } catch (e) {}
     go(LAST + 1);
     try { localStorage.removeItem(KEY); } catch (e) {}
   });
   // Datos del onboarding como cliente: se usan al enviar y en la vista previa de los contratos.
-  function datosOnb() { return { n: (val('nombres') + ' ' + val('apellidos')).trim(), rut: val('rut'), pep: val('pep'), fatca: val('fatca'), crs: val('crs'), monto: val('monto'), origen: val('origen'), nac: val('nacionalidad'), perfil: profile(), resp: QUIZ.map(function (x, i) { var r = form.querySelector('input[name=q' + i + ']:checked'); return r ? +r.value : null; }), email: val('email'), celular: val('celular'), direccion: val('direccion'), comuna: val('comuna'), region: val('region'), ocupacion: val('ocupacion'), nacimiento: fmtDate(val('nacimiento')), proposito: val('proposito') }; }
+  function datosOnb() { return { n: (val('nombres') + ' ' + val('apellidos')).trim(), rut: val('rut'), fatca: val('fatca'), crs: val('crs'), monto: val('monto'), origen: val('origen'), nac: val('nacionalidad'), perfil: profile(), resp: QUIZ.map(function (x, i) { var r = form.querySelector('input[name=q' + i + ']:checked'); return r ? +r.value : null; }), email: val('email'), celular: val('celular'), direccion: val('direccion'), comuna: val('comuna'), region: val('region'), ocupacion: val('ocupacion'), nacimiento: fmtDate(val('nacimiento')), proposito: val('proposito') }; }
   function pintarDocsOnb() { document.getElementById('onbDocs').innerHTML = TOBE_DOCS.selector('onbPN', 'PN', 'onb'); }
   pintarDocsOnb(); TOBE_DOCS.contexto('onbPN', datosOnb);
   document.getElementById('onbDocs').addEventListener('change', function () { setMsg(document.getElementById('onbDocsF'), ''); });
@@ -1755,6 +1751,23 @@ tr.al-sel td { background: #F6EFE9; }
   /* ---------- Motor de reglas KYC/AML (persona natural «PN» y jurídica «PJ») ----------
      Bloqueo: detiene la solicitud (rechazo o antecedentes pendientes). Puntaje: suma puntos y define riesgo y diligencia. */
   var SANCIONES = ['IVAN PETROV SOKOLOV', 'GLOBAL TRADE HOLDINGS LTD'];
+  /* Lista PEP de demostración (en producción, el proveedor de listas PEP). El motor AML la consulta por RUT: en el onboarding de personas
+     y en cada integrante de la malla societaria. El onboarding no pregunta si el cliente es PEP. */
+  var LISTA_PEP = [
+    { n: 'Rodrigo Pérez Lagos', rut: '17.654.321-3', cargo: 'Concejal' },
+    { n: 'Andrea Silva Torres', rut: '14.567.890-0', cargo: 'Subsecretaria' },
+    { n: 'Cliente 30551', rut: '22.222.222-2', cargo: 'Alcalde' },
+    { n: 'Gonzalo Ibáñez Prieto', rut: '12.654.987-3', cargo: 'Diputado' },
+    { n: 'Patricia Lagos Medina', rut: '15.321.654-1', cargo: 'Cónyuge de ministro de Estado' },
+    { n: 'Hernán Fuenzalida Mora', rut: '9.654.321-2', cargo: 'Embajador' }
+  ];
+  function pepDe(rut) { var k = String(rut || '').replace(/[^0-9kK]/g, '').toUpperCase(); if (!k) return null; return LISTA_PEP.filter(function (p) { return p.rut.replace(/[^0-9kK]/g, '').toUpperCase() === k; })[0] || null; }
+  function detectarPep(c) {
+    if (!c || c.tipo === 'PJ') return c;
+    var p = pepDe(c.rut); c.pep = p ? 'Sí' : 'No'; c.pepCargo = p ? p.cargo : ''; c.pepFuente = 'Motor AML · lista PEP'; c.pepFecha = new Date().toISOString(); return c;
+  }
+  window.TOBE_detectarPep = detectarPep;
+  var pepTxt = function (c) { if (!c.pep) return ''; var t = c.pep + (c.pep === 'Sí' && c.pepCargo ? ' · ' + c.pepCargo : ''); return c.pepFuente ? t + ' (detectado por ' + c.pepFuente.replace('Motor AML · ', 'el motor AML en la ') + ' el ' + new Date(c.pepFecha).toLocaleDateString('es-CL') + ')' : t; };
   var esPJ = function (c) { return c.tipo === 'PJ'; };
   // Beneficiarios finales: los registrados antes en el cliente o, si no hay, las personas naturales de la malla con 10% o más efectivo.
   var bens = function (c) { if ((c.ben || []).length) return c.ben; var m = c.malla; if (!m || !esPJ(c)) return []; return benFinales(m, m.raiz).filter(function (x) { return x.p >= MALLA_UMBRAL; }).map(function (x) { var n = m.nodos[x.k]; return { n: n.n, rut: n.rut, p: Math.round(x.p * 100) / 100, pep: !!n.pep }; }); };
@@ -1821,7 +1834,7 @@ tr.al-sel td { background: #F6EFE9; }
     var r = semillaMalla(c.rut), nodos = {}, vinc = [], usados = {};
     var pick = function (lista) { var i = Math.floor(r() * lista.length), n = 0; while (usados[lista[i]] && n++ < lista.length) i = (i + 1) % lista.length; usados[lista[i]] = 1; return lista[i]; };
     var rutGen = function (pj) { var b = pj ? 76000000 + Math.floor(r() * 990000) : 7000000 + Math.floor(r() * 18000000); return rutFmt(b + dvDe(b)); };
-    var nodo = function (n, rut, tipo, pep) { var k = rutKey(rut); if (!nodos[k]) nodos[k] = { n: n, rut: rut, tipo: tipo, pep: !!pep }; return k; };
+    var nodo = function (n, rut, tipo, pep) { var k = rutKey(rut); if (!nodos[k]) nodos[k] = { n: n, rut: rut, tipo: tipo, pep: !!pep || (tipo === 'PN' && !!pepDe(rut)) }; return k; };
     var v = function (de, a, p) { vinc.push({ de: de, a: a, p: Math.round(p * 100) / 100 }); };
     var raiz = nodo(c.n, c.rut, esPJ(c) ? 'PJ' : 'PN', c.pep === 'Sí');
     if (esPJ(c)) {
@@ -2208,6 +2221,7 @@ tr.al-sel td { background: #F6EFE9; }
   });
   window.TOBE_addClient = function (c) { var k = function (x) { return String(x.rut || '').replace(/[^0-9kK]/g, '').toUpperCase(); };
     var list = (store('tobe-onb-clients') || []).filter(function (x) { return !k(c) || k(x) !== k(c); }); c.src = 'Onboarding';
+    if (!esPJ(c) && !c.pepFuente) detectarPep(c);
     list.unshift(c); store('tobe-onb-clients', list.slice(0, 300)); correrReglas(c, 'Onboarding');
     if (esPJ(c) && score(c).dec === 'Aprobada') aplicarMalla(c, 'Automática al aprobar el onboarding');
     if (window.TOBE_fijarActivo) setTimeout(function () { window.TOBE_fijarActivo(c); }, 0); };
@@ -2330,7 +2344,7 @@ tr.al-sel td { background: #F6EFE9; }
         : '<section><h5>Identificación</h5><dl>' + field('Nombre', c.n) + field('RUT', c.rut) + field('Fecha de nacimiento', c.nacimiento) + field('Nacionalidad', c.nac) + field('Ocupación', c.ocupacion) + '</dl></section>' +
           '<section><h5>Contacto</h5><dl>' + field('Correo', c.email) + field('Celular', c.celular) + field('Dirección', c.direccion ? c.direccion + ', ' + (c.comuna || '') + ', ' + (c.region || '') : '') + '</dl></section>') +
       '<section><h5>Perfil y relación comercial</h5><dl>' + field('Perfil de inversionista', c.perfil) + field('Propósito de la cuenta', c.proposito) + field('Monto estimado primer año', c.monto) + field('Origen de los fondos', c.origen) + '</dl></section>' +
-      '<section><h5>Declaraciones</h5><dl>' + field('Persona Expuesta Políticamente', c.pep) + field('Residente tributario EE. UU. (FATCA)', c.fatca) + field('Otra residencia tributaria (CRS)', c.crs) + '</dl></section>' +
+      '<section><h5>Declaraciones</h5><dl>' + field('Persona Expuesta Políticamente', pepTxt(c)) + field('Residente tributario EE. UU. (FATCA)', c.fatca) + field('Otra residencia tributaria (CRS)', c.crs) + '</dl></section>' +
       '<section><h5>Evaluación de riesgo LA/FT</h5><dl>' + field('Puntaje', String(r.s)) + field('Nivel de riesgo', r.lvl) + field('Factores', r.f.length ? r.f.join(', ') : 'Sin factores relevantes') + field('Debida diligencia', r.dd) + field('Decisión', r.dec) + field('Próxima revisión', nextRev.toLocaleDateString('es-CL')) + '</dl></section>' +
       '<div class="sig-row"><div>Ejecutivo comercial</div><div>Oficial de cumplimiento</div></div></div>';
     genLast = { g: 'kyc', title: 'Ficha KYC', period: c.n, html: html, name: c.n };
@@ -2394,7 +2408,6 @@ tr.al-sel td { background: #F6EFE9; }
       '<div class="f f-r"><label for="' + id + 'r">' + (sub ? 'RUN' : 'RUT') + '</label><input type="text" id="' + id + 'r" data-k="rut" autocomplete="off" value="' + esc(s.rut || '') + '"><p class="msg"></p></div>' +
       (sub ? '' : '<div class="f f-t"><label for="' + id + 't">Tipo</label><select id="' + id + 't" data-k="tipo"><option value="PN"' + (s.tipo !== 'PJ' ? ' selected' : '') + '>Persona natural</option><option value="PJ"' + (s.tipo === 'PJ' ? ' selected' : '') + '>Sociedad</option></select><p class="msg"></p></div>') +
       '<div class="f f-p"><label for="' + id + 'p">Participación %</label><input type="text" inputmode="decimal" id="' + id + 'p" data-k="p" autocomplete="off" value="' + esc(s.p || '') + '"><p class="msg"></p></div>' +
-      (sub || s.tipo !== 'PJ' ? '<label class="soc-pep"><input type="checkbox" data-k="pep"' + (s.pep ? ' checked' : '') + '> PEP</label>' : '<span></span>') +
       '<button type="button" class="btn btn-g soc-del" data-soc-del="' + i + '"' + (sub ? ' data-soc-delj="' + j + '"' : '') + '>Quitar</button></div>';
   }
   function socTotal() {
@@ -2611,7 +2624,7 @@ tr.al-sel td { background: #F6EFE9; }
       '<h4>Relación comercial</h4><dl>' + rel + '</dl>' + comentariosHtml(c);
     return '<h4>Identificación</h4><dl>' + dd('Nombre', c.n) + dd('RUT', c.rut) + dd('Fecha de nacimiento', c.nacimiento) + dd('Nacionalidad', c.nac) + dd('Ocupación', c.ocupacion) + '</dl>' +
       '<h4>Contacto</h4><dl>' + dd('Correo', c.email) + dd('Celular', c.celular) + dd('Dirección', [c.direccion, c.comuna, c.region].filter(Boolean).join(', ')) + '</dl>' +
-      '<h4>Declaraciones</h4><dl>' + dd('Persona Expuesta Políticamente', c.pep) + dd('Residente tributario EE. UU. (FATCA)', c.fatca) + dd('Otra residencia tributaria (CRS)', c.crs) + '</dl>' +
+      '<h4>Declaraciones</h4><dl>' + dd('Persona Expuesta Políticamente', pepTxt(c)) + dd('Residente tributario EE. UU. (FATCA)', c.fatca) + dd('Otra residencia tributaria (CRS)', c.crs) + '</dl>' +
       '<h4>Relación comercial</h4><dl>' + rel + '</dl>' + participacionesHtml(c) + comentariosHtml(c);
   }
   function comentariosHtml(c) { var l = c.comentarios || []; return l.length ? '<h4>Comentarios</h4><div class="tw"><table class="t"><tr><th>Fecha</th><th>Comentario</th></tr>' + l.map(function (x) { return '<tr><td>' + new Date(x.fecha).toLocaleString('es-CL', { dateStyle: 'short', timeStyle: 'short' }) + '</td><td>' + esc(x.texto) + '</td></tr>'; }).join('') + '</table></div>' : ''; }
