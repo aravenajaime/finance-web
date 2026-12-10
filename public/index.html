@@ -1658,7 +1658,8 @@ table.t td.acts .mini { margin-right: 2px; }
      Bloqueo: detiene la solicitud (rechazo o antecedentes pendientes). Puntaje: suma puntos y define riesgo y diligencia. */
   var SANCIONES = ['IVAN PETROV SOKOLOV', 'GLOBAL TRADE HOLDINGS LTD'];
   var esPJ = function (c) { return c.tipo === 'PJ'; };
-  var bens = function (c) { return c.ben || []; };
+  // Beneficiarios finales: los registrados antes en el cliente o, si no hay, las personas naturales de la malla con 10% o más efectivo.
+  var bens = function (c) { if ((c.ben || []).length) return c.ben; var m = c.malla; if (!m || !esPJ(c)) return []; return benFinales(m, m.raiz).filter(function (x) { return x.p >= MALLA_UMBRAL; }).map(function (x) { var n = m.nodos[x.k]; return { n: n.n, rut: n.rut, p: Math.round(x.p * 100) / 100, pep: !!n.pep }; }); };
   var nombres = function (c) { return [c.n].concat(bens(c).map(function (b) { return b.n; }), c.rep ? [c.rep] : []).map(function (x) { return String(x || '').toUpperCase().trim(); }); };
   var RULES = [
     { id: 'KYC-01', t: 'bloqueo', a: 'Ambos', n: 'Coincidencia en listas de sanciones (cliente, representante o beneficiario)', ef: 'Rechazar', f: function (c) { return nombres(c).some(function (x) { return SANCIONES.indexOf(x) >= 0; }); } },
@@ -1806,8 +1807,7 @@ table.t td.acts .mini { margin-right: 2px; }
         (bf.length ? bf.map(function (b) {
           var n = m.nodos[b.k], d = efectiva({ vinc: m.vinc.filter(function (x) { return x.de === b.k && x.a === m.raiz; }) }, b.k, m.raiz), ind = b.p - d;
           return '<tr><td>' + esc(n.n) + (n.pep ? ' <span class="pill p-warn">PEP</span>' : '') + '</td><td>' + esc(n.rut) + '</td><td>' + [d ? 'directa ' + pctTxt(d) : '', ind > 0.001 ? 'indirecta ' + pctTxt(ind) : ''].filter(Boolean).join(' · ') + '</td><td class="n"><b>' + pctTxt(b.p) + '</b></td><td>' + (b.p >= MALLA_UMBRAL ? '<span class="pill p-ok">Sí</span>' : '<span class="pill p-mute">No (menos de ' + MALLA_UMBRAL + '%)</span>') + '</td></tr>';
-        }).join('') : '<tr><td colspan="5" class="empty">El proveedor no informa personas naturales.</td></tr>') + '</table></div>' +
-        (noDecl.length || sobra.length ? '<div class="note">' + (noDecl.length ? 'La malla muestra beneficiarios finales que no están en la ficha del cliente: <b>' + esc(noDecl.map(function (b) { return m.nodos[b.k].n; }).join(', ')) + '</b>. ' : '') + (sobra.length ? 'Están en la ficha pero no aparecen como beneficiarios finales en la malla: <b>' + esc(sobra.map(function (b) { return b.n; }).join(', ')) + '</b>. ' : '') + 'Actualice los beneficiarios en «Mantener» o pida aclaración en la declaración jurada.</div>' : '');
+        }).join('') : '<tr><td colspan="5" class="empty">El proveedor no informa personas naturales.</td></tr>') + '</table></div>';
     }
     var otras = socs.filter(function (k) { return k !== m.raiz; });
     if (otras.length) html += (pj ? '<p class="bsub" style="margin-top:16px">Beneficiarios finales de las demás sociedades de la malla:</p>' : '<p class="bsub">Personas naturales que son beneficiarios finales de cada sociedad de la malla (' + MALLA_UMBRAL + '% o más efectivo).</p>') +
@@ -1836,7 +1836,7 @@ table.t td.acts .mini { margin-right: 2px; }
   }
   // Relacionados que ya están en la ficha del cliente: beneficiarios finales, representante legal y los confirmados en la última declaración.
   function enFicha(c) {
-    var s = {}; bens(c).forEach(function (b) { s[rutKey(b.rut)] = 1; }); if (c.repRut) s[rutKey(c.repRut)] = 1;
+    var s = {}; (c.ben || []).forEach(function (b) { s[rutKey(b.rut)] = 1; }); if (c.repRut) s[rutKey(c.repRut)] = 1;
     var ult = (c.djs || [])[0]; if (ult) ult.items.forEach(function (x) { if (x.confirma) s[rutKey(x.rut)] = 1; });
     return s;
   }
@@ -2144,8 +2144,7 @@ table.t td.acts .mini { margin-right: 2px; }
     var html = '<div class="kyc" id="kycDoc"><div class="kh"><div><h4>Ficha de Conocimiento del Cliente (KYC)</h4><small>Vantrust Capital · Documento de demostración</small></div><div style="text-align:right"><small>Fecha de emisión</small><b>' + today.toLocaleDateString('es-CL') + '</b></div></div>' +
       (esPJ(c)
         ? '<section><h5>Identificación de la empresa</h5><dl>' + field('Razón social', c.n) + field('RUT', c.rut) + field('Tipo de sociedad', c.tipoSoc) + field('Giro', c.giro) + field('País de constitución', c.pais) + '</dl></section>' +
-          '<section><h5>Representante y beneficiarios finales</h5><dl>' + field('Representante legal', c.rep ? c.rep + ' · RUN ' + c.repRut : '') + field('Facultades', c.facultades ? 'Verificadas' : 'Sin verificar') +
-          bens(c).map(function (b, i) { return field('Beneficiario ' + (i + 1), b.n + ' · RUN ' + b.rut + ' · ' + b.p + '%' + (b.pep ? ' · PEP' : '')); }).join('') + '</dl></section>'
+          '<section><h5>Representante legal</h5><dl>' + field('Representante legal', c.rep ? c.rep + ' · RUN ' + c.repRut : '') + field('Facultades', c.facultades ? 'Verificadas' : 'Sin verificar') + '</dl></section>'
         : '<section><h5>Identificación</h5><dl>' + field('Nombre', c.n) + field('RUT', c.rut) + field('Fecha de nacimiento', c.nacimiento) + field('Nacionalidad', c.nac) + field('Ocupación', c.ocupacion) + '</dl></section>' +
           '<section><h5>Contacto</h5><dl>' + field('Correo', c.email) + field('Celular', c.celular) + field('Dirección', c.direccion ? c.direccion + ', ' + (c.comuna || '') + ', ' + (c.region || '') : '') + '</dl></section>') +
       '<section><h5>Perfil y relación comercial</h5><dl>' + field('Perfil de inversionista', c.perfil) + field('Propósito de la cuenta', c.proposito) + field('Monto estimado primer año', c.monto) + field('Origen de los fondos', c.origen) + '</dl></section>' +
@@ -2322,12 +2321,11 @@ table.t td.acts .mini { margin-right: 2px; }
       '<div class="grid">' + campos.map(function (f) { return control(f, c[f[0]]); }).join('') +
       (pj ? '<div class="f full"><label class="lbl"><input type="checkbox" id="m_facultades"' + (c.facultades ? ' checked' : '') + '> Facultades del representante verificadas</label></div>' : '') + '</div>' +
       (pj ? '' : quizMant(c)) +
-      (pj ? '<h3 style="margin-top:22px">Beneficiarios finales</h3><div class="tw"><table class="t" id="mBen"></table></div><button type="button" class="mini" id="mAddBen">+ Agregar beneficiario</button>' : '') +
       '<h3 style="margin-top:22px">Contratos y documentos a generar</h3><p class="bsub" style="margin:4px 0 12px">Los marcados se generan al guardar, con los datos actualizados, y quedan en «Documentos y APIs». Si no cambió datos, se generan solo los documentos.</p>' + TOBE_DOCS.selector('mant', pj ? 'PJ' : 'PN', 'mant') +
       '<div class="alert" id="mAlert" hidden></div>' +
       '<div class="acts" style="margin-top:18px;gap:12px"><button type="button" class="btn btn-p" id="mGuardar">Guardar mantención</button><button type="button" class="btn btn-g" id="mCancelar">Cancelar</button></div>' +
       '<div id="mHist">' + historialHtml(c) + '</div>';
-    if (pj) renderMBen(); else { mPerfilTxt(); window.TOBE_llenarComunas($('m_comuna'), c.region, c.comuna || ''); }
+    if (!pj) { mPerfilTxt(); window.TOBE_llenarComunas($('m_comuna'), c.region, c.comuna || ''); }
   }
 
   /* Ficha del cliente: Datos, Reglas KYC/AML, AML y Mantener. */
@@ -2358,7 +2356,6 @@ table.t td.acts .mini { margin-right: 2px; }
       dd('Última mantención', h ? new Date(h.fecha).toLocaleString('es-CL', { dateStyle: 'short', timeStyle: 'short' }) : c.ultMant ? fechaMant(c) : 'Sin mantenciones');
     if (esPJ(c)) return '<h4>Empresa</h4><dl>' + dd('Razón social', c.n) + dd('RUT', c.rut) + dd('Tipo de sociedad', c.tipoSoc) + dd('Giro', c.giro) + dd('País de constitución', c.pais) + '</dl>' +
       '<h4>Representante legal</h4><dl>' + dd('Nombre', c.rep) + dd('RUN', c.repRut) + dd('Facultades', c.facultades ? 'Verificadas' : 'Sin verificar') + '</dl>' +
-      '<h4>Beneficiarios finales</h4>' + ((c.ben || []).length ? '<div class="tw"><table class="t"><tr><th>Nombre</th><th>RUN</th><th class="n">Participación</th><th>PEP</th></tr>' + c.ben.map(function (b) { return '<tr><td>' + esc(b.n) + '</td><td>' + esc(b.rut) + '</td><td class="n">' + b.p + '%</td><td>' + (b.pep ? 'Sí' : 'No') + '</td></tr>'; }).join('') + '</table></div>' : '<p class="bsub">Sin beneficiarios finales identificados.</p>') +
       '<h4>Relación comercial</h4><dl>' + rel + '</dl>' + comentariosHtml(c);
     return '<h4>Identificación</h4><dl>' + dd('Nombre', c.n) + dd('RUT', c.rut) + dd('Fecha de nacimiento', c.nacimiento) + dd('Nacionalidad', c.nac) + dd('Ocupación', c.ocupacion) + '</dl>' +
       '<h4>Contacto</h4><dl>' + dd('Correo', c.email) + dd('Celular', c.celular) + dd('Dirección', [c.direccion, c.comuna, c.region].filter(Boolean).join(', ')) + '</dl>' +
