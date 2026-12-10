@@ -1893,13 +1893,15 @@ table.t td.acts .mini { margin-right: 2px; }
   function actualizarMalla(c, origen) {
     var m = c.src === 'Malla societaria' ? { raiz: rutKey(c.rut), nodos: {}, vinc: [], fecha: new Date().toISOString(), origen: origen, fuente: MALLA_FUENTE } : generarMalla(c, origen);
     if (!m.nodos[m.raiz]) m.nodos[m.raiz] = { n: c.n, rut: c.rut, tipo: esPJ(c) ? 'PJ' : 'PN', pep: c.pep === 'Sí' };
-    fusionarConocidos(m);
+    if (!MALLA_FIJA[rutKey(c.rut)]) fusionarConocidos(m); // una estructura informada no se completa con vínculos de otras mallas
     var nuevo = JSON.parse(JSON.stringify(c)), antes = c.malla;
     var cambios = !antes ? 'Malla habilitada' : firmaMalla(antes) === firmaMalla(m) ? 'Sin cambios' : 'Cambió la composición';
     nuevo.malla = m; nuevo.mallaHist = [{ fecha: m.fecha, origen: origen, n: Object.keys(m.nodos).length - 1, cambios: cambios }].concat(c.mallaHist || []);
     return { c: nuevo, cambios: cambios };
   }
   // Vínculos ya conocidos: de cada malla guardada donde aparece el cliente, sus sociedades (directas e indirectas), los dueños de ellas y sus propios dueños.
+  // Mallas con estructura informada por el cliente: integrantes que se aceptan (la propia empresa y sus dueños).
+  var MALLA_FIJA = { '769075100': ['769075100', '113503165'] };
   function fusionarConocidos(m) {
     var k = m.raiz, ya = {};
     m.vinc.forEach(function (e) { ya[e.de + '>' + e.a] = 1; });
@@ -4272,6 +4274,19 @@ table.t td.acts .mini { margin-right: 2px; }
 
   store(ACT_KEY, null);
   show('v-cli');
+  // Una sola vez: rehace la malla de Evans Producciones con la estructura informada (Paula Evans, 100%) y quita los
+  // relacionados que venían de la malla anterior, junto con sus vínculos con la empresa en otras mallas.
+  if (!store('tobe-fix-evans-v1')) {
+    store('tobe-fix-evans-v1', new Date().toISOString());
+    var evC = clientePorRut('76.907.510-0');
+    if (evC) {
+      var okEv = MALLA_FIJA['769075100'], viejosEv = evC.malla ? Object.keys(evC.malla.nodos).filter(function (k) { return okEv.indexOf(k) < 0; }) : [];
+      var listaEv = (store('tobe-onb-clients') || []).filter(function (o) { var k = rutKey(o.rut); return !(o.src === 'Malla societaria' && okEv.indexOf(k) < 0 && (viejosEv.indexOf(k) >= 0 || (o.desde && rutKey(o.desde.rut) === '769075100'))); });
+      listaEv.forEach(function (o) { if (o.malla && o.malla.nodos['769075100'] && rutKey(o.rut) !== '769075100') o.malla.vinc = o.malla.vinc.filter(function (e) { return !((e.de === '769075100' && okEv.indexOf(e.a) < 0) || (e.a === '769075100' && okEv.indexOf(e.de) < 0)); }); });
+      store('tobe-onb-clients', listaEv);
+      try { aplicarMalla(clientePorRut('76.907.510-0'), 'Estructura informada: una sola dueña'); } catch (e) {}
+    }
+  }
   if (!store('tobe-demo-precarga-v1')) { store('tobe-demo-precarga-v1', new Date().toISOString()); setTimeout(function () { cargarEjemplosTodos(true); }, 600); }
   $('cliQ').focus({ preventScroll: true });
   if (sesion()) iniciarSesion(); else cerrarSesion(true);
