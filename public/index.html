@@ -1730,6 +1730,8 @@ table.t td.acts .mini { margin-right: 2px; }
         v(vs, raiz, 35); v(hold, raiz, 25); v(vs, hold, 100); v(rf, raiz, 40);
         var sub = nodo('Distribuidora Los Aromos Sur SpA', '76.981.004-2', 'PJ'), log = nodo('Logística Andina SpA', '76.310.552-8', 'PJ'), am = nodo('Ana María Lagos Ríos', '10.987.321-4', 'PN');
         v(raiz, sub, 51); v(log, sub, 49); v(am, log, 100);
+      } else if (rutKey(c.rut) === '769075100') { // estructura informada: una sola dueña con el 100%, sin otras participaciones
+        v(nodo('Paula Evans', '11.350.316-5', 'PN'), raiz, 100);
       } else {
         var suma = 0;
         (c.ben || []).forEach(function (b) { var k = nodo(b.n, b.rut, 'PN', b.pep); v(k, raiz, b.p); suma += +b.p || 0; });
