@@ -798,11 +798,11 @@ tr.al-sel td { background: #F6EFE9; }
       <section class="panel on" data-step="0" data-name="Datos personales">
         <p class="eyebrow">Paso 1 de 7</p>
         <h2>Sus datos personales</h2>
-        <p class="intro">Solo el nombre y el RUT son obligatorios. El resto de los datos es opcional y puede completarse después.</p>
+        <p class="intro">Solo el RUT y el nombre son obligatorios. El resto de los datos es opcional y puede completarse después.</p>
         <div class="grid">
+          <div class="f"><label for="rut">RUT</label><input type="text" id="rut" name="rut" inputmode="text" autocomplete="off" required data-check="rut"><p class="hint">Con dígito verificador.</p><p class="msg"></p></div>
           <div class="f"><label for="nombres">Nombres</label><input type="text" id="nombres" name="nombres" autocomplete="given-name" required><p class="msg"></p></div>
           <div class="f"><label for="apellidos">Apellidos</label><input type="text" id="apellidos" name="apellidos" autocomplete="family-name" required><p class="msg"></p></div>
-          <div class="f"><label for="rut">RUT</label><input type="text" id="rut" name="rut" inputmode="text" autocomplete="off" required data-check="rut"><p class="hint">Con dígito verificador.</p><p class="msg"></p></div>
           <div class="f"><label for="nacimiento">Fecha de nacimiento <span class="opt-t">(opcional)</span></label><input type="date" id="nacimiento" name="nacimiento" data-check="adult"><p class="msg"></p></div>
           <div class="f"><label for="nacionalidad">Nacionalidad <span class="opt-t">(opcional)</span></label><select id="nacionalidad" name="nacionalidad"><option value="">Seleccione</option><option>Chilena</option><option>Argentina</option><option>Peruana</option><option>Colombiana</option><option>Venezolana</option><option>Estadounidense</option><option>Española</option><option>Otra</option></select><p class="msg"></p></div>
           <div class="f"><label for="estadoCivil">Estado civil <span class="opt-t">(opcional)</span></label><select id="estadoCivil" name="estadoCivil"><option value="">Seleccione</option><option>Soltero(a)</option><option>Casado(a)</option><option>Conviviente civil</option><option>Divorciado(a)</option><option>Viudo(a)</option></select><p class="msg"></p></div>
@@ -1028,8 +1028,8 @@ tr.al-sel td { background: #F6EFE9; }
   <div class="mod-head"><div><p class="eyebrow">Onboarding · Persona jurídica</p><h2>Alta de empresa</h2><p class="sub">Datos de la sociedad y representante legal con facultades. Al enviar, se aplican las reglas KYC/AML y la empresa queda en la cartera de clientes.</p></div><span class="tag-demo">Demostración</span></div>
   <form class="box" id="pjForm" novalidate>
     <div class="grid" style="margin-top:0">
-      <div class="f"><label for="pjRazon">Razón social</label><input type="text" id="pjRazon" autocomplete="off"><p class="msg"></p></div>
       <div class="f"><label for="pjRut">RUT de la empresa</label><input type="text" id="pjRut" autocomplete="off"><p class="msg"></p></div>
+      <div class="f"><label for="pjRazon">Razón social</label><input type="text" id="pjRazon" autocomplete="off"><p class="msg"></p></div>
       <div class="f"><label for="pjGiro">Giro</label><input type="text" id="pjGiro" autocomplete="off"><p class="msg"></p></div>
       <div class="f"><label for="pjTipo">Tipo de sociedad</label><select id="pjTipo"><option value="">Seleccione</option><option>SpA</option><option>Sociedad anónima</option><option>Sociedad de responsabilidad limitada</option><option>EIRL</option><option>Fundación o corporación</option></select><p class="msg"></p></div>
       <div class="f"><label for="pjPais">País de constitución</label><select id="pjPais"><option value="">Seleccione</option><option>Chile</option><option>Otro</option></select><p class="msg"></p></div>
