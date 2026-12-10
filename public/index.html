@@ -3687,7 +3687,7 @@ tr.al-sel td { background: #F6EFE9; }
     kpis('wKpis', [
       { k: 'Patrimonio total', v: '$' + nf(mm(tot), 1) + ' MM', s: clp(tot) },
       { k: 'Rentabilidad 12 meses', v: nf(rent, 1) + '%', s: 'Ponderada por monto' },
-      { k: 'Instituciones', v: inst.length, s: 'Vía Open Finance: ' + nf(of / tot * 100) + '% del patrimonio' },
+      { k: 'Instituciones', v: inst.length },
       { k: 'En dólares', v: nf(sum(function (p) { return p.mon === 'USD'; }) / tot * 100) + '%', s: 'Dólar observado $' + nf(USD) }
     ]);
     $('wVt').innerHTML = vantrustVsSistema(pos, tot);
