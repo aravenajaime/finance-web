@@ -951,10 +951,10 @@ table.t td.acts .mini { margin-right: 2px; }
 
 <!-- AML -->
 <section class="view mod" id="v-aml" data-title="AML">
-  <div class="mod-head"><div><p class="eyebrow">Prevención de lavado de activos (AML)</p><h2>Alertas y riesgo de clientes</h2><p class="sub">Monitoreo transaccional y clasificación de riesgo de clientes. Los clientes que completan el onboarding aparecen aquí automáticamente.</p></div><span class="tag-demo">Datos de ejemplo</span></div>
+  <div class="mod-head"><div><p class="eyebrow">Prevención de lavado de activos (AML)</p><h2>Alertas UAF y alertas AML</h2><p class="sub">Las alertas UAF nacen de los movimientos y operaciones del cliente. Las alertas AML nacen de su perfil (datos KYC). Los clientes que completan el onboarding aparecen aquí automáticamente.</p></div><span class="tag-demo">Datos de ejemplo</span></div>
   <div class="kpis" id="amlKpis"></div>
-  <div class="box"><div class="mod-head" style="margin-bottom:14px"><div><h3>Alertas de monitoreo</h3><p class="bsub" style="margin:0">Revise, descarte o escale cada alerta.</p></div><div class="filters" id="amlFilters"></div></div><div class="tw"><table class="t" id="amlTbl"></table></div></div>
-  <div class="box"><h3>Clasificación de riesgo de clientes</h3><p class="bsub">Puntaje según PEP, residencia tributaria, monto, origen de fondos y nacionalidad.</p><div class="tw"><table class="t" id="amlCli"></table></div></div>
+  <div class="box"><div class="mod-head" style="margin-bottom:14px"><div><h3>Alertas UAF · movimientos y operaciones</h3><p class="bsub" style="margin:0">Señales de alerta de la UAF detectadas en el monitoreo de operaciones. Si se confirma, se escala y va al ROS; el efectivo sobre 450 UF va al ROE.</p></div><div class="filters" id="amlFilters"></div></div><div class="tw"><table class="t" id="amlTbl"></table></div></div>
+  <div class="box"><h3>Alertas AML · perfil del cliente</h3><p class="bsub">No dependen de los movimientos: salen de los datos del cliente (PEP, residencia tributaria, monto, origen de fondos, nacionalidad y estructura societaria) y definen el riesgo y la debida diligencia.</p><div class="tw"><table class="t" id="amlCli"></table></div></div>
 </section>
 
 <!-- Regulatorio -->
@@ -1607,7 +1607,7 @@ table.t td.acts .mini { margin-right: 2px; }
   var REP = store(REP_KEY) || [
     { n: 'Informe diario de riesgo de mercado', a: 'Riesgo', p: 'Diaria', s: 'Pendiente', d: '' },
     { n: 'Uso de límites de crédito', a: 'Riesgo', p: 'Diaria', s: 'Generado', d: dPlus(0) },
-    { n: 'Alertas AML del período', a: 'Cumplimiento', p: 'Semanal', s: 'Pendiente', d: '' },
+    { n: 'Alertas UAF y AML del período', a: 'Cumplimiento', p: 'Semanal', s: 'Pendiente', d: '' },
     { n: 'Clientes nuevos por perfil de riesgo', a: 'Comercial', p: 'Mensual', s: 'Enviado', d: dPlus(-3) },
     { n: 'Estado de la matriz de controles', a: 'Cumplimiento', p: 'Mensual', s: 'Pendiente', d: '' },
     { n: 'Informe de riesgos para el directorio', a: 'Gerencia', p: 'Trimestral', s: 'Pendiente', d: '' }
@@ -1654,13 +1654,22 @@ table.t td.acts .mini { margin-right: 2px; }
 
   /* ---------- AML ---------- */
   var ALERTS = [
-    { id: 'AL-2291', c: 'Cliente 10482', r: 'Aporte inusual frente a su perfil', m: 180, sc: 82, s: 'Abierta' },
-    { id: 'AL-2290', c: 'Cliente 20917', r: 'Posible fraccionamiento de depósitos', m: 46, sc: 76, s: 'Abierta' },
-    { id: 'AL-2287', c: 'Cliente 11205', r: 'Transferencia a país de alto riesgo', m: 95, sc: 88, s: 'En revisión' },
-    { id: 'AL-2284', c: 'Cliente 30551', r: 'Cliente PEP con operación relevante', m: 220, sc: 70, s: 'En revisión' },
-    { id: 'AL-2279', c: 'Cliente 18840', r: 'Rescate anticipado tras aporte reciente', m: 60, sc: 64, s: 'Escalada' },
-    { id: 'AL-2275', c: 'Cliente 22013', r: 'Cambio frecuente de cuenta bancaria', m: 12, sc: 41, s: 'Cerrada' }
+    { id: 'AL-2293', c: 'Cliente 20917', r: 'Depósito en efectivo sobre 450 UF', op: 'Depósito en efectivo', sen: 'Operación en efectivo', ef: true, m: 21, sc: 58, s: 'Abierta' },
+    { id: 'AL-2291', c: 'Cliente 10482', r: 'Aporte inusual frente a su perfil', op: 'Aporte', sen: 'Operación inusual frente al perfil', m: 180, sc: 82, s: 'Abierta' },
+    { id: 'AL-2290', c: 'Cliente 20917', r: 'Posible fraccionamiento de depósitos', op: 'Depósitos fraccionados', sen: 'Fraccionamiento de operaciones', m: 46, sc: 76, s: 'Abierta' },
+    { id: 'AL-2287', c: 'Cliente 11205', r: 'Transferencia a país de alto riesgo', op: 'Transferencia internacional', sen: 'Jurisdicción de alto riesgo', m: 95, sc: 88, s: 'En revisión' },
+    { id: 'AL-2284', c: 'Cliente 30551', r: 'Cliente PEP con operación relevante', op: 'Aporte', sen: 'Operación relevante de un PEP', m: 220, sc: 70, s: 'En revisión' },
+    { id: 'AL-2279', c: 'Cliente 18840', r: 'Rescate anticipado tras aporte reciente', op: 'Rescate', sen: 'Operación sin lógica económica', m: 60, sc: 64, s: 'Escalada' },
+    { id: 'AL-2275', c: 'Cliente 22013', r: 'Cambio frecuente de cuenta bancaria', op: 'Cambio de cuenta de pago', sen: 'Cambios reiterados de datos', m: 12, sc: 41, s: 'Cerrada' }
   ];
+  /* Alertas UAF: nacen de los movimientos y operaciones. Lo escalado va al ROS; el efectivo sobre 450 UF, al ROE. */
+  function repUaf(a) {
+    var p = [];
+    if (a.ef) p.push('<span class="pill p-info">ROE</span>');
+    if (a.s === 'Escalada') p.push('<span class="pill p-err">ROS</span>');
+    else if (a.s !== 'Cerrada') p.push('<span class="pill p-mute">ROS si se confirma</span>');
+    return p.join(' ') || '—';
+  }
   var amlFilter = 'Todas';
   var BASE_CLI = [
     { n: 'Cliente 10482', rut: '11.111.111-1', ultMant: '2026-09-18', perfil: 'Agresivo', proposito: 'Crecimiento de patrimonio', ocupacion: 'Empresario', nacimiento: '14-03-1971', pep: 'No', fatca: 'No', crs: 'No', monto: 'Más de $100.000.000', origen: 'Utilidades de empresa', nac: 'Chilena', src: 'Cartera' },
@@ -2024,19 +2033,19 @@ table.t td.acts .mini { margin-right: 2px; }
     var cl = clients().map(function (c) { return Object.assign({}, c, score(c)); });
     var cnt = function (s) { return ALERTS.filter(function (a) { return a.s === s; }).length; };
     kpis('amlKpis', [
-      { k: 'Alertas abiertas', v: cnt('Abierta'), c: cnt('Abierta') ? 'warn-k' : '' },
-      { k: 'En revisión', v: cnt('En revisión') },
-      { k: 'Escaladas (posible ROS)', v: cnt('Escalada'), c: cnt('Escalada') ? 'alert-k' : '' },
-      { k: 'Clientes de riesgo alto', v: cl.filter(function (c) { return c.lvl === 'Alto'; }).length, s: 'De ' + cl.length + ' clientes evaluados' }
+      { k: 'Alertas UAF por revisar', v: cnt('Abierta') + cnt('En revisión'), s: cnt('Abierta') + ' abiertas · ' + cnt('En revisión') + ' en revisión', c: cnt('Abierta') ? 'warn-k' : '' },
+      { k: 'Escaladas a ROS', v: cnt('Escalada'), s: 'Reporte de operación sospechosa', c: cnt('Escalada') ? 'alert-k' : '' },
+      { k: 'Operaciones para ROE', v: ALERTS.filter(function (a) { return a.ef && a.s !== 'Cerrada'; }).length, s: 'Efectivo sobre 450 UF' },
+      { k: 'Alertas AML · riesgo alto', v: cl.filter(function (c) { return c.lvl === 'Alto'; }).length, s: 'Medio: ' + cl.filter(function (c) { return c.lvl === 'Medio'; }).length + ' · de ' + cl.length + ' clientes', c: cl.some(function (c) { return c.lvl === 'Alto'; }) ? 'alert-k' : '' }
     ]);
     $('amlFilters').innerHTML = ['Todas', 'Abierta', 'En revisión', 'Escalada', 'Cerrada'].map(function (f) { return '<button type="button" class="' + (f === amlFilter ? 'on' : '') + '" data-f="' + f + '">' + (f === 'Todas' ? 'Todas' : f === 'Abierta' ? 'Abiertas' : f === 'Escalada' ? 'Escaladas' : f === 'Cerrada' ? 'Cerradas' : f) + '</button>'; }).join('');
     var pill = { 'Abierta': 'p-warn', 'En revisión': 'p-info', 'Escalada': 'p-err', 'Cerrada': 'p-mute' };
     var rows = ALERTS.filter(function (a) { return amlFilter === 'Todas' || a.s === amlFilter; });
-    $('amlTbl').innerHTML = '<tr><th>Alerta</th><th>Cliente</th><th>Regla</th><th class="n">Monto MM$</th><th class="n">Puntaje</th><th>Estado</th><th>Acciones</th></tr>' +
-      (rows.length ? rows.map(function (a) { var i = ALERTS.indexOf(a); return '<tr><td>' + a.id + '</td><td>' + a.c + '</td><td>' + a.r + '</td><td class="n">' + nf(a.m) + '</td><td class="n">' + a.sc + '</td><td><span class="pill ' + pill[a.s] + '">' + a.s + '</span></td><td class="acts">' +
+    $('amlTbl').innerHTML = '<tr><th>Alerta</th><th>Cliente</th><th>Operación</th><th>Señal de alerta UAF</th><th class="n">Monto MM$</th><th class="n">Puntaje</th><th>Estado</th><th>Reporte UAF</th><th>Acciones</th></tr>' +
+      (rows.length ? rows.map(function (a) { var i = ALERTS.indexOf(a); return '<tr><td>' + a.id + '</td><td>' + a.c + '</td><td>' + esc(a.op || '') + '</td><td>' + esc(a.sen || '') + '<br><span class="bsub">' + esc(a.r) + '</span></td><td class="n">' + nf(a.m) + '</td><td class="n">' + a.sc + '</td><td><span class="pill ' + pill[a.s] + '">' + a.s + '</span></td><td>' + repUaf(a) + '</td><td class="acts">' +
         (a.s === 'Abierta' ? '<button class="mini" data-al="En revisión" data-i="' + i + '">Revisar</button>' : '') +
         (a.s === 'Abierta' || a.s === 'En revisión' ? '<button class="mini dang" data-al="Escalada" data-i="' + i + '">Escalar</button><button class="mini" data-al="Cerrada" data-i="' + i + '">Descartar</button>' : '') +
-        (a.s === 'Escalada' || a.s === 'Cerrada' ? '<button class="mini" data-al="En revisión" data-i="' + i + '">Reabrir</button>' : '') + '</td></tr>'; }).join('') : '<tr><td colspan="7" class="empty">No hay alertas en este estado.</td></tr>');
+        (a.s === 'Escalada' || a.s === 'Cerrada' ? '<button class="mini" data-al="En revisión" data-i="' + i + '">Reabrir</button>' : '') + '</td></tr>'; }).join('') : '<tr><td colspan="9" class="empty">No hay alertas en este estado.</td></tr>');
     var lp = { Alto: 'p-err', Medio: 'p-warn', Bajo: 'p-ok' };
     $('amlCli').innerHTML = '<tr><th>Cliente</th><th>RUT</th><th>Origen</th><th>Factores</th><th class="n">Puntaje</th><th>Riesgo</th><th>Debida diligencia</th></tr>' +
       cl.map(function (c) { return '<tr><td>' + esc(c.n) + (esPJ(c) ? ' <span class="pill p-mute">Empresa</span>' : '') + (c.src === 'Onboarding' ? ' <span class="pill p-info">Nuevo</span>' : '') + '</td><td>' + esc(c.rut) + '</td><td>' + c.src + '</td><td>' + (c.f.length ? esc(c.f.join(', ')) : 'Sin factores relevantes') + '</td><td class="n">' + c.s + '</td><td><span class="pill ' + lp[c.lvl] + '">' + c.lvl + '</span></td><td>' + c.dd + '</td></tr>'; }).join('');
@@ -2407,11 +2416,11 @@ table.t td.acts .mini { margin-right: 2px; }
     var pill = { 'Abierta': 'p-warn', 'En revisión': 'p-info', 'Escalada': 'p-err', 'Cerrada': 'p-mute' };
     return '<div class="kpis"><div class="kpi ' + (r.lvl === 'Alto' ? 'alert-k' : r.lvl === 'Medio' ? 'warn-k' : '') + '"><span class="k">Riesgo LA/FT</span><span class="v">' + r.lvl + '</span><span class="s">Puntaje ' + r.s + '</span></div>' +
       '<div class="kpi"><span class="k">Debida diligencia</span><span class="v">' + r.dd + '</span></div>' +
-      '<div class="kpi ' + (abiertas ? 'warn-k' : '') + '"><span class="k">Alertas activas</span><span class="v">' + abiertas + '</span><span class="s">De ' + al.length + ' alertas</span></div>' +
+      '<div class="kpi ' + (abiertas ? 'warn-k' : '') + '"><span class="k">Alertas UAF activas</span><span class="v">' + abiertas + '</span><span class="s">De ' + al.length + ' alertas de operaciones</span></div>' +
       '<div class="kpi"><span class="k">PEP</span><span class="v">' + (c.pep === 'Sí' ? 'Sí' : 'No') + '</span></div></div>' +
-      '<h4>Factores de riesgo</h4><p>' + (r.f.length ? esc(r.f.join(' · ')) : 'Sin factores relevantes.') + '</p>' +
-      '<h4>Alertas de monitoreo</h4>' + (al.length ? '<div class="tw"><table class="t"><tr><th>Alerta</th><th>Regla</th><th class="n">Monto MM$</th><th class="n">Puntaje</th><th>Estado</th></tr>' + al.map(function (a) { return '<tr><td>' + a.id + '</td><td>' + esc(a.r) + '</td><td class="n">' + nf(a.m) + '</td><td class="n">' + a.sc + '</td><td><span class="pill ' + pill[a.s] + '">' + a.s + '</span></td></tr>'; }).join('') + '</table></div>' : '<p class="bsub">Este cliente no tiene alertas de monitoreo.</p>') +
-      '<div class="acts" style="margin-top:14px"><button type="button" class="btn btn-g" data-ir-aml>Ir a Monitoreo AML</button></div>';
+      '<h4>Alertas AML · perfil del cliente</h4><p>' + (r.f.length ? esc(r.f.join(' · ')) : 'Sin factores relevantes.') + '</p>' +
+      '<h4>Alertas UAF · movimientos y operaciones</h4>' + (al.length ? '<div class="tw"><table class="t"><tr><th>Alerta</th><th>Operación</th><th>Señal de alerta UAF</th><th class="n">Monto MM$</th><th>Estado</th><th>Reporte UAF</th></tr>' + al.map(function (a) { return '<tr><td>' + a.id + '</td><td>' + esc(a.op || '') + '</td><td>' + esc(a.sen || a.r) + '</td><td class="n">' + nf(a.m) + '</td><td><span class="pill ' + pill[a.s] + '">' + a.s + '</span></td><td>' + repUaf(a) + '</td></tr>'; }).join('') + '</table></div>' : '<p class="bsub">Este cliente no tiene alertas por movimientos u operaciones.</p>') +
+      '<div class="acts" style="margin-top:14px"><button type="button" class="btn btn-g" data-ir-aml>Ir a Alertas UAF y AML</button></div>';
   }
   function historialHtml(c) {
     var h = c.historial || [];
@@ -2631,7 +2640,7 @@ table.t td.acts .mini { margin-right: 2px; }
       '<div class="kpi d-hero"><span class="k">Patrimonio total</span><span class="v">' + (tot ? '$' + nf(mm(tot), 1) + ' MM' : '—') + '</span><span class="s">' + (tot ? clp(tot) + ' · ' + pos.length + ' posiciones' : 'Sin posiciones en Wealth 360') + '</span></div>' +
       '<div class="kpi"><span class="k">Rentabilidad 12 meses</span><span class="v">' + (tot ? nf(rent, 1) + '%' : '—') + '</span><span class="s">Ponderada por monto</span></div>' +
       '<div class="kpi ' + (r && r.lvl === 'Alto' ? 'alert-k' : r && r.lvl === 'Medio' ? 'warn-k' : '') + '"><span class="k">Riesgo LA/FT</span><span class="v">' + (r ? r.lvl : '—') + '</span><span class="s">' + (r ? 'Diligencia ' + r.dd.toLowerCase() + ' · revisión ' + prox.toLocaleDateString('es-CL') : '') + '</span></div>' +
-      '<div class="kpi ' + (activas ? 'warn-k' : '') + '"><span class="k">Alertas AML activas</span><span class="v">' + activas + '</span><span class="s">' + (al.length ? 'De ' + al.length + ' alertas' : 'Sin alertas') + '</span></div>' +
+      '<div class="kpi ' + (activas ? 'warn-k' : '') + '"><span class="k">Alertas UAF activas</span><span class="v">' + activas + '</span><span class="s">' + (al.length ? 'De ' + al.length + ' alertas' : 'Sin alertas') + '</span></div>' +
       '</div>';
 
     html += scoringHtml(a, c);
@@ -2665,8 +2674,8 @@ table.t td.acts .mini { margin-right: 2px; }
       '<div class="box"><h3>Reglas KYC/AML</h3><p class="bsub">' + (r ? 'Puntaje ' + r.s + ' · riesgo ' + r.lvl.toLowerCase() + ' · ' + r.dec.toLowerCase() : 'Sin evaluación') + '</p>' +
         (aplicadas.length ? '<div class="d-chips">' + aplicadas.join('') + '</div>' : '<p class="d-vacio">Ninguna regla de bloqueo ni de puntaje se activa.</p>') +
         (r && r.f.length ? '<p class="bsub" style="margin:12px 0 0">Factores: ' + esc(r.f.join(' · ')) + '</p>' : '') + '</div>' +
-      '<div class="box"><h3>Alertas AML</h3><p class="bsub">Monitoreo transaccional del cliente.</p>' +
-        (al.length ? '<div class="tw"><table class="t" style="min-width:0"><tr><th>Alerta</th><th>Regla</th><th class="n">MM$</th><th>Estado</th></tr>' + al.map(function (x) { return '<tr><td>' + x.id + '</td><td>' + esc(x.r) + '</td><td class="n">' + nf(x.m) + '</td><td><span class="pill ' + pill[x.s] + '">' + x.s + '</span></td></tr>'; }).join('') + '</table></div>' : '<p class="d-vacio">Sin alertas de monitoreo.</p>') + '</div>' +
+      '<div class="box"><h3>Alertas UAF</h3><p class="bsub">Señales de alerta en los movimientos y operaciones del cliente.</p>' +
+        (al.length ? '<div class="tw"><table class="t" style="min-width:0"><tr><th>Alerta</th><th>Operación</th><th>Señal UAF</th><th class="n">MM$</th><th>Estado</th><th>Reporte</th></tr>' + al.map(function (x) { return '<tr><td>' + x.id + '</td><td>' + esc(x.op || '') + '</td><td>' + esc(x.sen || x.r) + '</td><td class="n">' + nf(x.m) + '</td><td><span class="pill ' + pill[x.s] + '">' + x.s + '</span></td><td>' + repUaf(x) + '</td></tr>'; }).join('') + '</table></div>' : '<p class="d-vacio">Sin alertas por movimientos u operaciones.</p>') + '</div>' +
       '</div>';
 
     // Open Finance e historial
@@ -3985,7 +3994,7 @@ table.t td.acts .mini { margin-right: 2px; }
     var cm = cmfDe(c.rut); if (cm) ev.push({ f: cm.cargado, t: 'Informe de deudas', txt: 'Informe CMF cargado' + (cm.fecha ? ' (información al ' + cm.fecha + ')' : ''), tipo: 'sis' });
     cartDe(c.rut).forEach(function (k) { ev.push({ f: k.cargado, t: 'Cartolas', txt: 'Cartolas de ' + k.inst + ' cargadas (' + k.filas.length + ' saldos)', tipo: 'sis' }); });
     oportunidades().filter(function (o) { return o.k === x.k; }).forEach(function (o) { ev.push({ f: o.creada, t: 'Oportunidad', txt: o.id + ' · ' + o.prod + ' por ' + clp(o.monto) + ' · ' + o.etapa, quien: ejDe(o.ej).n, tipo: 'opp' }); });
-    ALERTS.filter(function (al) { return al.c === c.n; }).forEach(function (al, i) { ev.push({ f: hace(15 + i * 20), t: 'Alerta AML', txt: al.id + ' · ' + al.r + ' · ' + al.s, tipo: 'aml' }); });
+    ALERTS.filter(function (al) { return al.c === c.n; }).forEach(function (al, i) { ev.push({ f: hace(15 + i * 20), t: 'Alerta UAF', txt: al.id + ' · ' + (al.op ? al.op + ' · ' : '') + al.r + ' · ' + al.s, tipo: 'aml' }); });
     if (c.creado) ev.push({ f: c.creado, t: 'Alta', txt: 'Creado desde la malla de ' + (c.desde ? c.desde.n : 'otro cliente'), tipo: 'sis' });
     ev.sort(function (p, q) { return p.f < q.f ? 1 : -1; });
     var ints = ev.filter(function (e) { return e.tipo === 'int' && diasDesde(e.f) <= 365; }).length;
@@ -4123,7 +4132,7 @@ table.t td.acts .mini { margin-right: 2px; }
   ];
   // Vistas que no aparecen en el menú lateral: el dashboard del cliente se abre desde la barra del cliente en curso y desde su ficha.
   var FUERA_MENU = ['v-dash'];
-  var VNAME = {}; VIEWS.forEach(function (v) { VNAME[v[0]] = v[1]; }); VNAME['v-onb'] = 'Onboarding persona natural'; VNAME['v-aml'] = 'Monitoreo AML';
+  var VNAME = {}; VIEWS.forEach(function (v) { VNAME[v[0]] = v[1]; }); VNAME['v-onb'] = 'Onboarding persona natural'; VNAME['v-aml'] = 'Alertas UAF y AML';
   var svgI = function (d) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="' + d + '"/></svg>'; };
   $('modnav').innerHTML = '<button type="button" class="mobile-nav-toggle" id="mobileNavToggle" aria-controls="mobileNavList" aria-expanded="false">Módulos<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><ul id="mobileNavList">' + GROUPS.map(function (g, gi) {
     if (g.v.length === 1) return '<li><button type="button" class="grp" data-v="' + g.v[0] + '" data-g="' + gi + '" title="' + esc(g.t) + '">' + svgI(g.ic) + '<span class="grp-label">' + g.t + '</span></button></li>';
