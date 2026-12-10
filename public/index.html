@@ -314,6 +314,11 @@ table.t tr:last-child td { border-bottom: 0; }
 .lim { display: grid; grid-template-columns: minmax(0, 1fr) 54px; gap: 10px; align-items: center; }
 .lim span { font-size: 13px; text-align: right; font-variant-numeric: tabular-nums; }
 .bars { display: grid; gap: 12px; }
+.vt-barra { display: flex; height: 18px; border-radius: 9px; overflow: hidden; background: #9AA5B4; }
+.vt-barra i { display: block; background: var(--blue); }
+.vt-ley { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-top: 10px; font-size: 14px; }
+.vt-ley b { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 7px; vertical-align: -1px; }
+.vt-ley .vt-v { background: var(--blue); } .vt-ley .vt-s { background: #9AA5B4; }
 .bars .row { display: grid; grid-template-columns: minmax(110px, 170px) minmax(0, 1fr) 80px; gap: 12px; align-items: center; font-size: 14px; }
 .bars .row .lab { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bars .row .val { text-align: right; font-variant-numeric: tabular-nums; }
@@ -1031,6 +1036,7 @@ table.t td.acts .mini { margin-right: 2px; }
   <div class="filters" id="wCli"></div>
   <div class="box of-link" id="wOf"></div>
   <div class="kpis" id="wKpis"></div>
+  <div class="box" id="wVt" hidden></div>
   <div id="wGrupoWrap"></div>
   <div class="two">
     <div class="box"><h3>Por clase de activo</h3><p class="bsub">Millones de pesos (MM$).</p><div class="bars" id="wClase"></div></div>
@@ -3497,6 +3503,7 @@ table.t td.acts .mini { margin-right: 2px; }
     var c = W[wSel];
     $('wGrupoWrap').innerHTML = grupoHtml(c);
     var pos = c.pos.map(function (p) { return { ins: p[0], inst: p[1], org: p[2], cl: p[3], mon: p[4], monto: p[5], clp: p[4] === 'USD' ? p[5] * USD : p[5], rent: p[6], fecha: p[7], con: p[8] }; });
+    $('wVt').hidden = !pos.length;
     if (!pos.length) { $('wKpis').innerHTML = ''; ['wClase', 'wInst'].forEach(function (id) { $(id).innerHTML = '<p class="empty">Sin posiciones.</p>'; }); $('wPerf').innerHTML = ''; $('wPos').innerHTML = '<tr><td class="empty">Este cliente aún no tiene posiciones en Wealth 360. Conecte sus cuentas con Open Finance (arriba).</td></tr>'; return; }
     var tot = pos.reduce(function (a, p) { return a + p.clp; }, 0);
     var sum = function (fn) { return pos.filter(fn).reduce(function (a, p) { return a + p.clp; }, 0); };
@@ -3509,6 +3516,7 @@ table.t td.acts .mini { margin-right: 2px; }
       { k: 'Instituciones', v: inst.length, s: 'Vía Open Finance: ' + nf(of / tot * 100) + '% del patrimonio' },
       { k: 'En dólares', v: nf(sum(function (p) { return p.mon === 'USD'; }) / tot * 100) + '%', s: 'Dólar observado $' + nf(USD) }
     ]);
+    $('wVt').innerHTML = vantrustVsSistema(pos, tot);
     var byCl = Object.keys(CLASES).map(function (k) { return [CLASES[k], mm(sum(function (p) { return p.cl === k; })), 1]; });
     bars('wClase', byCl, Math.max.apply(null, byCl.map(function (r) { return r[1]; })) || 1);
     var byIn = inst.map(function (i) { return [i, mm(sum(function (p) { return p.inst === i; })), 1]; }).sort(function (a, b) { return b[1] - a[1]; });
@@ -3524,6 +3532,25 @@ table.t td.acts .mini { margin-right: 2px; }
     $('wPos').innerHTML = '<tr><th>Instrumento</th><th>Institución</th><th>Origen</th><th>Clase</th><th class="n">Monto</th><th class="n">En pesos</th><th class="n">Rent. 12m</th><th>Dato al</th></tr>' + pos.map(function (p) {
       return '<tr><td>' + esc(p.ins) + '</td><td>' + esc(p.inst) + '</td><td><span class="pill ' + op[p.org] + '">' + p.org + '</span></td><td>' + CLASES[p.cl].replace(' y liquidez', '') + '</td><td class="n">' + (p.mon === 'USD' ? 'US$' + nf(p.monto) : clp(p.monto)) + '</td><td class="n">' + clp(p.clp) + '</td><td class="n">' + nf(p.rent, 1) + '%</td><td>' + (p.con ? dPlus(0) + '<br><small style="color:var(--faint)">' + esc(p.con) + '</small>' : p.fecha ? fechaCl(p.fecha) : p.org === 'Declarado' ? dPlus(-30) : p.org === 'Open Finance' ? dPlus(-1) : dPlus(0)) + '</td></tr>';
     }).join('');
+  }
+
+  /* Regla Wealth 360: los activos se separan en lo que el cliente tiene en Vantrust (custodia de la corredora y la AGF)
+     y lo que tiene en el resto del sistema (Open Finance, cartolas y declarados), con su porcentaje del total y por clase de activo. */
+  var esVantrust = function (p) { return p.org === 'Custodia Vantrust' || /vantrust/i.test(p.inst || ''); };
+  function vantrustVsSistema(pos, tot) {
+    var vt = pos.filter(esVantrust).reduce(function (a, p) { return a + p.clp; }, 0), si = tot - vt, pv = tot ? vt / tot * 100 : 0;
+    var filas = Object.keys(CLASES).map(function (k) {
+      var de = pos.filter(function (p) { return p.cl === k; }), v = de.filter(esVantrust).reduce(function (a, p) { return a + p.clp; }, 0), t = de.reduce(function (a, p) { return a + p.clp; }, 0);
+      return t ? '<tr><td>' + CLASES[k] + '</td><td class="n">$' + nf(mm(v), 1) + ' MM</td><td class="n">' + nf(v / t * 100, 1) + '%</td><td class="n">$' + nf(mm(t - v), 1) + ' MM</td><td class="n">' + nf((t - v) / t * 100, 1) + '%</td><td class="n">$' + nf(mm(t), 1) + ' MM</td></tr>' : '';
+    }).join('');
+    var inst = {}; pos.filter(function (p) { return !esVantrust(p); }).forEach(function (p) { inst[p.inst] = (inst[p.inst] || 0) + p.clp; });
+    var top = Object.keys(inst).sort(function (a, b) { return inst[b] - inst[a]; });
+    return '<h3>Activos en Vantrust frente al resto del sistema</h3><p class="bsub">Participación de Vantrust en el patrimonio del cliente (share of wallet). Vantrust: custodia de la corredora y la AGF. Sistema: otras instituciones vía Open Finance, cartolas o declarados.</p>' +
+      '<div class="vt-barra" role="img" aria-label="Vantrust ' + nf(pv, 1) + '%, resto del sistema ' + nf(100 - pv, 1) + '%"><i style="width:' + pv + '%"></i></div>' +
+      '<div class="vt-ley"><span><b class="vt-v"></b>Vantrust <strong>' + nf(pv, 1) + '%</strong> · $' + nf(mm(vt), 1) + ' MM</span><span><b class="vt-s"></b>Resto del sistema <strong>' + nf(100 - pv, 1) + '%</strong> · $' + nf(mm(si), 1) + ' MM</span></div>' +
+      '<div class="tw" style="margin-top:14px"><table class="t"><tr><th>Clase de activo</th><th class="n">En Vantrust</th><th class="n">% Vantrust</th><th class="n">En el sistema</th><th class="n">% sistema</th><th class="n">Total</th></tr>' + filas +
+      '<tr><td><b>Total</b></td><td class="n"><b>$' + nf(mm(vt), 1) + ' MM</b></td><td class="n"><b>' + nf(pv, 1) + '%</b></td><td class="n"><b>$' + nf(mm(si), 1) + ' MM</b></td><td class="n"><b>' + nf(100 - pv, 1) + '%</b></td><td class="n"><b>$' + nf(mm(tot), 1) + ' MM</b></td></tr></table></div>' +
+      (si > 0 ? '<p class="bsub" style="margin:12px 0 0">Fuera de Vantrust: ' + top.map(function (i) { return esc(i) + ' ' + nf(inst[i] / tot * 100, 1) + '%'; }).join(' · ') + '. Es el potencial para crecer en este cliente.</p>' : '<p class="bsub" style="margin:12px 0 0">Todo el patrimonio conocido del cliente está en Vantrust.</p>');
   }
 
   /* ---------- Wealth 360 · Posición del grupo según la malla societaria ----------
