@@ -3097,7 +3097,15 @@ table.t td.acts .mini { margin-right: 2px; }
     }
     var fecha = fechaM ? fechaM[1].replace(/\//g, '-') : '';
     filas.forEach(function (x) { x.fecha = fecha; x.archivo = archivo; });
-    return { archivo: archivo, rut: rutM ? rutM[1] : '', fecha: fecha, inst: inst, filas: filas };
+    return { archivo: archivo, rut: rutM ? rutM[1] : '', fecha: fecha, inst: inst, filas: filas, txt: txt };
+  }
+  /* Cartola sin RUT: se valida por el nombre del cliente. Deben aparecer en el texto todas las palabras significativas
+     del nombre (sin tildes ni mayúsculas, y sin SpA, Ltda., S.A., «y», «de», etc.). */
+  var NOM_IGNORA = ['spa', 'ltda', 'limitada', 'sa', 's', 'a', 'eirl', 'cia', 'y', 'de', 'del', 'la', 'las', 'los', 'el', 'e'];
+  var normNom = function (t) { return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); };
+  function nombreEnCartola(nombre, txt) {
+    var pal = normNom(nombre).split(' ').filter(function (w) { return w.length > 1 && NOM_IGNORA.indexOf(w) < 0; }), t = ' ' + normNom(txt) + ' ';
+    return pal.length > 0 && pal.every(function (w) { return t.indexOf(' ' + w + ' ') >= 0; });
   }
   function cartHtml(a) {
     if (cartPend && cartPend.de !== digitos(a.rut)) cartPend = null;
@@ -3108,6 +3116,8 @@ table.t td.acts .mini { margin-right: 2px; }
         cartPend.archivos.map(function (f) {
           var otro = f.rut && digitos(f.rut) !== digitos(a.rut);
           return otro ? '<div class="alert">' + esc(f.archivo) + ' es del RUT ' + esc(f.rut) + ', no de ' + esc(a.rut) + ': no se carga.</div>' :
+            !f.rut && f.nombre === false ? '<div class="alert">' + esc(f.archivo) + ' no trae RUT y tampoco el nombre de ' + esc(a.n) + ': no se carga.</div>' :
+            !f.rut && f.nombre === true ? '<div class="note">' + esc(f.archivo) + ' no trae RUT: se validó por el nombre del titular, ' + esc(a.n) + '.</div>' + (!f.n ? '<div class="alert">' + esc(f.archivo) + ': no se reconocieron saldos; agréguelos a mano.</div>' : '') :
             !f.rut ? '<div class="alert">' + esc(f.archivo) + ': no se encontró el RUT; confirme que la cartola es de ' + esc(a.n) + '.</div>' :
             !f.n ? '<div class="alert">' + esc(f.archivo) + ': no se reconocieron saldos; agréguelos a mano.</div>' : '';
         }).join('') +
@@ -3260,7 +3270,7 @@ table.t td.acts .mini { margin-right: 2px; }
       var filas = [];
       for (var i = 0; i < e.cart.length; i++) {
         var r = analizarCartola(await leerPdfTexto(await bajar(e.cart[i])), e.cart[i]);
-        if (!r.rut || digitos(r.rut) === digitos(a.rut)) filas = filas.concat(r.filas.filter(function (x) { return x.saldo > 0; }));
+        if (r.rut ? digitos(r.rut) === digitos(a.rut) : nombreEnCartola(a.n, r.txt)) filas = filas.concat(r.filas.filter(function (x) { return x.saldo > 0; }));
       }
       guardarCartolas(a.rut, filas);
       if (e.ct) {
@@ -3378,9 +3388,9 @@ table.t td.acts .mini { margin-right: 2px; }
       var f = files[i];
       if (!/\.pdf$/i.test(f.name) && f.type !== 'application/pdf') { pend.archivos.push({ archivo: f.name, rut: '', n: 0 }); continue; }
       try {
-        var r = analizarCartola(await leerPdfTexto(f), f.name), otro = r.rut && digitos(r.rut) !== digitos(a.rut);
-        pend.archivos.push({ archivo: f.name, rut: r.rut, n: r.filas.length });
-        if (!otro) pend.filas = pend.filas.concat(r.filas);
+        var r = analizarCartola(await leerPdfTexto(f), f.name), otro = r.rut && digitos(r.rut) !== digitos(a.rut), porNombre = r.rut ? null : nombreEnCartola(a.n, r.txt);
+        pend.archivos.push({ archivo: f.name, rut: r.rut, n: r.filas.length, nombre: porNombre });
+        if (!otro && porNombre !== false) pend.filas = pend.filas.concat(r.filas);
       } catch (err) { pend.archivos.push({ archivo: f.name + ' (no se pudo leer: ' + (err && err.message || err) + ')', rut: '', n: 0 }); }
     }
     cartPend = pend; refrescarDocs(); $('cartBox').scrollIntoView({ behavior: 'smooth', block: 'start' });
