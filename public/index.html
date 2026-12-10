@@ -846,11 +846,10 @@ table.t td.acts .mini { margin-right: 2px; }
       <section class="panel" data-step="5" data-name="Contratos y firma">
         <p class="eyebrow">Paso 6 de 7</p>
         <h2>Contratos y firma</h2>
-        <p class="intro">Revise los documentos y acepte cada uno. Luego firme en el recuadro.</p>
-        <div class="choice" style="margin-top:24px">
-          <details class="doc"><summary>Contrato de prestación de servicios</summary><div class="body">Documento de ejemplo. Aquí se muestra el contrato que regula la relación entre el cliente y la empresa: servicios ofrecidos, comisiones, custodia de valores, obligaciones de las partes, vigencia y término.</div></details>
-          <label class="opt"><input type="checkbox" name="c1" value="Aceptado" required><span>Acepto el contrato de prestación de servicios</span></label>
-          <details class="doc"><summary>Política de tratamiento de datos personales</summary><div class="body">Documento de ejemplo. Describe qué datos se recopilan, con qué fin, quién accede a ellos, por cuánto tiempo se conservan y cómo ejercer sus derechos de acceso, rectificación, cancelación y oposición conforme a la ley chilena de protección de datos personales.</div></details>
+        <p class="intro">Elija los contratos que se generarán, revíselos con la vista previa y acéptelos. Luego firme en el recuadro.</p>
+        <div class="f" id="onbDocsF" style="margin-top:24px"><span class="lbl">Contratos y documentos a generar</span><div id="onbDocs"></div><p class="msg"></p></div>
+        <div class="choice" style="margin-top:18px">
+          <label class="opt"><input type="checkbox" name="c1" value="Aceptado" required><span>Acepto los contratos y documentos seleccionados<small>Se generan con sus datos y quedan registrados en sus documentos.</small></span></label>
           <label class="opt"><input type="checkbox" name="c2" value="Aceptado" required><span>Autorizo el tratamiento de mis datos personales según la política</span></label>
           <label class="opt"><input type="checkbox" name="c3" value="Aceptado" required><span>Declaro que la información entregada es verdadera y completa<small>Me comprometo a informar cualquier cambio.</small></span></label>
           <label class="opt"><input type="checkbox" name="c4" value="Sí"><span>Quiero recibir información de productos y estudios de mercado<small>Opcional.</small></span></label>
@@ -1002,6 +1001,9 @@ table.t td.acts .mini { margin-right: 2px; }
       <div class="f"><label for="pjRepRut">RUN</label><input type="text" id="pjRepRut" autocomplete="off"><p class="msg"></p></div>
       <div class="f full"><label class="lbl"><input type="checkbox" id="pjFacultades"> Facultades verificadas en escritura o certificado de vigencia</label></div>
     </div>
+    <h3 style="margin-top:26px">Contratos y documentos a generar</h3>
+    <p class="bsub" style="margin:4px 0 12px">Se generan con los datos de la empresa al enviar la solicitud y quedan en sus documentos. Use la vista previa para revisarlos.</p>
+    <div id="pjDocs"></div>
     <div class="alert" id="pjAlert" hidden></div>
     <div class="acts" style="margin-top:20px;gap:12px"><button type="button" class="btn btn-g" id="pjDemo">Completar con datos de demo</button><button type="submit" class="btn btn-p">Enviar solicitud</button></div>
   </form>
@@ -1130,6 +1132,139 @@ table.t td.acts .mini { margin-right: 2px; }
   </div><!-- workspace -->
 </div><!-- app-layout -->
 <script>document.getElementById('anio').textContent = new Date().getFullYear();</script>
+<script>
+/* Contratos y documentos tipo de la AGF y la Corredora: se eligen en el onboarding o en la mantención,
+   se revisan con vista previa y se registran en los documentos del cliente con folio y texto fijo. */
+(function () {
+  var EMISOR = { AGF: 'Vantrust AGF', COR: 'Vantrust Corredores de Bolsa' };
+  var GRUPOS = [['AGF', 'Administradora General de Fondos'], ['COR', 'Corredora de Bolsa'], ['COM', 'Documentos comunes']];
+  function e(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function k(r) { return String(r || '').replace(/[^0-9kK]/g, '').toUpperCase(); }
+  function pj(c) { return c.tipo === 'PJ'; }
+  function quien(c) {
+    var dom = [c.direccion, c.comuna, c.region].filter(Boolean).join(', ');
+    return pj(c) ? '<b>' + e(c.n) + '</b>, RUT ' + e(c.rut) + (c.tipoSoc ? ', ' + e(/^[A-Z]{2,}|^[A-Z][a-z][A-Z]/.test(c.tipoSoc) ? c.tipoSoc : c.tipoSoc.toLowerCase()) : '') + (c.giro ? ', del giro ' + e(c.giro) : '') + ', representada por <b>' + e(c.rep || '—') + '</b>, RUN ' + e(c.repRut || '—')
+      : '<b>' + e(c.n) + '</b>, RUT ' + e(c.rut) + (c.nac ? ', de nacionalidad ' + e(c.nac) : '') + (c.ocupacion ? ', ' + e(c.ocupacion).toLowerCase() : '') + (dom ? ', con domicilio en ' + e(dom) : '') + (c.email ? ', correo ' + e(c.email) : '');
+  }
+  var v = function (x, d) { return x ? e(x) : (d || 'no informado'); };
+  // Cada plantilla: id, entidad, nombre, para quién (PN, PJ o ambos), cuándo (onb, mant o ambos), si viene marcada y sus cláusulas.
+  var CAT = [
+    { id: 'agf-general', ent: 'AGF', n: 'Contrato general de fondos', on: 1, cl: function (c) { return [
+      ['Objeto', 'Regula la suscripción, el rescate y el canje de cuotas de los fondos mutuos y de inversión que administra ' + EMISOR.AGF + ', conforme a la normativa de la Comisión para el Mercado Financiero (CMF).'],
+      ['Reglamentos internos', 'El cliente declara conocer que cada fondo se rige por su reglamento interno y su folleto informativo, disponibles en el sitio web y en las oficinas de la administradora.'],
+      ['Aportes y rescates', 'Los aportes y rescates se solicitan por los canales habilitados (sitio web, aplicación o ejecutivo) y se pagan en la cuenta bancaria registrada a nombre del cliente.'],
+      ['Comunicaciones', 'Las cartolas, avisos y cambios de reglamento se envían al correo registrado' + (c.email ? ' (' + e(c.email) + ')' : '') + '.'],
+      ['Vigencia', 'Indefinida. Cualquiera de las partes puede ponerle término con aviso escrito, sin perjuicio de las operaciones en curso.']]; } },
+    { id: 'agf-perfil', ent: 'AGF', n: 'Declaración de perfil de inversionista y riesgos', on: 1, mant: 1, cl: function (c) { return [
+      ['Perfil', 'Según el cuestionario respondido, el perfil del cliente es <b>' + v(c.perfil, 'el definido por la política de la empresa') + '</b>.'],
+      ['Conocimiento de riesgos', 'El cliente declara entender que las inversiones en fondos tienen riesgos, que su valor cuota puede variar y que las rentabilidades pasadas no garantizan las futuras.'],
+      ['Inversiones fuera de perfil', 'Si el cliente instruye inversiones más riesgosas que su perfil, la administradora le advertirá y dejará constancia de su instrucción expresa.']]; } },
+    { id: 'agf-apv', ent: 'AGF', n: 'Contrato de Ahorro Previsional Voluntario (APV)', tipo: 'PN', cl: function (c) { return [
+      ['Objeto', 'Regula los depósitos de ahorro previsional voluntario en fondos de ' + EMISOR.AGF + ', según el D.L. 3.500.'],
+      ['Régimen tributario', 'El cliente elige el régimen A o B en cada depósito. Si no lo indica, se aplica el régimen B.'],
+      ['Retiros', 'Los retiros antes de la pensión pagan el impuesto que corresponda según el régimen elegido.']]; } },
+    { id: 'agf-cartera', ent: 'AGF', n: 'Mandato de administración de cartera', cl: function (c) { return [
+      ['Mandato', 'El cliente encarga a ' + EMISOR.AGF + ' administrar discrecionalmente una cartera de inversiones dentro de los límites de su perfil (' + v(c.perfil) + ').'],
+      ['Política de inversión', 'Los instrumentos, límites por emisor y moneda y el índice de referencia se fijan en el anexo de política de inversión.'],
+      ['Remuneración', 'Comisión anual sobre el patrimonio administrado, según el anexo de tarifas vigente.']]; } },
+    { id: 'cor-servicios', ent: 'COR', n: 'Contrato de prestación de servicios de intermediación de valores', on: 1, cl: function (c) { return [
+      ['Objeto', EMISOR.COR + ' ejecutará por cuenta del cliente la compra y venta de acciones, instrumentos de renta fija, cuotas de fondos y otros valores, en bolsa o fuera de ella.'],
+      ['Órdenes', 'Las órdenes se reciben por los canales habilitados, quedan registradas con fecha y hora y se ejecutan en las mejores condiciones disponibles.'],
+      ['Comisiones', 'Las comisiones y gastos se informan en el anexo de tarifas y en cada factura o póliza.'],
+      ['Información', 'El cliente recibe confirmación de cada operación y una cartola mensual de sus saldos y movimientos.']]; } },
+    { id: 'cor-custodia', ent: 'COR', n: 'Contrato de custodia de valores', on: 1, cl: function (c) { return [
+      ['Custodia', 'Los valores del cliente se mantienen en custodia en el Depósito Central de Valores (DCV), en cuentas separadas de los valores propios de la corredora.'],
+      ['Derechos', 'La corredora cobra dividendos, intereses y amortizaciones y los abona al cliente. El ejercicio de otros derechos requiere instrucción del cliente.'],
+      ['Retiro', 'El cliente puede pedir en cualquier momento el traspaso de sus valores a otro custodio.']]; } },
+    { id: 'cor-electronico', ent: 'COR', n: 'Condiciones para operar por medios electrónicos', on: 1, cl: function (c) { return [
+      ['Acceso', 'El cliente opera con su usuario personal y un segundo factor de autenticación. Es responsable de mantener sus claves en reserva.'],
+      ['Registro', 'Las instrucciones electrónicas tienen el mismo valor que las escritas y quedan registradas en los sistemas de la corredora.'],
+      ['Contingencias', 'Si los canales electrónicos no están disponibles, el cliente puede instruir por teléfono grabado o con su ejecutivo.']]; } },
+    { id: 'cor-simultaneas', ent: 'COR', n: 'Contrato marco de simultáneas y préstamo de valores', cl: function (c) { return [
+      ['Objeto', 'Regula las operaciones simultáneas y de préstamo de acciones que el cliente instruya.'],
+      ['Garantías', 'El cliente constituye las garantías que exija la bolsa y la corredora, y las repone si su valor baja del mínimo.'],
+      ['Riesgos', 'El cliente declara conocer que estas operaciones pueden generar pérdidas superiores al capital comprometido.']]; } },
+    { id: 'com-datos', ent: 'COM', n: 'Autorización de tratamiento de datos personales', on: 1, cl: function (c) { return [
+      ['Finalidad', 'Los datos se usan para la relación contractual, la debida diligencia (KYC/AML), el cumplimiento normativo y, si el cliente lo autoriza, para ofrecerle productos.'],
+      ['Derechos', 'El cliente puede ejercer sus derechos de acceso, rectificación, supresión, oposición y portabilidad, según la Ley 21.719.'],
+      ['Conservación', 'Los datos se conservan mientras dure la relación y por los plazos que exija la ley.']]; } },
+    { id: 'com-fatca', ent: 'COM', n: 'Autocertificación de residencia tributaria (FATCA/CRS)', on: 1, cl: function (c) { return [
+      ['FATCA', 'Persona estadounidense para efectos tributarios: <b>' + v(c.fatca) + '</b>.'],
+      ['CRS', 'Residencia tributaria en otro país: <b>' + v(c.crs) + '</b>.'],
+      ['Cambios', 'El cliente informará dentro de 30 días cualquier cambio en su residencia tributaria.']]; } },
+    { id: 'com-fondos', ent: 'COM', n: 'Declaración de origen de fondos', on: 1, mant: 1, cl: function (c) { return [
+      ['Origen', 'Los fondos que se invertirán provienen de: <b>' + v(c.origen) + '</b>.'],
+      ['Monto y propósito', 'Monto estimado: <b>' + v(c.monto) + '</b>. Propósito: <b>' + v(c.proposito) + '</b>.'],
+      ['Licitud', 'El cliente declara que los fondos tienen un origen lícito y que no provienen de actividades de las señaladas en la Ley 19.913.'],
+      ['Persona expuesta políticamente', 'PEP: <b>' + v(c.pep) + '</b>.']]; } },
+    { id: 'com-poderes', ent: 'COM', n: 'Declaración de representantes y poderes', tipo: 'PJ', on: 1, mant: 1, cl: function (c) { return [
+      ['Representante', 'Actúa por la empresa <b>' + v(c.rep) + '</b>, RUN ' + v(c.repRut) + '.'],
+      ['Facultades', c.facultades ? 'Las facultades fueron verificadas en la escritura o el certificado de vigencia.' : 'Las facultades están <b>pendientes de verificar</b> con la escritura o el certificado de vigencia.'],
+      ['Cambios', 'La empresa informará cualquier revocación o cambio de poderes; mientras no lo haga, las instrucciones del representante serán válidas.']]; } },
+    { id: 'mant-anexo', ent: 'COM', n: 'Anexo de actualización de antecedentes', soloMant: 1, mant: 1, cl: function (c) { return [
+      ['Actualización', 'El cliente confirma que sus antecedentes vigentes son los que se indican en este documento y que reemplazan a los informados antes.'],
+      ['Datos', [c.email && 'Correo: ' + e(c.email), c.celular && 'Celular: ' + e(c.celular), [c.direccion, c.comuna, c.region].filter(Boolean).length && 'Domicilio: ' + e([c.direccion, c.comuna, c.region].filter(Boolean).join(', ')), c.perfil && 'Perfil: ' + e(c.perfil), c.rep && 'Representante: ' + e(c.rep)].filter(Boolean).join(' · ') || 'Sin cambios en los datos de contacto.'],
+      ['Contratos', 'Los contratos firmados antes siguen vigentes en todo lo que no se modifique.']]; } },
+    { id: 'mant-termino', ent: 'COM', n: 'Término de contrato y revocación de mandatos', soloMant: 1, cl: function (c) { return [
+      ['Término', 'El cliente pone término a los contratos y mandatos que indique, sin perjuicio de las operaciones ya instruidas.'],
+      ['Saldos', 'Los saldos y valores se transfieren a la cuenta o custodio que el cliente indique.']]; } }
+  ];
+  function lista(tipo, momento) { return CAT.filter(function (d) { return (!d.tipo || d.tipo === tipo) && (momento === 'mant' ? true : !d.soloMant); }); }
+  function marcado(d, momento) { return momento === 'mant' ? d.id === 'mant-anexo' : !!d.on; }
+  // Selector agrupado por entidad. ctx identifica de dónde salen los datos para la vista previa.
+  function selector(ctx, tipo, momento) {
+    var L = lista(tipo, momento);
+    return '<div class="docsel" data-doc-ctx="' + ctx + '">' + GRUPOS.map(function (g) {
+      var ds = L.filter(function (d) { return d.ent === g[0]; }); if (!ds.length) return '';
+      return '<div class="docsel-g"><p class="docsel-t">' + g[1] + '</p>' + ds.map(function (d) {
+        return '<div class="docsel-i"><label><input type="checkbox" data-doc-sel value="' + d.id + '"' + (marcado(d, momento) ? ' checked' : '') + '> <span>' + e(d.n) + '</span></label><button type="button" class="mini" data-doc-prev="' + d.id + '">Vista previa</button></div>';
+      }).join('') + '</div>';
+    }).join('') + '<div class="docsel-acts"><button type="button" class="mini neutro" data-doc-todos="1">Marcar todos</button><button type="button" class="mini neutro" data-doc-todos="0">Desmarcar todos</button></div></div>';
+  }
+  function elegidos(cont) { return cont ? Array.prototype.map.call(cont.querySelectorAll('[data-doc-sel]:checked'), function (i) { return i.value; }) : []; }
+  function hoy(f) { return f.toLocaleDateString('es-CL', { day: 'numeric', month: 'long', year: 'numeric' }); }
+  function cuerpo(d, c, f, folio, origen) {
+    var emisor = d.ent === 'COM' ? EMISOR.AGF + ' y ' + EMISOR.COR : EMISOR[d.ent];
+    return '<div class="ct-doc"><p class="ct-emisor">' + e(emisor) + '</p><h2>' + e(d.n) + '</h2><p class="ct-folio">' + (folio ? 'Folio ' + e(folio) + ' · ' : 'Vista previa · ') + 'Santiago, ' + hoy(f) + (origen ? ' · ' + e(origen) : '') + '</p>' +
+      '<p>Entre ' + e(emisor) + ', en adelante «la empresa», y ' + quien(c) + ', en adelante «el cliente», se acuerda lo siguiente:</p>' +
+      d.cl(c).map(function (x, i) { return '<p><b>' + (i + 1) + '. ' + x[0] + '.</b> ' + x[1] + '</p>'; }).join('') +
+      '<div class="ct-firmas"><div>' + e(pj(c) ? (c.rep || 'Representante legal') : c.n) + '<br>' + e(pj(c) ? 'p.p. ' + c.n : 'RUT ' + c.rut) + '</div><div>' + e(emisor) + '</div></div>' +
+      '<p class="ct-nota">Firma electrónica simple. Documento generado en una demostración: no tiene validez legal.</p></div>';
+  }
+  // Genera los documentos con folio y deja el texto fijo, para que no cambie si después cambian los datos del cliente.
+  function generar(ids, c, origen) {
+    var f = new Date(), base = 'CT-' + k(c.rut) + '-' + f.getFullYear() + String(f.getMonth() + 1).padStart(2, '0') + String(f.getDate()).padStart(2, '0') + '-', n = (c.contratos || []).length;
+    return ids.map(function (id) { var d = CAT.filter(function (x) { return x.id === id; })[0]; if (!d) return null; n++;
+      var folio = base + n; return { folio: folio, id: d.id, n: d.n, ent: d.ent, fecha: f.toISOString(), origen: origen, html: cuerpo(d, c, f, folio, origen) }; }).filter(Boolean);
+  }
+  var ESTILO = 'body{font:14px/1.6 Arial,sans-serif;color:#1D1D1B;max-width:780px;margin:32px auto;padding:0 24px}';
+  function modal(titulo, html) {
+    var m = document.createElement('div'); m.className = 'ct-modal'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-label', titulo);
+    m.innerHTML = '<div class="ct-hoja"><div class="ct-bar"><b>' + e(titulo) + '</b><span><button type="button" class="mini" data-ct="imprimir">Imprimir o guardar PDF</button><button type="button" class="mini neutro" data-ct="cerrar">Cerrar</button></span></div>' + html + '</div>';
+    m.addEventListener('click', function (ev) {
+      var b = ev.target.closest('[data-ct]');
+      if (ev.target === m || (b && b.dataset.ct === 'cerrar')) { m.remove(); return; }
+      if (b && b.dataset.ct === 'imprimir') { var w = window.open('', '_blank'); if (!w) return; w.document.write('<!doctype html><html lang="es"><head><meta charset="utf-8"><title>' + e(titulo) + '</title><style>' + ESTILO + CSS_DOC + '</style></head><body>' + html + '</body></html>'); w.document.close(); w.focus(); w.print(); }
+    });
+    document.addEventListener('keydown', function esc(ev) { if (ev.key === 'Escape') { m.remove(); document.removeEventListener('keydown', esc); } });
+    document.body.appendChild(m); m.querySelector('[data-ct="cerrar"]').focus();
+  }
+  var CSS_DOC = '.ct-doc h2{font-size:19px;text-align:center;margin:4px 0}.ct-emisor{text-align:center;font-weight:700;margin:0;color:#555}.ct-folio{text-align:center;color:#666;font-size:12px;margin:0 0 18px}.ct-doc p{margin:0 0 10px}.ct-firmas{display:flex;gap:40px;justify-content:space-around;margin-top:50px;text-align:center;font-size:13px}.ct-firmas div{border-top:1px solid #333;padding-top:6px;min-width:200px}.ct-nota{font-size:11px;color:#777;text-align:center;margin-top:24px!important}';
+  var getters = {};
+  document.addEventListener('click', function (ev) {
+    var t = ev.target.closest('[data-doc-todos]'); if (t) { var s = t.closest('.docsel'); s.querySelectorAll('[data-doc-sel]').forEach(function (i) { i.checked = t.dataset.docTodos === '1'; }); return; }
+    var p = ev.target.closest('[data-doc-prev]'); if (!p) return;
+    var cont = p.closest('[data-doc-ctx]'), g = cont && getters[cont.dataset.docCtx], c = g ? g() : null;
+    var d = CAT.filter(function (x) { return x.id === p.dataset.docPrev; })[0]; if (!d || !c) return;
+    modal(d.n + ' · vista previa', cuerpo(d, c, new Date(), '', ''));
+  });
+  var st = document.createElement('style');
+  st.textContent = '.docsel{display:grid;gap:14px}.docsel-t{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);margin:0 0 6px}.docsel-i{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--field);margin-bottom:6px}.docsel-i:has(input:checked){border-color:var(--cyan);background:var(--soft)}.docsel-i label{display:flex;gap:10px;align-items:flex-start;cursor:pointer;font-size:14px}.docsel-i input{accent-color:var(--cyan);width:17px;height:17px;margin-top:2px;flex:none}.docsel-acts{display:flex;gap:8px}' +
+    '.ct-modal{position:fixed;inset:0;background:rgba(20,20,20,.55);z-index:1000;display:grid;place-items:center;padding:16px}.ct-hoja{background:#fff;color:#1D1D1B;border-radius:14px;max-width:820px;width:100%;max-height:92vh;overflow:auto;padding:0 28px 28px;font:14px/1.6 Arial,sans-serif}.ct-bar{position:sticky;top:0;background:#fff;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 0;border-bottom:1px solid #DDD;margin-bottom:18px;flex-wrap:wrap}' + CSS_DOC;
+  document.head.appendChild(st);
+  window.TOBE_DOCS = { selector: selector, elegidos: elegidos, generar: generar, ver: function (doc) { modal(doc.n + ' · ' + doc.folio, doc.html); }, contexto: function (n, fn) { getters[n] = fn; }, catalogo: CAT, EMISOR: EMISOR };
+})();
+</script>
 
 <script>
 (function () {
@@ -1237,6 +1372,7 @@ table.t td.acts .mini { margin-right: 2px; }
       var c = form.querySelector('input[name=' + p[0] + ']:checked');
       if (panel.contains(document.getElementById(p[1])) && c && c.value === 'Sí') { var el = document.getElementById(p[1]); var bad = !el.value.trim(); setMsg(el.closest('.f'), bad ? 'Complete este dato.' : ''); if (bad) { ok = false; first = first || el; } }
     });
+    if (s === 5) { var nDocs = TOBE_DOCS.elegidos(document.getElementById('onbDocs')).length; setMsg(document.getElementById('onbDocsF'), nDocs ? '' : 'Elija al menos un contrato o documento.'); if (!nDocs) { ok = false; first = first || document.getElementById('onbDocs'); } }
     if (s === 5 && !sigHas) { ok = false; setMsg(document.getElementById('sigF'), 'Firme en el recuadro para continuar.'); first = first || document.getElementById('sig'); }
     var al = document.getElementById('alert');
     al.hidden = ok; if (!ok) al.textContent = 'Revise los campos marcados para continuar.';
@@ -1295,7 +1431,7 @@ table.t td.acts .mini { margin-right: 2px; }
       ['Perfil inversionista', 2, [['Resultado', profile() || '']]],
       ['Declaraciones', 3, [['PEP', val('pep') + (val('pep') === 'Sí' ? ' · ' + val('pepCargo') : '')], ['FATCA', val('fatca')], ['Otra residencia tributaria', val('crs') + (val('crs') === 'Sí' ? ' · ' + val('crsPais') : '')], ['Origen de fondos', val('origen')], ['Monto estimado', val('monto')], ['Propósito', val('proposito')]]],
       ['Cuenta bancaria', 4, [['Banco', val('banco')], ['Tipo', val('tipoCta')], ['Número', maskAcct(val('numCta'))], ['Titular', val('titular')]]],
-      ['Contratos', 5, [['Documentos aceptados', '3 de 3'], ['Comunicaciones comerciales', form.elements.c4.checked ? 'Sí' : 'No'], ['Firma', sigHas ? 'Registrada' : 'Pendiente']]]
+      ['Contratos', 5, [['Documentos a generar', TOBE_DOCS.elegidos(document.getElementById('onbDocs')).length + ' · ' + TOBE_DOCS.catalogo.filter(function (d) { return TOBE_DOCS.elegidos(document.getElementById('onbDocs')).indexOf(d.id) >= 0; }).map(function (d) { return d.n; }).join(', ')], ['Comunicaciones comerciales', form.elements.c4.checked ? 'Sí' : 'No'], ['Firma', sigHas ? 'Registrada' : 'Pendiente']]]
     ];
     document.getElementById('summary').innerHTML = blocks.map(function (b) {
       return '<div class="sum-block"><h3>' + b[0] + '<button type="button" class="link-btn" data-go="' + b[1] + '">Editar</button></h3><dl>' + b[2].map(function (r) { return '<dt>' + r[0] + '</dt><dd>' + esc(r[1] || '—') + '</dd>'; }).join('') + '</dl></div>';
@@ -1332,12 +1468,17 @@ table.t td.acts .mini { margin-right: 2px; }
     var folio = 'SOL-' + new Date().getFullYear() + '-' + String(Math.floor(100000 + Math.random() * 900000));
     document.getElementById('folio').textContent = 'N.º ' + folio;
     document.getElementById('doneTxt').textContent = 'Gracias, ' + val('nombres') + '. Su perfil quedó registrado como ' + (profile() || '').toLowerCase() + (val('email') ? '. Le enviaremos la confirmación a ' + val('email') + '.' : '.');
-    try { if (window.TOBE_addClient) window.TOBE_addClient({ n: val('nombres') + ' ' + val('apellidos'), rut: val('rut'), pep: val('pep'), fatca: val('fatca'), crs: val('crs'), monto: val('monto'), origen: val('origen'), nac: val('nacionalidad'), perfil: profile(), resp: QUIZ.map(function (x, i) { var r = form.querySelector('input[name=q' + i + ']:checked'); return r ? +r.value : null; }), email: val('email'), celular: val('celular'), direccion: val('direccion'), comuna: val('comuna'), region: val('region'), ocupacion: val('ocupacion'), nacimiento: fmtDate(val('nacimiento')), proposito: val('proposito') }); } catch (e) {}
+    try { if (window.TOBE_addClient) { var nc = datosOnb(); nc.contratos = TOBE_DOCS.generar(TOBE_DOCS.elegidos(document.getElementById('onbDocs')), nc, 'Onboarding ' + folio); window.TOBE_addClient(nc); } } catch (e) {}
     go(LAST + 1);
     try { localStorage.removeItem(KEY); } catch (e) {}
   });
+  // Datos del onboarding como cliente: se usan al enviar y en la vista previa de los contratos.
+  function datosOnb() { return { n: (val('nombres') + ' ' + val('apellidos')).trim(), rut: val('rut'), pep: val('pep'), fatca: val('fatca'), crs: val('crs'), monto: val('monto'), origen: val('origen'), nac: val('nacionalidad'), perfil: profile(), resp: QUIZ.map(function (x, i) { var r = form.querySelector('input[name=q' + i + ']:checked'); return r ? +r.value : null; }), email: val('email'), celular: val('celular'), direccion: val('direccion'), comuna: val('comuna'), region: val('region'), ocupacion: val('ocupacion'), nacimiento: fmtDate(val('nacimiento')), proposito: val('proposito') }; }
+  function pintarDocsOnb() { document.getElementById('onbDocs').innerHTML = TOBE_DOCS.selector('onbPN', 'PN', 'onb'); }
+  pintarDocsOnb(); TOBE_DOCS.contexto('onbPN', datosOnb);
+  document.getElementById('onbDocs').addEventListener('change', function () { setMsg(document.getElementById('onbDocsF'), ''); });
   document.getElementById('back').addEventListener('click', function () { if (step > 0) go(step - 1); });
-  document.getElementById('restart').addEventListener('click', function () { form.reset(); llenarComunas(document.getElementById('comuna'), '', ''); images = {}; sigHas = false; ctx.clearRect(0, 0, cv.width, cv.height); form.querySelectorAll('.drop img').forEach(function (i) { i.remove(); }); form.querySelectorAll('.drop svg').forEach(function (s) { s.style.display = ''; }); form.querySelectorAll('.drop .ph').forEach(function (p) { p.textContent = 'Toque para subir o arrastre la imagen'; }); maxStep = 0; renderProfile(); toggleDetails(); go(0); });
+  document.getElementById('restart').addEventListener('click', function () { form.reset(); llenarComunas(document.getElementById('comuna'), '', ''); images = {}; sigHas = false; ctx.clearRect(0, 0, cv.width, cv.height); form.querySelectorAll('.drop img').forEach(function (i) { i.remove(); }); form.querySelectorAll('.drop svg').forEach(function (s) { s.style.display = ''; }); form.querySelectorAll('.drop .ph').forEach(function (p) { p.textContent = 'Toque para subir o arrastre la imagen'; }); maxStep = 0; renderProfile(); toggleDetails(); pintarDocsOnb(); go(0); });
 
   // Save progress locally (text fields only; images and signature are not stored)
   function save() {
@@ -2037,6 +2178,8 @@ table.t td.acts .mini { margin-right: 2px; }
     $('pjAlert').hidden = true;
   });
   function pjMsg(id, txt) { var f = $(id).closest('.f'); f.classList.toggle('bad', !!txt); f.querySelector('.msg').textContent = txt || ''; return !txt; }
+  function datosPj() { return { tipo: 'PJ', n: $('pjRazon').value.trim() || 'Razón social', rut: $('pjRut').value.trim() || '—', giro: $('pjGiro').value.trim(), tipoSoc: $('pjTipo').value, pais: $('pjPais').value, monto: $('pjMonto').value, origen: $('pjOrigen').value, proposito: $('pjProp').value, rep: $('pjRep').value.trim(), repRut: $('pjRepRut').value.trim(), facultades: $('pjFacultades').checked, fatca: 'No aplica', crs: 'No aplica', pep: 'No' }; }
+  $('pjDocs').innerHTML = TOBE_DOCS.selector('onbPJ', 'PJ', 'onb'); TOBE_DOCS.contexto('onbPJ', datosPj);
   $('pjForm').addEventListener('submit', function (e) {
     e.preventDefault();
     var ok = [pjMsg('pjRazon', $('pjRazon').value.trim() ? '' : 'Ingrese la razón social.'),
@@ -2049,14 +2192,16 @@ table.t td.acts .mini { margin-right: 2px; }
       pjMsg('pjMonto', $('pjMonto').value ? '' : 'Elija el monto estimado.'),
       pjMsg('pjOrigen', $('pjOrigen').value ? '' : 'Elija el origen de los fondos.'),
       pjMsg('pjProp', $('pjProp').value ? '' : 'Elija el propósito de la cuenta.')].every(Boolean);
-    $('pjAlert').hidden = true;
-    if (!ok) return;
+    var pjDocs = TOBE_DOCS.elegidos($('pjDocs'));
+    $('pjAlert').hidden = !!pjDocs.length || !ok; $('pjAlert').textContent = 'Elija al menos un contrato o documento.';
+    if (!ok || !pjDocs.length) return;
     var ya = clientePorRut($('pjRut').value);
     if (ya && !confirm(ya.n + ' ya es cliente. ¿Reemplazar todos sus datos con esta solicitud? Para actualizar solo algunos datos, cancele y use «Mantener cliente».')) return;
     var c = { tipo: 'PJ', n: $('pjRazon').value.trim(), rut: rutFmt($('pjRut').value), giro: $('pjGiro').value.trim(), tipoSoc: $('pjTipo').value, pais: $('pjPais').value,
       monto: $('pjMonto').value, origen: $('pjOrigen').value, proposito: $('pjProp').value, rep: $('pjRep').value.trim(), repRut: rutFmt($('pjRepRut').value), facultades: $('pjFacultades').checked,
       ben: [], nac: '', fatca: 'No aplica', crs: 'No aplica' };
     c.pep = 'No';
+    c.contratos = TOBE_DOCS.generar(pjDocs, c, 'Onboarding empresa');
     var r = score(c), pill = r.dec === 'Aprobada' ? 'p-ok' : r.dec === 'Rechazada' ? 'p-err' : 'p-warn';
     window.TOBE_addClient(c);
     var folio = 'EMP-' + new Date().getFullYear() + '-' + String(Math.floor(100000 + Math.random() * 900000));
@@ -2144,6 +2289,8 @@ table.t td.acts .mini { margin-right: 2px; }
       Q.map(function (it, i) { return '<div class="q"><p class="qt"><span class="qn">' + (i + 1) + '.</span>' + it.q + '</p><div class="choice">' + it.a.map(function (o) { return '<label class="opt"><input type="radio" name="mq' + i + '" value="' + o[1] + '"' + (r[i] === o[1] ? ' checked' : '') + '><span>' + o[0] + '</span></label>'; }).join('') + '</div></div>'; }).join('') +
       '<p class="box" id="mPerfil" style="margin-top:16px;padding:14px 16px"></p>';
   }
+  // Vista previa de la mantención: los datos que están en el formulario, aunque aún no se guarden.
+  TOBE_DOCS.contexto('mant', function () { if (!mant) return null; var x = JSON.parse(JSON.stringify(mant)); (esPJ(mant) ? CAMPOS_PJ : CAMPOS_PN).forEach(function (f) { var el = $('m_' + f[0]); if (el) x[f[0]] = el.value.trim(); }); if ($('m_facultades')) x.facultades = $('m_facultades').checked; if (!esPJ(mant) && typeof mRespActual === 'function') { var rs = mRespActual(); if (rs.every(function (y) { return y != null; })) x.perfil = perfilDePuntaje(rs.reduce(function (a, b) { return a + (b || 0); }, 0)); } return x; });
   function abrirMant(c) {
     mant = JSON.parse(JSON.stringify(c)); var pj = esPJ(c), campos = pj ? CAMPOS_PJ : CAMPOS_PN, r = score(c);
     mBen = (c.ben || []).map(function (b) { return Object.assign({}, b); });
@@ -2152,6 +2299,7 @@ table.t td.acts .mini { margin-right: 2px; }
       (pj ? '<div class="f full"><label class="lbl"><input type="checkbox" id="m_facultades"' + (c.facultades ? ' checked' : '') + '> Facultades del representante verificadas</label></div>' : '') + '</div>' +
       (pj ? '' : quizMant(c)) +
       (pj ? '<h3 style="margin-top:22px">Beneficiarios finales</h3><div class="tw"><table class="t" id="mBen"></table></div><button type="button" class="mini" id="mAddBen">+ Agregar beneficiario</button>' : '') +
+      '<h3 style="margin-top:22px">Contratos y documentos a generar</h3><p class="bsub" style="margin:4px 0 12px">Los marcados se generan al guardar, con los datos actualizados, y quedan en «Documentos y APIs». Si no cambió datos, se generan solo los documentos.</p>' + TOBE_DOCS.selector('mant', pj ? 'PJ' : 'PN', 'mant') +
       '<div class="alert" id="mAlert" hidden></div>' +
       '<div class="acts" style="margin-top:18px;gap:12px"><button type="button" class="btn btn-p" id="mGuardar">Guardar mantención</button><button type="button" class="btn btn-g" id="mCancelar">Cancelar</button></div>' +
       '<div id="mHist">' + historialHtml(c) + '</div>';
@@ -2250,7 +2398,13 @@ table.t td.acts .mini { margin-right: 2px; }
       }
     }
     $('mAlert').hidden = !err; $('mAlert').textContent = err; if (err) return;
-    if (!cambios.length) { toast('No hay cambios que guardar'); return; }
+    var docs = TOBE_DOCS.elegidos(document.querySelector('#cliTab [data-doc-ctx="mant"]'));
+    if (!cambios.length && !docs.length) { toast('No hay cambios que guardar'); return; }
+    if (!cambios.length) {
+      nuevo.contratos = TOBE_DOCS.generar(docs, nuevo, 'Mantención').concat(c.contratos || []); guardarCliente(nuevo);
+      toast(docs.length === 1 ? 'Documento generado y registrado' : docs.length + ' documentos generados y registrados'); abrirCliente(nuevo, 'documentos'); return;
+    }
+    if (docs.length) { nuevo.contratos = TOBE_DOCS.generar(docs, nuevo, 'Mantención').concat(c.contratos || []); cambios.push('Documentos generados: ' + docs.length); }
     var despues = score(nuevo);
     nuevo.historial = [{ fecha: new Date().toISOString(), cambios: cambios, antes: { lvl: antes.lvl, dec: antes.dec }, despues: { lvl: despues.lvl, dec: despues.dec } }].concat(c.historial || []);
     nuevo.actualizado = nuevo.historial[0].fecha;
@@ -3089,10 +3243,16 @@ table.t td.acts .mini { margin-right: 2px; }
   }
   $('v-cli').addEventListener('click', function (e) { if (e.target.id === 'cartEj') cargarEjemplosTodos(false); });
   $('cliMant').addEventListener('click', function (e) { if (e.target.id !== 'ejCargar') return; var a = activo(); if (a) cargarEjemplos(a); });
+  function contratosHtml(c) {
+    var L = c.contratos || [], ent = { AGF: 'AGF', COR: 'Corredora', COM: 'Común' };
+    return '<div class="box"><div class="mod-head" style="margin-bottom:8px"><div><h3>Contratos y documentos generados</h3><p class="bsub" style="margin:0">' + (L.length ? L.length + (L.length === 1 ? ' documento' : ' documentos') + ' con folio. El texto queda fijo como se generó.' : 'Aún no hay documentos generados.') + '</p></div><button type="button" class="btn btn-g" data-pest="mantener">Generar documentos</button></div>' +
+      (L.length ? '<div class="tw"><table class="t"><tr><th>Folio</th><th>Documento</th><th>Entidad</th><th>Origen</th><th>Fecha</th><th></th></tr>' + L.map(function (d, i) { return '<tr><td>' + esc(d.folio) + '</td><td>' + esc(d.n) + '</td><td>' + ent[d.ent] + '</td><td>' + esc(d.origen) + '</td><td>' + new Date(d.fecha).toLocaleDateString('es-CL') + '</td><td><button type="button" class="mini" data-ct-ver="' + i + '">Ver</button></td></tr>'; }).join('') + '</table></div>' : '') + '</div>';
+  }
+  $('cliMant').addEventListener('click', function (e) { var b = e.target.closest('[data-ct-ver]'); if (!b) return; var c = clientePorRut(cliSel), d = c && (c.contratos || [])[+b.dataset.ctVer]; if (d) TOBE_DOCS.ver(d); });
   function fichaDocs(c) {
     var a = activo(); if (!a || rutKey(a.rut) !== rutKey(c.rut)) { fijarActivo(c); a = activo(); }
     return '<p class="bsub" style="margin-top:0">Autorizaciones de Open Finance y documentos que entrega el cliente. Lo que se cargue aquí se usa en Open Finance, Wealth 360, el dashboard y las reglas KYC/AML.</p>' +
-      '<div class="docs">' + ejemplosHtml(a) + autorizHtml(a) + cartHtml(a) + cmfHtml(a) + boletinHtml(c) + '<div class="box"><h3>Carpeta tributaria (SII)</h3>' + fichaTrib(c) + '</div></div>';
+      '<div class="docs">' + contratosHtml(c) + ejemplosHtml(a) + autorizHtml(a) + cartHtml(a) + cmfHtml(a) + boletinHtml(c) + '<div class="box"><h3>Carpeta tributaria (SII)</h3>' + fichaTrib(c) + '</div></div>';
   }
   $('cliMant').addEventListener('click', function (e) {
     if (!e.target.closest('[data-bol="guardar"]')) return;
@@ -3677,6 +3837,7 @@ table.t td.acts .mini { margin-right: 2px; }
     (c.historial || []).forEach(function (h) { ev.push({ f: h.fecha, t: 'Mantención', txt: h.cambios.join(' · '), tipo: 'sis' }); });
     (c.mallaHist || []).forEach(function (h) { ev.push({ f: h.fecha, t: 'Malla societaria', txt: h.origen + ': ' + h.cambios.toLowerCase() + ' (' + h.n + ' relacionados)', tipo: 'sis' }); });
     (c.djs || []).forEach(function (d) { ev.push({ f: d.fecha, t: 'Declaración jurada', txt: d.folio + ' firmada por ' + d.declarante, tipo: 'sis' }); });
+    (c.contratos || []).forEach(function (d) { ev.push({ f: d.fecha, t: 'Documento generado', txt: d.n + ' · ' + d.folio + ' (' + d.origen + ')', tipo: 'sis' }); });
     var cm = cmfDe(c.rut); if (cm) ev.push({ f: cm.cargado, t: 'Informe de deudas', txt: 'Informe CMF cargado' + (cm.fecha ? ' (información al ' + cm.fecha + ')' : ''), tipo: 'sis' });
     cartDe(c.rut).forEach(function (k) { ev.push({ f: k.cargado, t: 'Cartolas', txt: 'Cartolas de ' + k.inst + ' cargadas (' + k.filas.length + ' saldos)', tipo: 'sis' }); });
     oportunidades().filter(function (o) { return o.k === x.k; }).forEach(function (o) { ev.push({ f: o.creada, t: 'Oportunidad', txt: o.id + ' · ' + o.prod + ' por ' + clp(o.monto) + ' · ' + o.etapa, quien: ejDe(o.ej).n, tipo: 'opp' }); });
