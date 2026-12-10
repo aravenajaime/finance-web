@@ -4037,12 +4037,14 @@ table.t td.acts .mini { margin-right: 2px; }
     { t: 'Soporte', ic: 'M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3zM8.5 12l2.5 2.5 4.5-5', v: ['v-mkt', 'v-cred', 'v-comp', 'v-reg', 'v-gen', 'v-rep'] },
     { t: 'Administración', ic: 'M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4M12 15v2', v: ['v-admin'] }
   ];
+  // Vistas que no aparecen en el menú lateral: el dashboard del cliente se abre desde la barra del cliente en curso y desde su ficha.
+  var FUERA_MENU = ['v-dash'];
   var VNAME = {}; VIEWS.forEach(function (v) { VNAME[v[0]] = v[1]; }); VNAME['v-onb'] = 'Onboarding persona natural'; VNAME['v-aml'] = 'Monitoreo AML';
   var svgI = function (d) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="' + d + '"/></svg>'; };
   $('modnav').innerHTML = '<button type="button" class="mobile-nav-toggle" id="mobileNavToggle" aria-controls="mobileNavList" aria-expanded="false">Módulos<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><ul id="mobileNavList">' + GROUPS.map(function (g, gi) {
     if (g.v.length === 1) return '<li><button type="button" class="grp" data-v="' + g.v[0] + '" data-g="' + gi + '" title="' + esc(g.t) + '">' + svgI(g.ic) + '<span class="grp-label">' + g.t + '</span></button></li>';
     return '<li class="has-menu"><button type="button" class="grp" data-g="' + gi + '" title="' + esc(g.t) + '" aria-haspopup="true" aria-expanded="false">' + svgI(g.ic) + '<span class="grp-label">' + g.t + '</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>' +
-      '<div class="menu" role="menu" hidden>' + g.v.map(function (v) { return '<button type="button" role="menuitem" data-v="' + v + '">' + VNAME[v] + '</button>'; }).join('') + '</div></li>';
+      '<div class="menu" role="menu" hidden>' + g.v.filter(function (v) { return FUERA_MENU.indexOf(v) < 0; }).map(function (v) { return '<button type="button" role="menuitem" data-v="' + v + '">' + VNAME[v] + '</button>'; }).join('') + '</div></li>';
   }).join('') + '</ul><p class="crumb" id="crumb"></p>';
   function setSidebarCollapsed(collapsed) { $('appLayout').classList.toggle('sidebar-collapsed', collapsed); var b = $('sidebarToggle'), label = collapsed ? 'Expandir menú' : 'Contraer menú'; b.setAttribute('aria-label', label); b.title = label; store('tobe-sidebar-collapsed', collapsed); }
   setSidebarCollapsed(store('tobe-sidebar-collapsed') === true);
