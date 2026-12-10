@@ -3449,10 +3449,10 @@ table.t td.acts .mini { margin-right: 2px; }
   window.TOBE_fijarActivo = fijarActivo;
   function renderActivo() {
     var a = activo();
-    if (!a) { $('cliActivo').innerHTML = '<div class="vacio">Sin cliente en curso. <button type="button" class="mini" data-act="buscar">Busque un RUT o nombre</button> en el buscador de arriba para seguirlo en Open Finance y Wealth 360.</div>'; return; }
+    if (!a) { $('cliActivo').innerHTML = '<div class="vacio">Sin cliente en curso. <button type="button" class="mini" data-act="buscar">Busque un RUT o nombre</button> en el buscador de arriba para seguirlo en Wealth 360 y Open Finance.</div>'; return; }
     var c = clientePorRut(a.rut), r = c ? score(c) : null, rec = ofCons(a.rut).some(vigente);
     $('cliActivo').innerHTML = '<div><span>Cliente en curso: <b>' + esc(a.n) + '</b> · RUT ' + esc(a.rut) + (r ? ' · riesgo ' + r.lvl.toLowerCase() : '') + (rec ? ' · <span class="pill p-info">Open Finance autorizado</span>' : '') + '</span>' +
-      '<span class="acts"><button type="button" class="mini" data-act="dash">Dashboard</button><button type="button" class="mini" data-act="ficha">Ficha</button><button type="button" class="mini" data-act="of">Open Finance</button><button type="button" class="mini" data-act="w360">Wealth 360</button><button type="button" class="mini dang" data-act="quitar">Quitar</button></span></div>';
+      '<span class="acts"><button type="button" class="mini" data-act="dash">Dashboard</button><button type="button" class="mini" data-act="ficha">Ficha</button><button type="button" class="mini" data-act="w360">Wealth 360</button><button type="button" class="mini" data-act="of">Open Finance</button></span></div>';
   }
   $('cliActivo').addEventListener('click', function (e) {
     var b = e.target.closest('[data-act]'); if (!b) return;
