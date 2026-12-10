@@ -8,3 +8,9 @@ dist/
 .dev.vars*
 .env*
 *.log
+
+# Archivos personales en ejemplos: no se suben
+public/ejemplos/Descargas/
+public/ejemplos/ECBF_*
+public/ejemplos/Estado_de_cuenta*
+public/ejemplos/*.zip
