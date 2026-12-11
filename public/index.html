@@ -2895,9 +2895,12 @@ tr.al-sel td { background: #F6EFE9; }
     var pts = Math.max(1, Math.min(999, BASE_SC + vars.reduce(function (t, x) { return t + x.pts; }, 0))), b = BANDAS.filter(function (x) { return pts >= x[0]; })[0];
     return { vars: vars, puntaje: pts, banda: b[1], txt: b[2], cls: b[3], pd: pdDe(pts), neutras: vars.filter(function (x) { return /neutro/.test(x.tramo); }).length };
   }
+  var scDetAbierto = false;
+  $('dCuerpo').addEventListener('toggle', function (e) { if (e.target.classList && e.target.classList.contains('sc-det')) scDetAbierto = e.target.open; }, true);
   function scoringHtml(a, c) {
-    var sc = scoring(a.rut, c ? esPJ(c) : a.pj), h = '<div class="box"><h3>Scoring tipo buró</h3>';
-    if (sc.puntaje == null) return h + '<p class="d-vacio" style="margin-bottom:14px">Para calcular el puntaje falta el Informe de Deudas CMF.</p><button type="button" class="btn btn-p" data-act-ir="documentos">Subir documentos</button></div>';
+    // Sección colapsable: cerrada muestra el puntaje y la banda; se recuerda si el usuario la abrió.
+    var sc = scoring(a.rut, c ? esPJ(c) : a.pj), h = '<details class="box w-grupo sc-det"' + (scDetAbierto ? ' open' : '') + '><summary>Scoring tipo buró' + (sc.puntaje == null ? ' · sin informe CMF' : ' · ' + sc.puntaje + ' / 999 · banda ' + sc.banda) + '</summary><div style="margin-top:14px">';
+    if (sc.puntaje == null) return h + '<p class="d-vacio" style="margin-bottom:14px">Para calcular el puntaje falta el Informe de Deudas CMF.</p><button type="button" class="btn btn-p" data-act-ir="documentos">Subir documentos</button></div></details>';
     h += '<div class="sc-cab"><div><span class="sc-num">' + sc.puntaje + '</span><span class="sc-de">/ 999</span></div><div><span class="pill ' + sc.cls + '">Banda ' + sc.banda + ' · ' + sc.txt + '</span>' +
       '<p class="bsub" style="margin:6px 0 0">Probabilidad estimada de incumplimiento a 12 meses: <b>' + nf(sc.pd * 100, 1) + '%</b>' + (sc.neutras ? ' · ' + sc.neutras + (sc.neutras === 1 ? ' variable sin información' : ' variables sin información') + ' (puntaje neutro)' : '') + '.</p></div></div>';
     h += '<div class="sc-fs">' + sc.vars.map(function (x) {
@@ -2905,7 +2908,7 @@ tr.al-sel td { background: #F6EFE9; }
         '<div class="sc-f1"><span>' + x.n + ' <small>' + esc(x.fuente) + '</small></span><b>' + x.pts + ' / ' + x.max + '</b></div>' +
         '<span class="d-track"><i style="width:' + (x.pts / x.max * 100) + '%"></i></span><p>' + esc(x.valor) + ' · tramo: ' + esc(x.tramo) + '</p></div>';
     }).join('') + '</div>' +
-      '<p class="bsub" style="margin-top:12px">Tarjeta de puntaje con la estructura de los burós (base ' + BASE_SC + ' puntos más 8 variables, de 1 a 999). Bandas: A desde 800, B desde 650, C desde 500, D desde 350. Es una estimación propia de Vantrust: no es el score de Equifax (Dicom) ni de Sinacofi y no está validada para decisiones de crédito.</p></div>';
+      '<p class="bsub" style="margin-top:12px">Tarjeta de puntaje con la estructura de los burós (base ' + BASE_SC + ' puntos más 8 variables, de 1 a 999). Bandas: A desde 800, B desde 650, C desde 500, D desde 350. Es una estimación propia de Vantrust: no es el score de Equifax (Dicom) ni de Sinacofi y no está validada para decisiones de crédito.</p></div></details>';
     return h;
   }
   /* Boletín Comercial: lo registra el ejecutivo a partir del certificado o informe comercial del cliente. */
