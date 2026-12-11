@@ -2597,7 +2597,7 @@ tr.al-sel td { background: #F6EFE9; }
       '<div class="grid">' + campos.map(function (f) { return control(f, c[f[0]]); }).join('') +
       (pj ? '<div class="f full"><label class="lbl"><input type="checkbox" id="m_facultades"' + (c.facultades ? ' checked' : '') + '> Facultades del representante verificadas</label></div>' : '') + '</div>' +
       (pj ? '' : quizMant(c)) +
-      '<h3 style="margin-top:22px">Contratos y documentos a generar</h3><p class="bsub" style="margin:4px 0 12px">Los marcados se generan al guardar, con los datos actualizados, y quedan en «Documentos y APIs». Si no cambió datos, se generan solo los documentos.</p>' + TOBE_DOCS.selector('mant', pj ? 'PJ' : 'PN', 'mant') +
+      '<h3 style="margin-top:22px">Contratos y documentos a generar</h3><p class="bsub" style="margin:4px 0 12px">Los marcados se generan al guardar, con los datos actualizados, y quedan en «Documentos». Si no cambió datos, se generan solo los documentos.</p>' + TOBE_DOCS.selector('mant', pj ? 'PJ' : 'PN', 'mant') +
       '<div class="alert" id="mAlert" hidden></div>' +
       '<div class="acts" style="margin-top:18px;gap:12px"><button type="button" class="btn btn-p" id="mGuardar">Guardar mantención</button><button type="button" class="btn btn-g" id="mCancelar">Cancelar</button></div>' +
       '<div id="mHist">' + historialHtml(c) + '</div>';
@@ -2606,7 +2606,7 @@ tr.al-sel td { background: #F6EFE9; }
 
   /* Ficha del cliente: Datos, Reglas KYC/AML, AML y Mantener. */
   var cliSel = '', cliPest = 'datos';
-  var PESTANAS = [['datos', 'Datos'], ['reglas', 'Reglas KYC/AML'], ['aml', 'AML'], ['malla', 'Malla societaria'], ['mantener', 'Mantener'], ['documentos', 'Documentos y APIs']];
+  var PESTANAS = [['datos', 'Datos'], ['reglas', 'Reglas KYC/AML'], ['aml', 'AML'], ['malla', 'Malla societaria'], ['mantener', 'Mantener'], ['documentos', 'Documentos']];
   function abrirCliente(c, pest) {
     cliVerLista = false; cliSel = rutKey(c.rut); cliPest = pest || 'datos'; avisoCerrado[cliSel] = false; fijarActivo(c); renderFicha();
     $('cliMant').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -3472,11 +3472,12 @@ tr.al-sel td { background: #F6EFE9; }
             : '<tr><td colspan="8" class="empty">El informe no registra deuda directa.</td></tr>') + '</table></div></div>';
       }
     }
-    var nAut = todos.filter(vigente).length, ctx = ctDe(a.rut), docs = [nAut + (nAut === 1 ? ' autorización vigente' : ' autorizaciones vigentes')];
+    var nAut = todos.filter(vigente).length, ctx = ctDe(a.rut), docs = [];
+    html = nAut ? html + autorizHtml(a) : autorizHtml(a) + html;
     if (r.cart) docs.push('cartolas de ' + r.cart.length + (r.cart.length === 1 ? ' institución' : ' instituciones'));
     if (r.cmf) docs.push('informe de deudas CMF' + (r.cmf.fecha ? ' al ' + r.cmf.fecha : ''));
     if (ctx) docs.push('carpeta tributaria del ' + (ctx.d.generada || '').slice(0, 10));
-    html += '<div class="box cli-card"><div><h3>Autorizaciones y documentos</h3><p>' + esc(docs.join(' · ')) + '. Se autorizan, revocan y suben en la ficha del cliente, en «Documentos y APIs».</p></div><button type="button" class="btn btn-p" data-act-ir="documentos">Gestionar documentos y APIs</button></div>';
+    html += '<div class="box cli-card"><div><h3>Documentos del cliente</h3><p>' + (docs.length ? esc(docs.join(' · ')) + '. ' : 'Sin cartolas, informe de deudas CMF ni carpeta tributaria. ') + 'Se suben en la ficha del cliente, en «Documentos».</p></div><button type="button" class="btn btn-p" data-act-ir="documentos">Gestionar documentos</button></div>';
     $('ofCuerpo').innerHTML = html;
   }
   function autorizHtml(a) {
@@ -3580,8 +3581,8 @@ tr.al-sel td { background: #F6EFE9; }
   $('cliMant').addEventListener('click', function (e) { var b = e.target.closest('[data-ct-ver]'); if (!b) return; var c = clientePorRut(cliSel), d = c && (c.contratos || [])[+b.dataset.ctVer]; if (d) TOBE_DOCS.ver(d); });
   function fichaDocs(c) {
     var a = activo(); if (!a || rutKey(a.rut) !== rutKey(c.rut)) { fijarActivo(c); a = activo(); }
-    return '<p class="bsub" style="margin-top:0">Autorizaciones de Open Finance y documentos que entrega el cliente. Lo que se cargue aquí se usa en Open Finance, Wealth 360, el dashboard y las reglas KYC/AML.</p>' +
-      '<div class="docs">' + contratosHtml(c) + ejemplosHtml(a) + autorizHtml(a) + cartHtml(a) + cmfHtml(a) + boletinHtml(c) + '<div class="box"><h3>Carpeta tributaria (SII)</h3>' + fichaTrib(c) + '</div></div>';
+    return '<p class="bsub" style="margin-top:0">Documentos que entrega el cliente. Lo que se cargue aquí se usa en Open Finance, Wealth 360, el dashboard y las reglas KYC/AML. Las autorizaciones de Open Finance se gestionan en el menú Open Finance.</p>' +
+      '<div class="docs">' + contratosHtml(c) + ejemplosHtml(a) + cartHtml(a) + cmfHtml(a) + boletinHtml(c) + '<div class="box"><h3>Carpeta tributaria (SII)</h3>' + fichaTrib(c) + '</div></div>';
   }
   $('cliMant').addEventListener('click', function (e) {
     if (!e.target.closest('[data-bol="guardar"]')) return;
@@ -3592,7 +3593,7 @@ tr.al-sel td { background: #F6EFE9; }
     toast('Boletín Comercial registrado'); renderFicha();
   });
   function refrescarDocs() { renderOf(); if (cliPest === 'documentos' && cliSel) renderFicha(); }
-  $('cliMant').addEventListener('submit', function (e) {
+  $('ofCuerpo').addEventListener('submit', function (e) {
     if (e.target.id !== 'ofForm') return; e.preventDefault();
     var a = activo(); if (!a) return;
     var f = e.target, inst = [].slice.call(f.querySelectorAll('input[name=inst]:checked')).map(function (x) { return x.value; });
@@ -3608,7 +3609,7 @@ tr.al-sel td { background: #F6EFE9; }
     toast(inst.length + (inst.length === 1 ? ' institución autorizada' : ' instituciones autorizadas') + ' para ' + a.n);
     refrescarDocs(); renderActivo();
   });
-  $('cliMant').addEventListener('click', function (e) {
+  $('ofCuerpo').addEventListener('click', function (e) {
     var b = e.target.closest('[data-revocar]'); if (!b) return;
     var a = activo(); if (!a) return;
     var lista = ofCons(a.rut).map(function (c) { return c.id === b.dataset.revocar ? Object.assign({}, c, { estado: 'revocado', revocado: new Date().toISOString() }) : c; });
@@ -3822,7 +3823,7 @@ tr.al-sel td { background: #F6EFE9; }
   // Pasivos del cliente en Wealth 360: deuda directa del Informe de Deudas CMF (todo el sistema financiero).
   function pasivosW360(c) {
     var r = ofResumen(c.rut, c.pj), h = '<h3>Pasivos</h3>';
-    if (!r.cmf) return h + '<p class="bsub">Sin Informe de Deudas CMF cargado. Cárguelo en «Documentos y APIs» de la ficha del cliente para ver sus deudas en el sistema financiero.</p>';
+    if (!r.cmf) return h + '<p class="bsub">Sin Informe de Deudas CMF cargado. Cárguelo en «Documentos» de la ficha del cliente para ver sus deudas en el sistema financiero.</p>';
     h += '<p class="bsub">Deuda directa según el Informe de Deudas CMF' + (r.cmf.fecha ? ' al ' + esc(r.cmf.fecha) : '') + '. Total ' + clp(r.pasivos) + (r.mora ? ' · en mora ' + clp(r.mora) : '') + '.</p>';
     if (!r.pas.length) h += '<p class="bsub">Sin deuda directa en el sistema financiero.</p>';
     else h += '<div class="tw"><table class="t"><tr><th>Institución</th><th>Tipo de crédito</th><th class="n">Deuda</th><th class="n">Vigente</th><th class="n">En mora</th></tr>' + r.pas.slice().sort(function (a, b) { return b.saldo - a.saldo; }).map(function (x) {
@@ -3916,7 +3917,7 @@ tr.al-sel td { background: #F6EFE9; }
   }
   function detalleIntegrante(f, m) {
     var p = f.p, op = { 'Custodia Vantrust': 'p-ok', 'Open Finance': 'p-info', 'Declarado': 'p-mute' };
-    var acc = '<div class="acts" style="gap:10px;margin-top:12px">' + (f.cli ? '<button type="button" class="btn btn-p" data-gver="' + esc(f.n.rut) + '">Ver su Wealth 360</button><button type="button" class="btn btn-g" data-gdocs="' + esc(f.n.rut) + '">Documentos y APIs</button>' : '') + (f.n.tipo === 'PJ' && f.cli ? '<button type="button" class="btn btn-g" data-malla="' + esc(f.n.rut) + '">Malla societaria</button>' : '') + '</div>';
+    var acc = '<div class="acts" style="gap:10px;margin-top:12px">' + (f.cli ? '<button type="button" class="btn btn-p" data-gver="' + esc(f.n.rut) + '">Ver su Wealth 360</button><button type="button" class="btn btn-g" data-gdocs="' + esc(f.n.rut) + '">Documentos</button>' : '') + (f.n.tipo === 'PJ' && f.cli ? '<button type="button" class="btn btn-g" data-malla="' + esc(f.n.rut) + '">Malla societaria</button>' : '') + '</div>';
     if (!p.datos) return '<div class="g-detalle"><p class="bsub" style="margin:0">' + esc(f.n.n) + ' no tiene posiciones ni informe de deudas cargados. Para incluirlo en el grupo, autorice Open Finance o cargue sus cartolas e Informe de Deudas CMF.</p>' + acc + '</div>';
     var act = p.pos.length ? '<div class="tw"><table class="t"><tr><th>Instrumento</th><th>Institución</th><th>Origen</th><th class="n">Monto</th><th class="n">En pesos</th></tr>' + p.pos.slice().sort(function (a, b) { return b.clp - a.clp; }).map(function (x) {
       return '<tr><td>' + esc(x.ins) + '</td><td>' + esc(x.inst) + '</td><td><span class="pill ' + (op[x.org] || 'p-mute') + '">' + x.org + '</span></td><td class="n">' + (x.mon === 'USD' ? 'US$' + nf(x.monto, 2) : clp(x.monto)) + '</td><td class="n">' + clp(x.clp) + '</td></tr>';
