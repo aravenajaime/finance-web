@@ -318,6 +318,7 @@ table.t tr:last-child td { border-bottom: 0; }
 .p-err { color: var(--err); background: #FDECEC; }
 .p-info { color: var(--blue); background: var(--soft); }
 .p-mute { color: var(--muted); background: #F1F1F1; }
+.p-pts { color: #2F4F7A; background: #E7EEF7; }
 .meter { height: 8px; border-radius: 99px; background: var(--field); overflow: hidden; min-width: 80px; }
 .meter i { display: block; height: 100%; border-radius: 99px; }
 .lim { display: grid; grid-template-columns: minmax(0, 1fr) 54px; gap: 10px; align-items: center; }
@@ -2643,12 +2644,13 @@ tr.al-sel td { background: #F6EFE9; }
     var rv = revisionKyc(c, r), meses = rv.meses, prox = rv.prox;
     var filas = RULES.map(function (x) {
       var otro = (x.a === 'PN' && esPJ(c)) || (x.a === 'PJ' && !esPJ(c)), si = !otro && x.f(c);
-      var res = otro ? '<span class="pill p-mute">No aplica a ' + (esPJ(c) ? 'empresas' : 'personas') + '</span>' : si ? (x.t === 'bloqueo' && /pendiente/i.test(x.ef) ? '<span class="pill p-warn">Pendiente</span>' : '<span class="pill p-err">No cumple</span>') : '<span class="pill p-ok">Se cumple</span>'; // verde: el cliente cumple la regla; amarillo: faltan antecedentes; rojo: no cumple
+      var res = otro ? '<span class="pill p-mute">No aplica a ' + (esPJ(c) ? 'empresas' : 'personas') + '</span>' : si ? (x.t === 'bloqueo' ? (/pendiente/i.test(x.ef) ? '<span class="pill p-warn">Pendiente</span>' : '<span class="pill p-err">Bloquea</span>') : '<span class="pill p-pts">Suma puntaje</span>') : '<span class="pill p-ok">Sin alerta</span>'; // semáforo: verde sin alerta; amarillo pendiente por datos incompletos; rojo bloquea. Las reglas de puntaje activadas van en azul: suman riesgo pero no bloquean
       return '<tr' + (otro ? ' style="opacity:.55"' : '') + '><td>' + x.id + '</td><td>' + esc(x.n) + '</td><td>' + (x.t === 'bloqueo' ? 'Bloqueo' : 'Puntaje') + '</td><td>' + res + '</td><td class="n">' + (x.t === 'puntaje' && si ? '+' + x.p : x.t === 'bloqueo' && si ? esc(x.ef) : '—') + '</td></tr>';
     }).join('');
     return '<div class="kpis"><div class="kpi"><span class="k">Puntaje</span><span class="v">' + r.s + '</span></div><div class="kpi"><span class="k">Riesgo</span><span class="v">' + r.lvl + '</span></div>' +
       '<div class="kpi"><span class="k">Debida diligencia</span><span class="v">' + r.dd + '</span></div><div class="kpi"><span class="k">Próxima revisión</span><span class="v"' + (rv.vencida ? ' style="color:var(--err)"' : '') + '>' + prox.toLocaleDateString('es-CL') + '</span><span class="s">' + (rv.vencida ? '<b style="color:var(--err)">Vencida</b> · ' : '') + 'Cada ' + meses + ' meses desde la última revisión (' + rv.base.toLocaleDateString('es-CL') + ')</span></div></div>' +
       '<div class="tw" style="margin-top:16px"><table class="t"><tr><th>Regla</th><th>Descripción</th><th>Tipo</th><th>Resultado</th><th class="n">Efecto</th></tr>' + filas + '</table></div>' +
+      '<p class="bsub" style="margin-top:10px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center"><span><span class="pill p-ok">Sin alerta</span> la regla no detectó nada</span><span><span class="pill p-warn">Pendiente</span> faltan datos o antecedentes</span><span><span class="pill p-err">Bloquea</span> impide aprobar al cliente</span><span><span class="pill p-pts">Suma puntaje</span> sube el riesgo sin bloquear</span></p>' +
       '<p class="bsub" style="margin-top:12px">Decisión: <b>' + r.dec + '</b>' + (r.bl.length ? ' por ' + esc(r.bl.map(function (b) { return b.id; }).join(', ')) : '') + '.</p>' +
       (function () { var ev = evalDe(c.rut); return '<div class="acts" style="margin-top:12px;align-items:center;gap:12px"><button type="button" class="btn btn-g" data-kyc-correr>Volver a correr reglas</button><span class="bsub" style="margin:0">' + (ev ? 'Última corrida: ' + new Date(ev.fecha).toLocaleString('es-CL', { dateStyle: 'short', timeStyle: 'short' }) + ' · ' + esc(ev.motivo) + (cambioEval(ev) ? ' · antes ' + ev.antes.lvl.toLowerCase() + ', ' + ev.antes.dec.toLowerCase() : '') : 'Sin corridas registradas desde la carga de la cartera.') + '</span></div>'; })();
   }
