@@ -1853,6 +1853,13 @@ tr.al-sel td { background: #F6EFE9; }
     var st = store('tobe-onb-clients') || [], ks = st.map(function (c) { return rutKey(c.rut); });
     return st.concat(BASE_CLI.filter(function (b) { return ks.indexOf(rutKey(b.rut)) < 0; }));
   }
+  /* Bloqueo del cliente desde la gestión de una alerta (Cumplimiento o administrador). Queda en el cliente con su historial. */
+  var bloqueado = function (c) { return !!(c && c.bloqueo && c.bloqueo.activo); };
+  function bloqueoHtml(c) {
+    if (!bloqueado(c)) return '';
+    var b = c.bloqueo;
+    return '<div class="alert" role="alert" style="margin:12px 0"><b>Cliente bloqueado</b> desde el ' + new Date(b.fecha).toLocaleString('es-CL', { dateStyle: 'short', timeStyle: 'short' }) + ' por ' + esc(b.usuario) + (b.alerta ? ' (alerta ' + esc(b.alerta) + ')' : '') + '. Motivo: ' + esc(b.motivo) + '. No puede operar hasta que Cumplimiento lo desbloquee.</div>';
+  }
   function clientePorRut(r) { var k = rutKey(r); return k.length >= 7 ? clients().filter(function (c) { return rutKey(c.rut) === k; })[0] || null : null; }
   window.TOBE_buscarRut = clientePorRut;
 
@@ -2194,9 +2201,15 @@ tr.al-sel td { background: #F6EFE9; }
     var dato = function (k, v) { return '<div><dt>' + k + '</dt><dd>' + v + '</dd></div>'; };
     var ult = a.flujo && a.flujo.length ? a.flujo[a.flujo.length - 1] : null;
     var devuelta = a.s === 'Devuelta al ejecutivo' && ult ? '<div class="note al-dev" role="alert"><b>Cumplimiento pide más información:</b> ' + esc(ult.txt || '') + '</div>' : '';
+    var cliA = cliDeAlerta(a), puedeBloq = u.rol === 'adm' || u.rol === 'cum', bq = cliA && bloqueado(cliA);
+    var bloqBox = !cliA ? '' : '<div class="box" style="margin:14px 0;padding:14px 16px' + (bq ? ';border-color:var(--err)' : '') + '"><div class="mod-head" style="margin:0;align-items:center"><div><h4 style="margin:0">Estado del cliente: <span class="pill ' + (bq ? 'p-err">Bloqueado' : 'p-ok">Habilitado') + '</span></h4>' +
+      (bq ? '<p class="bsub" style="margin:4px 0 0">Desde el ' + new Date(cliA.bloqueo.fecha).toLocaleString('es-CL', { dateStyle: 'short', timeStyle: 'short' }) + ' por ' + esc(cliA.bloqueo.usuario) + (cliA.bloqueo.alerta ? ' (alerta ' + esc(cliA.bloqueo.alerta) + ')' : '') + ' · ' + esc(cliA.bloqueo.motivo) + '</p>' : '<p class="bsub" style="margin:4px 0 0">El bloqueo impide que el cliente opere y se ve en su ficha.</p>') + '</div></div>' +
+      (puedeBloq ? '<div class="f" style="margin-top:10px"><label for="alBloqMot">Motivo del ' + (bq ? 'desbloqueo' : 'bloqueo') + ' (obligatorio)</label><input type="text" id="alBloqMot" placeholder="' + (bq ? 'Ej.: el cliente acreditó el origen de los fondos' : 'Ej.: operación sin justificar mientras se analiza la alerta') + '"></div>' +
+        '<div class="acts" style="margin-top:10px"><button type="button" class="btn ' + (bq ? 'btn-g" data-alp="desbloquear">Desbloquear cliente' : 'btn-p" data-alp="bloquear">Bloquear cliente') + '</button></div>'
+        : '<p class="bsub" style="margin:8px 0 0">Solo Cumplimiento puede bloquear o desbloquear al cliente.</p>') + '</div>';
     box.hidden = false;
     box.innerHTML = '<div class="mod-head" style="margin-bottom:12px"><div><p class="eyebrow">Gestión de la alerta UAF</p><h3>' + a.id + ' · ' + esc(a.c) + '</h3><p class="bsub" style="margin:0">' + esc(a.sen || '') + ' · ' + esc(a.r) + '</p></div><button type="button" class="mini neutro" data-alp="cerrar-panel">Cerrar ✕</button></div>' +
-      '<dl class="al-datos">' + dato('Operación', esc(a.op || '')) + dato('Monto', '$' + nf(a.m) + ' MM') + dato('Puntaje', a.sc) + dato('Estado', '<span class="pill ' + (PILL_AL[a.s] || 'p-mute') + '">' + a.s + '</span>') + dato('Bandeja', esc(bandejaTxt(a))) + dato('Ejecutivo', esc(a.eje || '—')) + dato('Reporte UAF', repUaf(a)) + dato('Generada', fHora(a.fc)) + dato('Última gestión', fHora(a.fg)) + '</dl>' + devuelta +
+      '<dl class="al-datos">' + dato('Operación', esc(a.op || '')) + dato('Monto', '$' + nf(a.m) + ' MM') + dato('Puntaje', a.sc) + dato('Estado', '<span class="pill ' + (PILL_AL[a.s] || 'p-mute') + '">' + a.s + '</span>') + dato('Bandeja', esc(bandejaTxt(a))) + dato('Ejecutivo', esc(a.eje || '—')) + dato('Reporte UAF', repUaf(a)) + dato('Generada', fHora(a.fc)) + dato('Última gestión', fHora(a.fg)) + '</dl>' + devuelta + bloqBox +
       '<div class="al-cols"><div>' +
         '<h4>Gestión del ejecutivo</h4>' +
         '<div class="al-grid"><div class="f"><label for="alContacto">Contacto con el cliente</label><select id="alContacto"' + dis + '>' + opt(['Sin contacto', 'Por teléfono', 'Por correo', 'Reunión presencial'], a.contacto) + '</select></div>' +
@@ -2217,6 +2230,20 @@ tr.al-sel td { background: #F6EFE9; }
         '<h4 style="margin-top:16px">Flujo de la alerta</h4><ol class="al-flujo">' + (a.flujo || []).slice().reverse().map(function (h) { return '<li><div class="al-fh"><b>' + esc(h.acc) + '</b>' + (h.a ? ' <span class="pill ' + (PILL_AL[h.a] || 'p-mute') + '">' + esc(h.a) + '</span>' : '') + '</div><div class="bsub">' + fHora(h.f) + ' · ' + esc(h.u) + (h.p ? ' (' + esc(h.p) + ')' : '') + '</div>' + (h.txt ? '<p>' + esc(h.txt) + '</p>' : '') + ((h.cambios || []).length ? '<p class="bsub">Cambios: ' + esc(h.cambios.join(' · ')) + '</p>' : '') + ((h.ev || []).length ? '<p class="bsub">Evidencias: ' + esc(h.ev.join(', ')) + '</p>' : '') + '</li>'; }).join('') + '</ol>' +
       '</div></div>';
   }
+  function cliDeAlerta(a) { return (a.rut && clientePorRut(a.rut)) || clients().filter(function (c) { return c.n === a.c; })[0] || null; }
+  function bloquearDesdeAlerta(a, bloquear) {
+    var u = alUsuario(); if (u.rol !== 'adm' && u.rol !== 'cum') { toast('Solo Cumplimiento puede bloquear o desbloquear al cliente'); return; }
+    var c = cliDeAlerta(a); if (!c) { toast('No se encontró el cliente de la alerta'); return; }
+    var mot = String(($('alBloqMot') || {}).value || '').trim();
+    if (mot.length < 5) { toast('Indique el motivo del ' + (bloquear ? 'bloqueo' : 'desbloqueo')); $('alBloqMot').focus(); return; }
+    var ahora = new Date().toISOString(), nuevo = JSON.parse(JSON.stringify(c)), reg = { fecha: ahora, usuario: u.n, perfil: u.p, motivo: mot, alerta: a.id };
+    nuevo.bloqueo = Object.assign({ activo: bloquear }, reg);
+    nuevo.bloqHist = [Object.assign({ acc: bloquear ? 'Bloqueo' : 'Desbloqueo' }, reg)].concat(c.bloqHist || []);
+    guardarCliente(nuevo, bloquear ? 'Cliente bloqueado' : 'Cliente desbloqueado');
+    a.flujo = (a.flujo || []).concat([{ f: ahora, u: u.n, p: u.p, acc: bloquear ? 'Bloqueó al cliente' : 'Desbloqueó al cliente', de: a.s, txt: mot }]);
+    a.fg = ahora; guardarAlertas();
+    toast(c.n + (bloquear ? ' bloqueado' : ' desbloqueado')); renderAml();
+  }
   function leerArchivos(files, cb) {
     var l = Array.prototype.slice.call(files || []), out = [], u = alUsuario();
     if (!l.length) return cb(out);
@@ -2232,6 +2259,7 @@ tr.al-sel td { background: #F6EFE9; }
     var bt = e.target.closest('[data-alp]'); if (!bt) return;
     var acc = bt.dataset.alp; if (acc === 'cerrar-panel') { alSel = null; renderAml(); return; }
     var a = ALERTS.filter(function (x) { return x.id === alSel; })[0]; if (!a) return;
+    if (acc === 'bloquear' || acc === 'desbloquear') { bloquearDesdeAlerta(a, acc === 'bloquear'); return; }
     var u = alUsuario(), com = String(($('alCom') || {}).value || '').trim(), de = a.s, cambios = [];
     var campos = [['contacto', 'alContacto', 'Contacto con el cliente'], ['reco', 'alReco', 'Recomendación'], ['expl', 'alExpl', 'Explicación del cliente']];
     if (AL_BANDEJA[a.s] === 'eje') campos.forEach(function (c) { var el = $(c[1]); if (!el || el.disabled) return; var v = String(el.value || '').trim(); if (v !== String(a[c[0]] || '').trim() && !(c[0] !== 'expl' && !a[c[0]] && el.selectedIndex === 0)) { cambios.push(c[2] + (c[0] === 'expl' ? ' actualizada' : ': ' + v)); a['_' + c[0]] = v; } });
@@ -2645,8 +2673,8 @@ tr.al-sel td { background: #F6EFE9; }
     if (cliPest === 'malla' && !esPJ(c)) cliPest = 'datos'; // la malla societaria es solo para personas jurídicas
     $('cliMant').hidden = false;
     $('cliMant').innerHTML = '<button type="button" class="mini neutro volver" data-volver>← Volver a la cartera</button><div class="mod-head"><div><h3>' + esc(c.n) + ' <span class="pill p-mute">' + (esPJ(c) ? 'Persona jurídica' : 'Persona natural') + '</span></h3>' +
-      '<p class="bsub" style="margin:4px 0 0">RUT ' + esc(c.rut) + ' · ' + (c.src === 'Onboarding' ? 'alta por onboarding' : c.src === 'Malla societaria' ? 'relacionado de la malla de ' + esc(c.desde ? c.desde.n : 'otro cliente') : 'cliente de la cartera') + ' · riesgo ' + r.lvl.toLowerCase() + '</p></div><span class="acts" style="align-items:center;gap:10px"><span class="pill ' + decPill(r.dec) + '">' + r.dec + '</span></span></div>' +
-      avisoFaltantes(c) + '<div class="filters ficha-tabs" role="tablist">' + PESTANAS.filter(function (t) { return t[0] !== 'malla' || esPJ(c); }).map(function (t) { return '<button type="button" role="tab" aria-selected="' + (t[0] === cliPest) + '" class="' + (t[0] === cliPest ? 'on' : '') + '" data-pest="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>' +
+      '<p class="bsub" style="margin:4px 0 0">RUT ' + esc(c.rut) + ' · ' + (c.src === 'Onboarding' ? 'alta por onboarding' : c.src === 'Malla societaria' ? 'relacionado de la malla de ' + esc(c.desde ? c.desde.n : 'otro cliente') : 'cliente de la cartera') + ' · riesgo ' + r.lvl.toLowerCase() + '</p></div><span class="acts" style="align-items:center;gap:10px">' + (bloqueado(c) ? '<span class="pill p-err">Bloqueado</span>' : '') + '<span class="pill ' + decPill(r.dec) + '">' + r.dec + '</span></span></div>' +
+      bloqueoHtml(c) + avisoFaltantes(c) + '<div class="filters ficha-tabs" role="tablist">' + PESTANAS.filter(function (t) { return t[0] !== 'malla' || esPJ(c); }).map(function (t) { return '<button type="button" role="tab" aria-selected="' + (t[0] === cliPest) + '" class="' + (t[0] === cliPest ? 'on' : '') + '" data-pest="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>' +
       '<div id="cliTab" class="ficha" role="tabpanel"></div>';
     if (cliPest === 'mantener') { abrirMant(c); return; }
     mant = null;
@@ -2750,7 +2778,7 @@ tr.al-sel td { background: #F6EFE9; }
   function renderCliTbl() {
     $('cliTbl').innerHTML = '<tr><th>Cliente</th><th>RUT</th><th>Tipo</th><th>Origen</th><th>Riesgo</th><th>Decisión</th><th>Última mantención</th><th>Acciones</th></tr>' + clients().map(function (c) {
       var r = score(c), h = (c.historial || [])[0];
-      return '<tr><td>' + esc(c.n) + (faltantes(c).length ? ' <span class="pill p-warn">Faltan datos</span>' : '') + '</td><td>' + esc(c.rut) + '</td><td>' + (esPJ(c) ? 'Jurídica' : 'Natural') + '</td><td>' + (c.src === 'Onboarding' ? 'Onboarding' : c.src === 'Malla societaria' ? 'Malla societaria' : 'Cartera') + '</td><td><span class="pill ' + RIESGO_PILL[r.lvl] + '">' + r.lvl + '</span></td><td><span class="pill ' + decPill(r.dec) + '">' + r.dec + '</span></td><td>' + fechaMant(c) + '</td><td class="acts">' +
+      return '<tr><td>' + esc(c.n) + (bloqueado(c) ? ' <span class="pill p-err">Bloqueado</span>' : '') + (faltantes(c).length ? ' <span class="pill p-warn">Faltan datos</span>' : '') + '</td><td>' + esc(c.rut) + '</td><td>' + (esPJ(c) ? 'Jurídica' : 'Natural') + '</td><td>' + (c.src === 'Onboarding' ? 'Onboarding' : c.src === 'Malla societaria' ? 'Malla societaria' : 'Cartera') + '</td><td><span class="pill ' + RIESGO_PILL[r.lvl] + '">' + r.lvl + '</span></td><td><span class="pill ' + decPill(r.dec) + '">' + r.dec + '</span></td><td>' + fechaMant(c) + '</td><td class="acts">' +
         '<button type="button" class="mini neutro grid-action" data-ver="' + esc(c.rut) + '" aria-label="Ver cliente ' + esc(c.n) + '" title="Ver"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button>' +
         '<button type="button" class="mini neutro grid-action" data-mant="' + esc(c.rut) + '" aria-label="Editar cliente ' + esc(c.n) + '" title="Editar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20H4v-8L15.5 2.5a2.1 2.1 0 0 1 3 3L7 17H4"/><path d="m13.5 4.5 6 6"/></svg></button>' +
         (esPJ(c) ? '<button type="button" class="mini neutro grid-action" data-malla="' + esc(c.rut) + '" aria-label="Malla societaria de ' + esc(c.n) + '" title="Malla societaria"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="5" rx="1"/><rect x="2" y="17" width="6" height="5" rx="1"/><rect x="16" y="17" width="6" height="5" rx="1"/><path d="M12 7v5M5 17v-5h14v5"/></svg></button>' : '') + '</td></tr>';
@@ -2900,7 +2928,7 @@ tr.al-sel td { background: #F6EFE9; }
     var nombre = c ? c.n : a.n, r = c ? score(c) : null;
     $('dTitulo').textContent = nombre;
     $('dSub').textContent = 'RUT ' + a.rut + ' · ' + ((c ? esPJ(c) : a.pj) ? 'persona jurídica' : 'persona natural') + (c && c.perfil ? ' · perfil ' + c.perfil.toLowerCase() : '') + (c ? ' · ' + (c.src === 'Onboarding' ? 'alta por onboarding' : c.src === 'Malla societaria' ? 'relacionado de la malla de ' + esc(c.desde ? c.desde.n : 'otro cliente') : 'cliente de la cartera') : '');
-    $('dDec').innerHTML = r ? '<span class="pill ' + decPill(r.dec) + '">' + r.dec + '</span>' : '';
+    $('dDec').innerHTML = (bloqueado(c) ? '<span class="pill p-err">Bloqueado</span> ' : '') + (r ? '<span class="pill ' + decPill(r.dec) + '">' + r.dec + '</span>' : '');
 
     // Patrimonio (Wealth 360)
     var w = wClientes().filter(function (x) { return digitos(x.rut) === digitos(a.rut); })[0];
@@ -4331,6 +4359,7 @@ tr.al-sel td { background: #F6EFE9; }
     (c.historial || []).forEach(function (h) { ev.push({ f: h.fecha, t: 'Mantención', txt: h.cambios.join(' · '), tipo: 'sis' }); });
     (c.mallaHist || []).forEach(function (h) { ev.push({ f: h.fecha, t: 'Malla societaria', txt: h.origen + ': ' + h.cambios.toLowerCase() + ' (' + h.n + ' relacionados)', tipo: 'sis' }); });
     (c.djs || []).forEach(function (d) { ev.push({ f: d.fecha, t: 'Declaración jurada', txt: d.folio + ' firmada por ' + d.declarante, tipo: 'sis' }); });
+    (c.bloqHist || []).forEach(function (b) { ev.push({ f: b.fecha, t: b.acc === 'Bloqueo' ? 'Cliente bloqueado' : 'Cliente desbloqueado', txt: b.usuario + (b.alerta ? ' · alerta ' + b.alerta : '') + ' · ' + b.motivo, tipo: 'sis' }); });
     (c.contratos || []).forEach(function (d) { ev.push({ f: d.fecha, t: 'Documento generado', txt: d.n + ' · ' + d.folio + ' (' + d.origen + ')', tipo: 'sis' }); });
     var cm = cmfDe(c.rut); if (cm) ev.push({ f: cm.cargado, t: 'Informe de deudas', txt: 'Informe CMF cargado' + (cm.fecha ? ' (información al ' + cm.fecha + ')' : ''), tipo: 'sis' });
     cartDe(c.rut).forEach(function (k) { ev.push({ f: k.cargado, t: 'Cartolas', txt: 'Cartolas de ' + k.inst + ' cargadas (' + k.filas.length + ' saldos)', tipo: 'sis' }); });
