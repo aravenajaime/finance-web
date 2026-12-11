@@ -1059,7 +1059,7 @@ tr.al-sel td { background: #F6EFE9; }
 <section class="view mod" id="v-kyc" data-title="Reglas KYC/AML">
   <div class="mod-head"><div><p class="eyebrow">Onboarding · Reglas de negocio</p><h2>Reglas KYC/AML</h2><p class="sub">Un mismo motor de reglas evalúa a personas naturales y jurídicas. Las reglas de bloqueo detienen la solicitud y las de puntaje definen el nivel de riesgo y la debida diligencia.</p></div><span class="tag-demo">Reglas de ejemplo</span></div>
   <div class="kpis" id="kycKpis"></div>
-  <div class="box"><h3>Reglas vigentes</h3><p class="bsub">Bajo: 0 a 1 punto (diligencia simplificada) · Medio: 2 a 3 (estándar) · Alto: 4 o más (reforzada).</p><div class="tw"><table class="t" id="kycRules"></table></div></div>
+  <div class="box"><h3>Reglas</h3><p class="bsub">Bajo: 0 a 1 punto (diligencia simplificada) · Medio: 2 a 3 (estándar) · Alto: 4 o más (reforzada). <span id="kycPuede"></span></p><div class="tw"><table class="t" id="kycRules"></table></div><div id="kycAdm"></div></div>
   <div class="box"><div class="mod-head" style="margin-bottom:8px"><div><h3>Resultado por cliente</h3><p class="bsub" style="margin:0">Las reglas se vuelven a correr cada vez que se actualiza un cliente. Arriba, los evaluados más recientemente.</p></div><button type="button" class="btn btn-g" id="kycCorrer">Correr reglas a toda la cartera</button></div><div class="tw"><table class="t" id="kycEval"></table></div></div>
 </section>
 
@@ -1774,7 +1774,7 @@ tr.al-sel td { background: #F6EFE9; }
   var bens = function (c) { if ((c.ben || []).length) return c.ben; var m = c.malla; if (!m || !esPJ(c)) return []; return benFinales(m, m.raiz).filter(function (x) { return x.p >= MALLA_UMBRAL; }).map(function (x) { var n = m.nodos[x.k]; return { n: n.n, rut: n.rut, p: Math.round(x.p * 100) / 100, pep: !!n.pep }; }); };
   var nombresSocios = function (c) { var l = []; (c.socios || []).forEach(function (s) { l.push(s.n); (s.sub || []).forEach(function (b) { l.push(b.n); }); }); return l; };
   var nombres = function (c) { return [c.n].concat(bens(c).map(function (b) { return b.n; }), c.rep ? [c.rep] : [], nombresSocios(c)).map(function (x) { return String(x || '').toUpperCase().trim(); }); };
-  var RULES = [
+  var RULES_BASE = [
     { id: 'KYC-01', t: 'bloqueo', a: 'Ambos', n: 'Coincidencia en listas de sanciones (cliente, representante, socio o beneficiario)', ef: 'Rechazar', f: function (c) { return nombres(c).some(function (x) { return SANCIONES.indexOf(x) >= 0; }); } },
     { id: 'KYC-02', t: 'bloqueo', a: 'PJ', n: 'Sin beneficiarios finales identificados', ef: 'Pendiente de antecedentes', f: function (c) { return esPJ(c) && !bens(c).length; } },
     { id: 'KYC-03', t: 'bloqueo', a: 'PJ', n: 'Representante legal sin facultades verificadas', ef: 'Pendiente de antecedentes', f: function (c) { return esPJ(c) && !c.facultades; } },
@@ -1789,6 +1789,30 @@ tr.al-sel td { background: #F6EFE9; }
     { id: 'AML-09', t: 'puntaje', a: 'Ambos', n: 'Monto declarado mayor a 3 veces la renta anual informada al SII (carpeta tributaria)', p: 2, f: function (c) { var t = ctDe(c.rut), r = t && rentaF22(t.d.f22[0]); return !!t && montoMin(c.monto) > 3 * (r || 0); } },
     { id: 'AML-10', t: 'puntaje', a: 'Ambos', n: 'Sin declaración de renta en los últimos 2 años tributarios (carpeta tributaria)', p: 1, f: function (c) { var t = ctDe(c.rut); if (!t) return false; var a = new Date().getFullYear(); return !t.d.f22.some(function (f) { return f.at >= a - 1; }); } }
   ];
+  /* Reglas configurables por Cumplimiento: tipo y efecto de cada regla, bajas y reglas nuevas con una condición sobre los datos del cliente.
+     La configuración queda en este navegador (tobe-reglas-cfg) con su historial. RULES tiene solo las reglas activas; RULES_TODAS, también las dadas de baja. */
+  var REG_KEY = 'tobe-reglas-cfg', RULES = [], RULES_TODAS = [], REG_EF = ['Rechazar', 'Pendiente de antecedentes'];
+  var REG_CAMPOS = [['monto', 'Monto declarado'], ['origen', 'Origen de los fondos'], ['proposito', 'Propósito de la inversión'], ['perfil', 'Perfil de inversionista'], ['ocupacion', 'Ocupación'], ['nac', 'Nacionalidad'], ['giro', 'Giro'], ['tipoSoc', 'Tipo de sociedad'], ['pais', 'País de constitución'], ['pep', 'PEP'], ['fatca', 'Residencia tributaria en EE.UU. (FATCA)'], ['crs', 'Residencia tributaria en otro país (CRS)']];
+  var REG_OPS = { igual: 'es igual a', distinto: 'es distinto de', contiene: 'contiene', vacio: 'no está informado' };
+  function regCfg() { var c = store(REG_KEY) || {}; c.mod = c.mod || {}; c.nuevas = c.nuevas || []; c.hist = c.hist || []; return c; }
+  var normTxt = function (x) { return String(x == null ? '' : x).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim(); };
+  function condFn(r) { return function (c) { var v = normTxt(c[r.campo]), w = normTxt(r.valor); return r.op === 'igual' ? v === w : r.op === 'distinto' ? !!v && v !== w : r.op === 'contiene' ? !!w && v.indexOf(w) >= 0 : !v; }; }
+  function condTxt(r) { var cp = REG_CAMPOS.filter(function (x) { return x[0] === r.campo; })[0]; return (cp ? cp[1] : r.campo) + ' ' + REG_OPS[r.op] + (r.op === 'vacio' ? '' : ' «' + r.valor + '»'); }
+  function armarReglas() {
+    var cfg = regCfg();
+    RULES_TODAS = RULES_BASE.map(function (r) { return Object.assign({}, r, { base: true }, cfg.mod[r.id] || {}); })
+      .concat(cfg.nuevas.map(function (r) { return Object.assign({}, r, cfg.mod[r.id] || {}, { f: condFn(r) }); }));
+    RULES_TODAS.forEach(function (r) { if (r.t === 'puntaje' && !(r.p > 0)) r.p = 1; if (r.t === 'bloqueo' && REG_EF.indexOf(r.ef) < 0) r.ef = 'Pendiente de antecedentes'; });
+    RULES.length = 0; RULES_TODAS.forEach(function (r) { if (r.activa !== false) RULES.push(r); });
+  }
+  armarReglas();
+  // Guarda un cambio de reglas, lo deja en el historial y vuelve a correr las reglas a toda la cartera. Devuelve cuántos clientes cambiaron de resultado.
+  function regGuardar(cfg, detalle) {
+    cfg.hist.unshift({ fecha: new Date().toISOString(), usuario: alUsuario().n, detalle: detalle }); cfg.hist = cfg.hist.slice(0, 100);
+    store(REG_KEY, cfg); armarReglas();
+    var n = 0; clients().forEach(function (c) { if (cambioEval(correrReglas(c, 'Cambio en las reglas KYC/AML'))) n++; });
+    return n;
+  }
   /* Próxima revisión KYC: se cuenta desde la última revisión del cliente (su última mantención o, si no tiene, su alta por onboarding),
      no desde hoy. Riesgo alto cada 12 meses, medio cada 24 y bajo cada 36. */
   function revisionKyc(c, r) {
@@ -2977,9 +3001,7 @@ tr.al-sel td { background: #F6EFE9; }
       { k: 'Requieren cumplimiento', v: n('Aprobación del oficial de cumplimiento'), c: n('Aprobación del oficial de cumplimiento') ? 'warn-k' : '', s: 'Riesgo alto' },
       { k: 'Detenidos', v: n('Pendiente de antecedentes') + n('Rechazada'), c: n('Rechazada') ? 'alert-k' : '', s: 'Pendientes o rechazados' }
     ]);
-    $('kycRules').innerHTML = '<tr><th>Regla</th><th>Descripción</th><th>Aplica a</th><th>Tipo</th><th>Efecto</th></tr>' + RULES.map(function (r) {
-      return '<tr><td>' + r.id + '</td><td>' + esc(r.n) + '</td><td>' + (r.a === 'PN' ? 'Persona natural' : r.a === 'PJ' ? 'Persona jurídica' : 'Ambas') + '</td><td><span class="pill ' + (r.t === 'bloqueo' ? 'p-err' : 'p-info') + '">' + (r.t === 'bloqueo' ? 'Bloqueo' : 'Puntaje') + '</span></td><td>' + (r.t === 'bloqueo' ? r.ef : '+' + r.p + ' ' + (r.p === 1 ? 'punto' : 'puntos')) + '</td></tr>';
-    }).join('');
+    renderReglasAdm();
     var dp = { 'Aprobada': 'p-ok', 'Aprobación del oficial de cumplimiento': 'p-warn', 'Pendiente de antecedentes': 'p-warn', 'Rechazada': 'p-err' };
     cl.forEach(function (c) { c.ev = evalDe(c.rut); });
     cl.sort(function (p, q) { var a = p.ev ? p.ev.fecha : '', b = q.ev ? q.ev.fecha : ''; return a < b ? 1 : a > b ? -1 : 0; });
@@ -2989,6 +3011,73 @@ tr.al-sel td { background: #F6EFE9; }
       return '<tr><td><button type="button" class="mini neutro" data-kyc-ver="' + esc(c.rut) + '">' + esc(c.n) + '</button>' + (c.src === 'Onboarding' ? ' <span class="pill p-info">Nuevo</span>' : '') + (camb ? ' <span class="pill p-warn">Cambió</span>' : ev && ev.motivo !== 'Onboarding' && ev.motivo.indexOf('Corrida') !== 0 ? ' <span class="pill p-mute">Actualizado</span>' : '') + '</td><td>' + (esPJ(c) ? 'Persona jurídica' : 'Persona natural') + '</td><td>' + (ap.length ? ap.join(', ') : '—') + '</td><td class="n">' + c.r.s + '</td><td>' + c.r.lvl + '</td><td><span class="pill ' + dp[c.r.dec] + '">' + c.r.dec + '</span></td><td>' + corrida + '</td></tr>';
     }).join('');
   }
+  /* Tabla de reglas. Cumplimiento (y el administrador) cambia tipo y efecto, da de baja o reactiva, y agrega reglas nuevas. */
+  var regPuede = function () { var r = alUsuario().rol; return r === 'cum' || r === 'adm'; };
+  function regOpciones(campo) {
+    var u = function (l) { return l.filter(function (x, i) { return l.indexOf(x) === i; }); };
+    return { monto: OPC.montoPN, origen: u(OPC.origenPN.concat(OPC.origenPJ)), proposito: OPC.propPN.concat(OPC.propPJ), perfil: OPC.perfil, ocupacion: OPC.ocupacion, nac: OPC.nac, tipoSoc: OPC.tipoSoc, pais: OPC.pais, pep: OPC.sino, fatca: OPC.sino, crs: OPC.sino }[campo] || null;
+  }
+  function regValorHtml() {
+    var campo = $('regCampo').value, op = $('regOp').value, o = regOpciones(campo);
+    $('regValorF').style.display = op === 'vacio' ? 'none' : '';
+    $('regValorF').innerHTML = '<label for="regValor">Valor</label>' + (o && op !== 'contiene' ? '<select id="regValor">' + o.map(function (x) { return '<option>' + esc(x) + '</option>'; }).join('') + '</select>' : '<input type="text" id="regValor" placeholder="Texto a comparar">');
+  }
+  function renderReglasAdm() {
+    var puede = regPuede(), aTxt = function (a) { return a === 'PN' ? 'Persona natural' : a === 'PJ' ? 'Persona jurídica' : 'Ambas'; };
+    $('kycPuede').textContent = puede ? 'Puede cambiar el tipo y el efecto de cada regla, darla de baja y agregar reglas nuevas: los cambios se aplican de inmediato a toda la cartera.' : 'Solo Cumplimiento puede modificar las reglas.';
+    $('kycRules').innerHTML = '<tr><th>Regla</th><th>Descripción</th><th>Aplica a</th><th>Tipo</th><th>Efecto</th><th>Estado</th>' + (puede ? '<th></th>' : '') + '</tr>' + RULES_TODAS.map(function (r) {
+      var act = r.activa !== false, tipo, ef;
+      if (puede && act) {
+        tipo = '<select class="fld" data-reg-t="' + r.id + '" aria-label="Tipo de ' + r.id + '"><option value="bloqueo"' + (r.t === 'bloqueo' ? ' selected' : '') + '>Bloqueo</option><option value="puntaje"' + (r.t === 'puntaje' ? ' selected' : '') + '>Puntaje</option></select>';
+        ef = r.t === 'bloqueo' ? '<select class="fld" data-reg-ef="' + r.id + '" aria-label="Efecto de ' + r.id + '">' + REG_EF.map(function (x) { return '<option' + (x === r.ef ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select>'
+          : '<span style="white-space:nowrap">+ <input class="fld num" style="width:56px" type="number" min="1" max="10" step="1" value="' + r.p + '" data-reg-p="' + r.id + '" aria-label="Puntos de ' + r.id + '"> puntos</span>';
+      } else {
+        tipo = '<span class="pill ' + (r.t === 'bloqueo' ? 'p-err' : 'p-pts') + '">' + (r.t === 'bloqueo' ? 'Bloqueo' : 'Puntaje') + '</span>';
+        ef = r.t === 'bloqueo' ? r.ef : '+' + r.p + ' ' + (r.p === 1 ? 'punto' : 'puntos');
+      }
+      return '<tr' + (act ? '' : ' style="opacity:.55"') + '><td>' + r.id + '</td><td>' + esc(r.n) + (r.campo ? '<br><span class="bsub" style="margin:0">Condición: ' + esc(condTxt(r)) + '</span>' : '') + '</td><td>' + aTxt(r.a) + '</td><td>' + tipo + '</td><td>' + ef + '</td><td><span class="pill ' + (act ? 'p-ok">Activa' : 'p-mute">De baja') + '</span></td>' +
+        (puede ? '<td>' + (act ? '<button type="button" class="mini dang" data-reg-baja="' + r.id + '">Dar de baja</button>' : '<button type="button" class="mini" data-reg-alta="' + r.id + '">Reactivar</button>') + '</td>' : '') + '</tr>';
+    }).join('');
+    var cfg = regCfg(), hist = cfg.hist.slice(0, 10);
+    $('kycAdm').innerHTML = (puede ? '<h3 style="margin-top:22px">Agregar regla</h3><p class="bsub" style="margin:4px 0 12px">La regla se activa cuando el dato del cliente cumple la condición.</p>' +
+      '<div class="grid"><div class="f full"><label for="regN">Descripción</label><input type="text" id="regN" placeholder="Ej.: Origen de fondos por financiamiento bancario"></div>' +
+      '<div class="f"><label for="regA">Aplica a</label><select id="regA"><option value="Ambos">Ambas</option><option value="PN">Persona natural</option><option value="PJ">Persona jurídica</option></select></div>' +
+      '<div class="f"><label for="regCampo">Dato del cliente</label><select id="regCampo">' + REG_CAMPOS.map(function (x) { return '<option value="' + x[0] + '">' + x[1] + '</option>'; }).join('') + '</select></div>' +
+      '<div class="f"><label for="regOp">Condición</label><select id="regOp">' + Object.keys(REG_OPS).map(function (k) { return '<option value="' + k + '">' + REG_OPS[k] + '</option>'; }).join('') + '</select></div>' +
+      '<div class="f" id="regValorF"></div>' +
+      '<div class="f"><label for="regT">Tipo</label><select id="regT"><option value="puntaje">Puntaje</option><option value="bloqueo">Bloqueo</option></select></div>' +
+      '<div class="f" id="regPF"><label for="regP">Puntos</label><input type="number" id="regP" min="1" max="10" step="1" value="1"></div>' +
+      '<div class="f" id="regEfF" style="display:none"><label for="regEf">Efecto</label><select id="regEf">' + REG_EF.map(function (x) { return '<option>' + x + '</option>'; }).join('') + '</select></div></div>' +
+      '<div class="alert" id="regAlert" hidden></div><div class="acts" style="margin-top:12px"><button type="button" class="btn btn-p" id="regAgregar">Agregar regla</button></div>' : '') +
+      (hist.length ? '<h3 style="margin-top:22px">Historial de cambios</h3><div class="tw"><table class="t"><tr><th>Fecha</th><th>Usuario</th><th>Cambio</th></tr>' + hist.map(function (h) { return '<tr><td>' + new Date(h.fecha).toLocaleString('es-CL', { dateStyle: 'short', timeStyle: 'short' }) + '</td><td>' + esc(h.usuario) + '</td><td>' + esc(h.detalle) + '</td></tr>'; }).join('') + '</table></div>' : '');
+    if (puede) regValorHtml();
+  }
+  function regAplicar(detalle, fn) {
+    if (!regPuede()) { toast('Solo Cumplimiento puede modificar las reglas'); return; }
+    var cfg = regCfg(); fn(cfg); var n = regGuardar(cfg, detalle);
+    toast(detalle + ' · ' + (n ? n + (n === 1 ? ' cliente cambió' : ' clientes cambiaron') + ' de resultado' : 'sin cambios en los resultados')); renderKyc();
+  }
+  var regMod = function (cfg, id, o) { cfg.mod[id] = Object.assign({}, cfg.mod[id] || {}, o); };
+  $('v-kyc').addEventListener('change', function (e) {
+    var t = e.target, id;
+    if ((id = t.dataset.regT)) regAplicar(id + ': tipo cambiado a ' + (t.value === 'bloqueo' ? 'bloqueo' : 'puntaje'), function (cfg) { var r = RULES_TODAS.filter(function (x) { return x.id === id; })[0]; regMod(cfg, id, t.value === 'bloqueo' ? { t: 'bloqueo', ef: REG_EF.indexOf(r.ef) >= 0 ? r.ef : 'Pendiente de antecedentes' } : { t: 'puntaje', p: r.p > 0 ? r.p : 1 }); });
+    else if ((id = t.dataset.regEf)) regAplicar(id + ': efecto cambiado a «' + t.value + '»', function (cfg) { regMod(cfg, id, { ef: t.value }); });
+    else if ((id = t.dataset.regP)) { var p = Math.round(+t.value); if (!(p >= 1 && p <= 10)) { toast('Los puntos van de 1 a 10'); renderKyc(); return; } regAplicar(id + ': puntaje cambiado a +' + p, function (cfg) { regMod(cfg, id, { p: p }); }); }
+    else if (t.id === 'regCampo' || t.id === 'regOp') regValorHtml();
+    else if (t.id === 'regT') { $('regPF').style.display = t.value === 'puntaje' ? '' : 'none'; $('regEfF').style.display = t.value === 'bloqueo' ? '' : 'none'; }
+  });
+  $('v-kyc').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-reg-baja],[data-reg-alta],#regAgregar'); if (!b) return;
+    if (b.dataset.regBaja) { var idB = b.dataset.regBaja; if (confirm('¿Dar de baja la regla ' + idB + '? Deja de evaluarse en toda la cartera; se puede reactivar.')) regAplicar(idB + ' dada de baja', function (cfg) { regMod(cfg, idB, { activa: false }); }); return; }
+    if (b.dataset.regAlta) { var idA = b.dataset.regAlta; regAplicar(idA + ' reactivada', function (cfg) { regMod(cfg, idA, { activa: true }); }); return; }
+    var n = $('regN').value.trim(), op = $('regOp').value, val = op === 'vacio' ? '' : String(($('regValor') || {}).value || '').trim(), t = $('regT').value, p = Math.round(+$('regP').value), err = '';
+    if (n.length < 5) err = 'Escriba una descripción para la regla.'; else if (op !== 'vacio' && !val) err = 'Indique el valor de la condición.'; else if (t === 'puntaje' && !(p >= 1 && p <= 10)) err = 'Los puntos van de 1 a 10.';
+    $('regAlert').hidden = !err; $('regAlert').textContent = err; if (err) return;
+    var pre = t === 'bloqueo' ? 'KYC-' : 'AML-', num = RULES_TODAS.reduce(function (m, r) { return r.id.indexOf(pre) === 0 ? Math.max(m, +r.id.slice(4) || 0) : m; }, 0) + 1, id = pre + String(num).padStart(2, '0');
+    var nueva = { id: id, n: n, a: $('regA').value, t: t, campo: $('regCampo').value, op: op, valor: val, creada: new Date().toISOString(), por: alUsuario().n };
+    if (t === 'puntaje') nueva.p = p; else nueva.ef = $('regEf').value;
+    regAplicar(id + ' agregada: ' + n, function (cfg) { cfg.nuevas.push(nueva); });
+  });
   $('kycCorrer').addEventListener('click', function () {
     var L = clients(), n = 0; L.forEach(function (c) { if (cambioEval(correrReglas(c, 'Corrida de toda la cartera'))) n++; });
     toast('Reglas corridas para ' + L.length + ' clientes · ' + (n ? n + (n === 1 ? ' cambió' : ' cambiaron') + ' de resultado' : 'sin cambios')); renderKyc();
