@@ -1788,6 +1788,17 @@ tr.al-sel td { background: #F6EFE9; }
     { id: 'AML-09', t: 'puntaje', a: 'Ambos', n: 'Monto declarado mayor a 3 veces la renta anual informada al SII (carpeta tributaria)', p: 2, f: function (c) { var t = ctDe(c.rut), r = t && rentaF22(t.d.f22[0]); return !!t && montoMin(c.monto) > 3 * (r || 0); } },
     { id: 'AML-10', t: 'puntaje', a: 'Ambos', n: 'Sin declaración de renta en los últimos 2 años tributarios (carpeta tributaria)', p: 1, f: function (c) { var t = ctDe(c.rut); if (!t) return false; var a = new Date().getFullYear(); return !t.d.f22.some(function (f) { return f.at >= a - 1; }); } }
   ];
+  /* Próxima revisión KYC: se cuenta desde la última revisión del cliente (su última mantención o, si no tiene, su alta por onboarding),
+     no desde hoy. Riesgo alto cada 12 meses, medio cada 24 y bajo cada 36. */
+  function revisionKyc(c, r) {
+    r = r || score(c); var meses = r.lvl === 'Alto' ? 12 : r.lvl === 'Medio' ? 24 : 36;
+    var aF = function (f) { if (!f) return null; var d = new Date(String(f).length === 10 ? f + 'T12:00:00' : f); return isNaN(d) ? null : d; };
+    var cands = [aF((c.historial || [])[0] && c.historial[0].fecha), aF(c.ultMant), aF(c.alta)].filter(Boolean);
+    if (!cands.length) { var ev = (store(KYC_EV_KEY) || {})[rutKey(c.rut)]; if (ev) cands.push(aF(ev.fecha)); }
+    var base = cands.filter(Boolean).sort(function (a, b) { return b - a; })[0] || new Date();
+    var prox = new Date(base); prox.setMonth(prox.getMonth() + meses);
+    return { meses: meses, base: base, prox: prox, vencida: prox < new Date() };
+  }
   function score(c) {
     var f = [], s = 0, bl = [];
     RULES.forEach(function (r) {
@@ -2222,6 +2233,7 @@ tr.al-sel td { background: #F6EFE9; }
   window.TOBE_addClient = function (c) { var k = function (x) { return String(x.rut || '').replace(/[^0-9kK]/g, '').toUpperCase(); };
     var list = (store('tobe-onb-clients') || []).filter(function (x) { return !k(c) || k(x) !== k(c); }); c.src = 'Onboarding';
     if (!esPJ(c) && !c.pepFuente) detectarPep(c);
+    if (!c.alta) c.alta = new Date().toISOString();
     list.unshift(c); store('tobe-onb-clients', list.slice(0, 300)); correrReglas(c, 'Onboarding');
     if (esPJ(c) && score(c).dec === 'Aprobada') aplicarMalla(c, 'Automática al aprobar el onboarding');
     if (window.TOBE_fijarActivo) setTimeout(function () { window.TOBE_fijarActivo(c); }, 0); };
@@ -2334,8 +2346,7 @@ tr.al-sel td { background: #F6EFE9; }
     addLog(title, period, rows.length);
   }
   function genKyc() {
-    var c = clients()[+$('gC').value], r = score(c), months = r.lvl === 'Alto' ? 12 : r.lvl === 'Medio' ? 24 : 36;
-    var nextRev = new Date(today); nextRev.setMonth(nextRev.getMonth() + months);
+    var c = clients()[+$('gC').value], r = score(c), nextRev = revisionKyc(c, r).prox;
     var field = function (k, v) { return '<dt>' + k + '</dt><dd>' + esc(v || 'No informado') + '</dd>'; };
     var html = '<div class="kyc" id="kycDoc"><div class="kh"><div><h4>Ficha de Conocimiento del Cliente (KYC)</h4><small>Vantrust Capital · Documento de demostración</small></div><div style="text-align:right"><small>Fecha de emisión</small><b>' + today.toLocaleDateString('es-CL') + '</b></div></div>' +
       (esPJ(c)
@@ -2629,14 +2640,14 @@ tr.al-sel td { background: #F6EFE9; }
   }
   function comentariosHtml(c) { var l = c.comentarios || []; return l.length ? '<h4>Comentarios</h4><div class="tw"><table class="t"><tr><th>Fecha</th><th>Comentario</th></tr>' + l.map(function (x) { return '<tr><td>' + new Date(x.fecha).toLocaleString('es-CL', { dateStyle: 'short', timeStyle: 'short' }) + '</td><td>' + esc(x.texto) + '</td></tr>'; }).join('') + '</table></div>' : ''; }
   function fichaReglas(c, r) {
-    var meses = r.lvl === 'Alto' ? 12 : r.lvl === 'Medio' ? 24 : 36, prox = new Date(); prox.setMonth(prox.getMonth() + meses);
+    var rv = revisionKyc(c, r), meses = rv.meses, prox = rv.prox;
     var filas = RULES.map(function (x) {
       var otro = (x.a === 'PN' && esPJ(c)) || (x.a === 'PJ' && !esPJ(c)), si = !otro && x.f(c);
       var res = otro ? '<span class="pill p-mute">No aplica a ' + (esPJ(c) ? 'empresas' : 'personas') + '</span>' : si ? (x.t === 'bloqueo' && /pendiente/i.test(x.ef) ? '<span class="pill p-warn">Pendiente</span>' : '<span class="pill p-err">No cumple</span>') : '<span class="pill p-ok">Se cumple</span>'; // verde: el cliente cumple la regla; amarillo: faltan antecedentes; rojo: no cumple
       return '<tr' + (otro ? ' style="opacity:.55"' : '') + '><td>' + x.id + '</td><td>' + esc(x.n) + '</td><td>' + (x.t === 'bloqueo' ? 'Bloqueo' : 'Puntaje') + '</td><td>' + res + '</td><td class="n">' + (x.t === 'puntaje' && si ? '+' + x.p : x.t === 'bloqueo' && si ? esc(x.ef) : '—') + '</td></tr>';
     }).join('');
     return '<div class="kpis"><div class="kpi"><span class="k">Puntaje</span><span class="v">' + r.s + '</span></div><div class="kpi"><span class="k">Riesgo</span><span class="v">' + r.lvl + '</span></div>' +
-      '<div class="kpi"><span class="k">Debida diligencia</span><span class="v">' + r.dd + '</span></div><div class="kpi"><span class="k">Próxima revisión</span><span class="v">' + prox.toLocaleDateString('es-CL') + '</span><span class="s">Cada ' + meses + ' meses</span></div></div>' +
+      '<div class="kpi"><span class="k">Debida diligencia</span><span class="v">' + r.dd + '</span></div><div class="kpi"><span class="k">Próxima revisión</span><span class="v"' + (rv.vencida ? ' style="color:var(--err)"' : '') + '>' + prox.toLocaleDateString('es-CL') + '</span><span class="s">' + (rv.vencida ? '<b style="color:var(--err)">Vencida</b> · ' : '') + 'Cada ' + meses + ' meses desde la última revisión (' + rv.base.toLocaleDateString('es-CL') + ')</span></div></div>' +
       '<div class="tw" style="margin-top:16px"><table class="t"><tr><th>Regla</th><th>Descripción</th><th>Tipo</th><th>Resultado</th><th class="n">Efecto</th></tr>' + filas + '</table></div>' +
       '<p class="bsub" style="margin-top:12px">Decisión: <b>' + r.dec + '</b>' + (r.bl.length ? ' por ' + esc(r.bl.map(function (b) { return b.id; }).join(', ')) : '') + '.</p>' +
       (function () { var ev = evalDe(c.rut); return '<div class="acts" style="margin-top:12px;align-items:center;gap:12px"><button type="button" class="btn btn-g" data-kyc-correr>Volver a correr reglas</button><span class="bsub" style="margin:0">' + (ev ? 'Última corrida: ' + new Date(ev.fecha).toLocaleString('es-CL', { dateStyle: 'short', timeStyle: 'short' }) + ' · ' + esc(ev.motivo) + (cambioEval(ev) ? ' · antes ' + ev.antes.lvl.toLowerCase() + ', ' + ev.antes.dec.toLowerCase() : '') : 'Sin corridas registradas desde la carga de la cartera.') + '</span></div>'; })();
@@ -2871,7 +2882,7 @@ tr.al-sel td { background: #F6EFE9; }
     var ofr = ofResumen(a.rut, c ? esPJ(c) : a.pj);
     var al = c ? ALERTS.filter(function (x) { return x.c === c.n; }) : [];
     var activas = al.filter(function (x) { return x.s !== 'Cerrada'; }).length;
-    var meses = r ? (r.lvl === 'Alto' ? 12 : r.lvl === 'Medio' ? 24 : 36) : 0, prox = new Date(); prox.setMonth(prox.getMonth() + meses);
+    var rv = r ? revisionKyc(c, r) : null, prox = rv ? rv.prox : new Date();
 
     var html = '<div class="kpis">' +
       '<div class="kpi d-hero"><span class="k">Patrimonio total</span><span class="v">' + (tot ? '$' + nf(mm(tot), 1) + ' MM' : '—') + '</span><span class="s">' + (tot ? clp(tot) + ' · ' + pos.length + ' posiciones' : 'Sin posiciones en Wealth 360') + '</span></div>' +
