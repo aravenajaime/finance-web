@@ -1825,7 +1825,7 @@ tr.al-sel td { background: #F6EFE9; }
     return { meses: meses, base: base, prox: prox, vencida: prox < new Date() };
   }
   // Alertas UAF del cliente que no están cerradas (se vinculan por RUT).
-  function alertasActivas(c) { if (!c || !c.rut) return []; var k = rutKey(c.rut); return ALERTS.filter(function (a) { if (a.s === 'Cerrada') return false; var r = rutDeAlerta(a); return r ? rutKey(r) === k : a.c === c.n; }).map(function (a) { return a.id; }); }
+  function alertasActivas(c) { if (!c || !c.rut) return []; var k = rutKey(c.rut); return ALERTS.filter(function (a) { if (a.s === 'Cerrada') return false; var r = rutDeAlerta(a); return r ? rutKey(r) === k : a.c === c.n; }).map(function (a) { return { id: a.id, b: AL_BANDEJA[a.s] || 'cum' }; }); }
   function score(c) {
     var f = [], s = 0, bl = [];
     RULES.forEach(function (r) {
@@ -1835,7 +1835,9 @@ tr.al-sel td { background: #F6EFE9; }
     var lvl = s >= 4 ? 'Alto' : s >= 2 ? 'Medio' : 'Bajo';
     var dec = bl.some(function (r) { return r.ef === 'Rechazar'; }) ? 'Rechazada' : bl.length ? 'Pendiente de antecedentes' : lvl === 'Alto' ? 'Aprobación del oficial de cumplimiento' : 'Aprobada';
     var alAct = alertasActivas(c);
-    if (alAct.length && dec !== 'Rechazada' && dec !== 'Pendiente de antecedentes') dec = 'En revisión de cumplimiento';
+    // Con alertas activas: en cumplimiento si alguna está en su bandeja (o escalada); si no, en revisión del ejecutivo.
+    if (alAct.length && dec !== 'Rechazada' && dec !== 'Pendiente de antecedentes') dec = alAct.some(function (a) { return a.b !== 'eje'; }) ? 'En revisión de cumplimiento' : 'En revisión del ejecutivo';
+    alAct = alAct.map(function (a) { return a.id; });
     return { s: s, f: f, lvl: lvl, dd: lvl === 'Alto' ? 'Reforzada' : lvl === 'Medio' ? 'Estándar' : 'Simplificada', dec: dec, bl: bl, alertas: alAct };
   }
   window.TOBE_score = score;
@@ -2713,7 +2715,7 @@ tr.al-sel td { background: #F6EFE9; }
       '<div class="kpi"><span class="k">Debida diligencia</span><span class="v">' + r.dd + '</span></div><div class="kpi"><span class="k">Próxima revisión</span><span class="v"' + (rv.vencida ? ' style="color:var(--err)"' : '') + '>' + prox.toLocaleDateString('es-CL') + '</span><span class="s">' + (rv.vencida ? '<b style="color:var(--err)">Vencida</b> · ' : '') + 'Cada ' + meses + ' meses desde la última revisión (' + rv.base.toLocaleDateString('es-CL') + ')</span></div></div>' +
       '<div class="tw" style="margin-top:16px"><table class="t"><tr><th>Regla</th><th>Descripción</th><th>Tipo</th><th>Resultado</th><th class="n">Efecto</th></tr>' + filas + '</table></div>' +
       '<p class="bsub" style="margin-top:10px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center"><span><span class="pill p-ok">Sin alerta</span> la regla no detectó nada</span><span><span class="pill p-warn">Pendiente</span> faltan datos o antecedentes</span><span><span class="pill p-err">Bloquea</span> impide aprobar al cliente</span><span><span class="pill p-pts">Suma puntaje</span> sube el riesgo sin bloquear</span></p>' +
-      '<p class="bsub" style="margin-top:12px">Decisión: <b>' + r.dec + '</b>' + (r.bl.length ? ' por ' + esc(r.bl.map(function (b) { return b.id; }).join(', ')) : r.dec === 'En revisión de cumplimiento' ? ' por alertas activas: ' + esc(r.alertas.join(', ')) : '') + '.' + (bloqueado(c) ? ' <span class="pill p-err">Cliente bloqueado</span>' : '') + '</p>' +
+      '<p class="bsub" style="margin-top:12px">Decisión: <b>' + r.dec + '</b>' + (r.bl.length ? ' por ' + esc(r.bl.map(function (b) { return b.id; }).join(', ')) : /^En revisión/.test(r.dec) ? ' por alertas activas: ' + esc(r.alertas.join(', ')) : '') + '.' + (bloqueado(c) ? ' <span class="pill p-err">Cliente bloqueado</span>' : '') + '</p>' +
       (function () { var ev = evalDe(c.rut); return '<div class="acts" style="margin-top:12px;align-items:center;gap:12px"><button type="button" class="btn btn-g" data-kyc-correr>Volver a correr reglas</button><span class="bsub" style="margin:0">' + (ev ? 'Última corrida: ' + new Date(ev.fecha).toLocaleString('es-CL', { dateStyle: 'short', timeStyle: 'short' }) + ' · ' + esc(ev.motivo) + (cambioEval(ev) ? ' · antes ' + ev.antes.lvl.toLowerCase() + ', ' + ev.antes.dec.toLowerCase() : '') : 'Sin corridas registradas desde la carga de la cartera.') + '</span></div>'; })();
   }
   $('cliMant').addEventListener('click', function (e) {
@@ -3040,7 +3042,7 @@ tr.al-sel td { background: #F6EFE9; }
       { k: 'Detenidos', v: n('Pendiente de antecedentes') + n('Rechazada'), c: n('Rechazada') ? 'alert-k' : '', s: 'Pendientes o rechazados' }
     ]);
     renderReglasAdm();
-    var dp = { 'Aprobada': 'p-ok', 'Aprobación del oficial de cumplimiento': 'p-warn', 'En revisión de cumplimiento': 'p-warn', 'Pendiente de antecedentes': 'p-warn', 'Rechazada': 'p-err' };
+    var dp = { 'Aprobada': 'p-ok', 'Aprobación del oficial de cumplimiento': 'p-warn', 'En revisión de cumplimiento': 'p-warn', 'En revisión del ejecutivo': 'p-warn', 'Pendiente de antecedentes': 'p-warn', 'Rechazada': 'p-err' };
     cl.forEach(function (c) { c.ev = evalDe(c.rut); });
     cl.sort(function (p, q) { var a = p.ev ? p.ev.fecha : '', b = q.ev ? q.ev.fecha : ''; return a < b ? 1 : a > b ? -1 : 0; });
     $('kycEval').innerHTML = '<tr><th>Cliente</th><th>Tipo</th><th>Reglas que aplicaron</th><th class="n">Puntaje</th><th>Riesgo</th><th>Decisión</th><th>Última corrida</th></tr>' + cl.map(function (c) {
